@@ -1,0 +1,119 @@
+"""GPT-2 forward pass in pure JAX, inference only.
+
+Mirrors torch_gpt2.py operation by operation so the two graphs are
+directly comparable. Weights come from load_gpt2_state_dict() and are
+already in [out_features, in_features] layout, same as nn.Linear.
+
+Entry points:
+  load_params(model_name, config) -> params pytree
+  forward(params, idx, config)    -> logits [B, T, vocab_size]
+
+The forward function is a pure JAX function and can be wrapped with
+jax.jit directly.
+"""
+
+import math
+
+import jax
+import jax.numpy as jnp
+
+from fusion_lab.config import GPT2_SMALL, GPT2Config
+
+
+def load_params(model_name: str = "gpt2", config: GPT2Config = GPT2_SMALL) -> dict:
+    """Return a pytree of jnp arrays mirroring the HF GPT-2 weight layout."""
+    from fusion_lab.weights import load_gpt2_state_dict
+
+    sd = load_gpt2_state_dict(model_name)
+
+    def j(key: str):
+        return jnp.array(sd[key].numpy())
+
+    blocks = []
+    for i in range(config.n_layer):
+        h = f"transformer.h.{i}"
+        blocks.append({
+            "ln_1": {"scale": j(f"{h}.ln_1.weight"),      "bias": j(f"{h}.ln_1.bias")},
+            "attn": {
+                "c_attn_w": j(f"{h}.attn.c_attn.weight"),  # [3C, C]
+                "c_attn_b": j(f"{h}.attn.c_attn.bias"),    # [3C]
+                "c_proj_w": j(f"{h}.attn.c_proj.weight"),  # [C, C]
+                "c_proj_b": j(f"{h}.attn.c_proj.bias"),    # [C]
+            },
+            "ln_2": {"scale": j(f"{h}.ln_2.weight"),      "bias": j(f"{h}.ln_2.bias")},
+            "mlp": {
+                "c_fc_w":   j(f"{h}.mlp.c_fc.weight"),     # [4C, C]
+                "c_fc_b":   j(f"{h}.mlp.c_fc.bias"),       # [4C]
+                "c_proj_w": j(f"{h}.mlp.c_proj.weight"),   # [C, 4C]
+                "c_proj_b": j(f"{h}.mlp.c_proj.bias"),     # [C]
+            },
+        })
+
+    return {
+        "wte":    j("transformer.wte.weight"),   # [V, C]
+        "wpe":    j("transformer.wpe.weight"),   # [n_pos, C]
+        "blocks": blocks,
+        "ln_f":   {"scale": j("transformer.ln_f.weight"), "bias": j("transformer.ln_f.bias")},
+    }
+
+
+# ---------------------------------------------------------------------------
+# Building blocks
+# ---------------------------------------------------------------------------
+
+def _layer_norm(x, scale, bias, eps):
+    mean = x.mean(-1, keepdims=True)
+    var = ((x - mean) ** 2).mean(-1, keepdims=True)
+    return scale * (x - mean) * jax.lax.rsqrt(var + eps) + bias
+
+
+def _gelu(x):
+    # tanh approximation matching PyTorch gelu(approximate="tanh")
+    return 0.5 * x * (1.0 + jnp.tanh(math.sqrt(2.0 / math.pi) * (x + 0.044715 * x ** 3)))
+
+
+def _attention(x, p, config: GPT2Config):
+    B, T, C = x.shape
+    n_head, head_dim = config.n_head, config.head_dim
+
+    qkv = x @ p["c_attn_w"].T + p["c_attn_b"]          # [B, T, 3C]
+    q, k, v = jnp.split(qkv, 3, axis=-1)                # each [B, T, C]
+
+    # [B, T, C] -> [B, n_head, T, head_dim]
+    q = q.reshape(B, T, n_head, head_dim).transpose(0, 2, 1, 3)
+    k = k.reshape(B, T, n_head, head_dim).transpose(0, 2, 1, 3)
+    v = v.reshape(B, T, n_head, head_dim).transpose(0, 2, 1, 3)
+
+    att = (q @ k.transpose(0, 1, 3, 2)) * (1.0 / math.sqrt(head_dim))  # [B, nh, T, T]
+    mask = jnp.tril(jnp.ones((T, T), dtype=jnp.bool_))
+    att = jnp.where(mask[None, None], att, jnp.finfo(jnp.float32).min)
+    att = jax.nn.softmax(att, axis=-1)
+
+    y = (att @ v).transpose(0, 2, 1, 3).reshape(B, T, C)
+    return y @ p["c_proj_w"].T + p["c_proj_b"]
+
+
+def _mlp(x, p):
+    return _gelu(x @ p["c_fc_w"].T + p["c_fc_b"]) @ p["c_proj_w"].T + p["c_proj_b"]
+
+
+def _block(x, p, config: GPT2Config):
+    eps = config.layer_norm_eps
+    x = x + _attention(_layer_norm(x, p["ln_1"]["scale"], p["ln_1"]["bias"], eps), p["attn"], config)
+    x = x + _mlp(_layer_norm(x, p["ln_2"]["scale"], p["ln_2"]["bias"], eps), p["mlp"])
+    return x
+
+
+# ---------------------------------------------------------------------------
+# Forward pass
+# ---------------------------------------------------------------------------
+
+def forward(params: dict, idx, config: GPT2Config = GPT2_SMALL):
+    """idx: [B, T] int32 -> logits [B, T, vocab_size]."""
+    B, T = idx.shape
+    pos = jnp.arange(T)
+    x = params["wte"][idx] + params["wpe"][pos]
+    for block_p in params["blocks"]:
+        x = _block(x, block_p, config)
+    x = _layer_norm(x, params["ln_f"]["scale"], params["ln_f"]["bias"], config.layer_norm_eps)
+    return x @ params["wte"].T  # tied output projection

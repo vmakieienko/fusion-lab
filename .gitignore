@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.idea/
+.vscode/
+
+# compiler dumps and profiles
+dumps/
+*.nsys-rep
+*.ncu-rep
+*.qdrep

@@ -62,6 +62,28 @@ To keep the comparison fair:
 - Python 3.12+, PyTorch with CUDA, JAX with CUDA.
 - Nsight Systems / Nsight Compute for profiling.
 
+## Quick start
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install torch --index-url https://download.pytorch.org/whl/cu126   # pick the CUDA build for your driver
+pip install -r requirements.txt
+
+# PyTorch GPT-2 vs Hugging Face reference: logits must match, then a short greedy generation
+python scripts/check_torch_gpt2.py
+```
+
+## Layout
+
+```
+fusion_lab/
+  config.py        GPT-2 hyperparameters
+  weights.py       pretrained weights from Hugging Face, in nn.Linear layout (shared with the JAX port)
+  torch_gpt2.py    PyTorch model, inference only; attention: "manual" (default) or "sdpa"
+scripts/
+  check_torch_gpt2.py
+```
+
 ## Status
 
 Stage 1 in progress.

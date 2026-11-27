@@ -59,23 +59,25 @@ To keep the comparison fair:
 
 - Linux or **WSL2** on Windows. JAX GPU wheels and Triton (used by Inductor) are Linux-only.
 - NVIDIA GPU with a recent driver. Development hardware: GeForce GTX 1660 (Turing, sm_75, 6 GB).
-- Python 3.12+, PyTorch with CUDA, JAX with CUDA.
+- [uv](https://docs.astral.sh/uv/); it installs Python 3.12+, PyTorch with CUDA and, later, JAX with CUDA.
 - Nsight Systems / Nsight Compute for profiling.
 
 ## Quick start
 
+Dependencies are managed with [uv](https://docs.astral.sh/uv/). On Linux/WSL2, PyTorch is
+pulled from the CUDA 12.6 wheel index (configured in `pyproject.toml`).
+
 ```bash
-python -m venv .venv && source .venv/bin/activate
-pip install torch --index-url https://download.pytorch.org/whl/cu126   # pick the CUDA build for your driver
-pip install -r requirements.txt
+uv sync   # creates .venv and installs everything from uv.lock
 
 # PyTorch GPT-2 vs Hugging Face reference: logits must match, then a short greedy generation
-python scripts/check_torch_gpt2.py
+uv run scripts/check_torch_gpt2.py
 ```
 
 ## Layout
 
 ```
+pyproject.toml     dependencies (uv)
 fusion_lab/
   config.py        GPT-2 hyperparameters
   weights.py       pretrained weights from Hugging Face, in nn.Linear layout (shared with the JAX port)

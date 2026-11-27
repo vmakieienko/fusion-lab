@@ -1,20 +1,17 @@
 """Sanity check for the PyTorch GPT-2: compare logits with Hugging Face, then generate text.
 
 Usage:
-    python scripts/check_torch_gpt2.py [--device cuda|cpu] [--tol 1e-3]
+    uv run scripts/check_torch_gpt2.py [--device cuda|cpu] [--tol 1e-3]
 
 Exits with status 1 if any implementation differs from Hugging Face by more than --tol.
 """
 
 import argparse
 import sys
-from pathlib import Path
 
 import torch
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-
-from fusion_lab.torch_gpt2 import GPT2  # noqa: E402
+from fusion_lab.torch_gpt2 import GPT2
 
 PROMPT = "Hello, I'm a language model,"
 

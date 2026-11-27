@@ -45,6 +45,21 @@ concrete.
 - [ ] CUDA C code generation, compiled at runtime and called from PyTorch
 - [ ] Add it to the benchmark harness as a third contestant and compare against XLA and Inductor
 
+### To consider — a fourth contestant: the PyTorch model itself through XLA
+
+The JAX port is a separate implementation of the model, so a difference between XLA and Inductor
+could in principle come from the port rather than from the compilers. Running the *unchanged*
+PyTorch model through XLA on GPU would rule that out. There is no maintained PyTorch-to-XLA:GPU
+path anymore: PyTorch/XLA (`torch_xla`) dropped CUDA starting with release 2.8 and has been replaced
+by TorchTPU, which targets TPUs only. Two remaining options:
+
+- **`torch.export` → StableHLO → XLA**: export the graph, convert it to StableHLO (XLA's input
+  format) and compile it through JAX/PJRT on the GPU. Manual, but every step is inspectable.
+- **torchax**: runs PyTorch code on top of JAX, and therefore through XLA. Least effort; experimental.
+
+If the resulting HLO matches the JAX port, it confirms the comparison is fair; if it differs, the
+difference is a finding for Stage 2.
+
 ## Methodology
 
 To keep the comparison fair:

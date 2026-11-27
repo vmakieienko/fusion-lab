@@ -22,7 +22,7 @@ concrete.
 
 - [x] GPT-2 small forward pass in PyTorch (nanoGPT-style, inference only), weights loaded from Hugging Face
 - [x] Port of the same model to pure JAX (no Flax), weights converted from the PyTorch `state_dict`
-- [ ] Numerical check: PyTorch eager, `torch.compile` and `jax.jit` outputs agree within tolerance
+- [x] Numerical check: PyTorch eager, `torch.compile` and `jax.jit` outputs agree within tolerance
 - [ ] Benchmark harness measuring, for each compiler:
   - compile time (first call) and steady-state latency
   - number of GPU kernels launched per forward pass
@@ -74,6 +74,7 @@ To keep the comparison fair:
 
 - Linux or **WSL2** on Windows. JAX GPU wheels and Triton (used by Inductor) are Linux-only.
 - NVIDIA GPU with a recent driver. Development hardware: GeForce GTX 1660 (Turing, sm_75, 6 GB).
+- A C compiler and Python development headers (`build-essential`, `python3-dev`): Triton compiles a small C launcher on first use.
 - [uv](https://docs.astral.sh/uv/); it installs Python 3.12+, PyTorch with CUDA and, later, JAX with CUDA.
 - Nsight Systems / Nsight Compute for profiling.
 
@@ -87,6 +88,12 @@ uv sync   # creates .venv and installs everything from uv.lock
 
 # PyTorch GPT-2 vs Hugging Face reference: logits must match, then a short greedy generation
 uv run scripts/check_torch_gpt2.py
+
+# JAX port vs Hugging Face, eager and jax.jit
+uv run scripts/check_jax_gpt2.py
+
+# Same batch through PyTorch eager, torch.compile and jax.jit: logits must agree
+uv run scripts/check_compilers.py
 ```
 
 ## Layout
@@ -97,8 +104,11 @@ fusion_lab/
   config.py        GPT-2 hyperparameters
   weights.py       pretrained weights from Hugging Face, in nn.Linear layout (shared with the JAX port)
   torch_gpt2.py    PyTorch model, inference only; attention: "manual" (default) or "sdpa"
+  jax_gpt2.py      the same model in pure JAX
 scripts/
   check_torch_gpt2.py
+  check_jax_gpt2.py
+  check_compilers.py
 ```
 
 ## Status

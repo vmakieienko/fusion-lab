@@ -18,7 +18,7 @@ _CONV1D_SUFFIXES = (
 
 # Buffers and tied weights that are not real parameters of the model.
 _SKIPPED_SUFFIXES = (
-    "attn.bias",         # causal mask buffer
+    ".attn.bias",        # causal mask buffer
     "attn.masked_bias",  # present in older checkpoints
 )
 _SKIPPED_KEYS = ("lm_head.weight",)  # tied to transformer.wte.weight

@@ -20,7 +20,7 @@ concrete.
 
 ### Stage 1 — Baseline: same model, two compilers
 
-- [ ] GPT-2 small forward pass in PyTorch (nanoGPT-style, inference only), weights loaded from Hugging Face
+- [x] GPT-2 small forward pass in PyTorch (nanoGPT-style, inference only), weights loaded from Hugging Face
 - [ ] Port of the same model to pure JAX (no Flax), weights converted from the PyTorch `state_dict`
 - [ ] Numerical check: PyTorch eager, `torch.compile` and `jax.jit` outputs agree within tolerance
 - [ ] Benchmark harness measuring, for each compiler:

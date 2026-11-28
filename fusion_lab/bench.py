@@ -54,7 +54,8 @@ def configure_torch_blas(blas: str = "default", tunableop_algos: int = 0) -> Non
     tunableop_algos > 0: on the first call of each matmul shape, time that many cuBLASLt
     heuristic candidates and keep the fastest (requires blas="cublaslt"). This is the
     PyTorch counterpart of XLA's compile-time GEMM autotuning. Results go to a fresh temp
-    file, so every run tunes from scratch.
+    file, so every run tunes from scratch. Candidates are timed without TunableOp's rotating
+    buffer (warm caches), see below.
     """
     if blas != "default":
         torch.backends.cuda.preferred_blas_library(blas)
@@ -66,6 +67,11 @@ def configure_torch_blas(blas: str = "default", tunableop_algos: int = 0) -> Non
         torch.cuda.tunable.enable(True)
         torch.cuda.tunable.tuning_enable(True)
         torch.cuda.tunable.set_cublaslt_requested_algo_count(tunableop_algos)
+        # No rotating buffer: by default TunableOp times each candidate on fresh copies of the
+        # inputs, sized from the matmul's shape and strides. For the batch-1 attention bmm, q and
+        # k are overlapping strided views into the qkv output (ld 2304), the copies come out too
+        # small, and a candidate reads out of bounds (CUDA illegal address at block 1x128).
+        torch.cuda.tunable.set_rotating_buffer_size(0)
         torch.cuda.tunable.set_filename(os.path.join(tempfile.mkdtemp(), "tunableop.csv"))
 
 

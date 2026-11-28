@@ -3,9 +3,14 @@
 For each shape: compiles with every pass checked against the reference interpreter, compares
 the output with PyTorch eager, and prints the pass statistics and the launch-ordered steps.
 
+With --all-options, checks every combination of the optimization flags (Stage 6) on the
+block instead, without the per-pass check, and prints one line per combination.
+
 Usage:
     uv run scripts/4_own_compiler/check_own_compiler.py
     uv run scripts/4_own_compiler/check_own_compiler.py --scope block --shape 4x512 --source   # also print CUDA C
+    uv run scripts/4_own_compiler/check_own_compiler.py --options none,+attention
+    uv run scripts/4_own_compiler/check_own_compiler.py --all-options --shape 1x128 4x512
 """
 
 import argparse
@@ -20,21 +25,43 @@ def main() -> int:
     parser.add_argument("--shape", nargs="+", default=["1x128", "4x512"])
     parser.add_argument("--tol", type=float, default=1e-3)
     parser.add_argument("--source", action="store_true", help="print the generated CUDA C")
+    parser.add_argument("--options", default="all", help="optimization flags, see fusion_lab/compiler/options.py")
+    parser.add_argument("--all-options", action="store_true", help="check all 2^n flag combinations (block)")
     args = parser.parse_args()
 
     from fusion_lab import compiler
+    from fusion_lab.compiler.options import Options
     from fusion_lab.bench import _inputs
     from fusion_lab.torch_gpt2 import GPT2
 
     torch.backends.cuda.matmul.allow_tf32 = False
     model = GPT2.from_pretrained("gpt2").cuda().eval()
     ok = True
+    if args.all_options:
+        import itertools
+        names = Options.names()
+        module = model.transformer.h[0]
+        for shape in args.shape:
+            b, t = (int(v) for v in shape.split("x"))
+            x = torch.from_numpy(_inputs("block", b, t)).cuda()
+            with torch.no_grad():
+                ref = module(x)
+            for bits in itertools.product([False, True], repeat=len(names)):
+                opts = Options(*bits)
+                c = compiler.compile(module, (x,), options=opts)
+                diff = float((c(x) - ref).abs().max())
+                ok &= diff <= args.tol
+                print(f"[{'OK' if diff <= args.tol else 'FAIL'}] {shape} {''.join('x' if v else '.' for v in bits)} "
+                      f"steps={len(c.executable.steps):>2} diff={diff:.1e}  {opts.spec()}", flush=True)
+        print(f"flags: {' '.join(names)}")
+        print("\nall OK" if ok else "\nFAILED")
+        return 0 if ok else 1
     for scope in (["block", "model"] if args.scope == "both" else [args.scope]):
         module = model if scope == "model" else model.transformer.h[0]
         for shape in args.shape:
             b, t = (int(v) for v in shape.split("x"))
             x = torch.from_numpy(_inputs(scope, b, t)).cuda()
-            c = compiler.compile(module, (x,), check=True)
+            c = compiler.compile(module, (x,), check=True, options=args.options)
             with torch.no_grad():
                 diff = float((c(x) - module(x)).abs().max())
             passed = diff <= args.tol

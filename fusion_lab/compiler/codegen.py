@@ -25,6 +25,7 @@ import torch
 
 from fusion_lab.compiler.fusion import Step
 from fusion_lab.compiler.ir import Node
+from fusion_lab.compiler.options import Options
 
 CTYPE = {torch.float32: "float", torch.bool: "bool", torch.int64: "long long"}
 MAX_E = 8
@@ -107,7 +108,7 @@ class Idx:
         return self._lin if self._lin is not None else "|".join(self._dims)
 
 
-def view_index(n: Node, idx: Idx) -> Idx:
+def view_index(n: Node, idx: Idx, per_dim: bool = True) -> Idx:
     """Index into a view's input for index `idx` into the view, as simple as possible:
 
     1. a plain reshape of the whole input (contiguous strides, no offset): same linear index;
@@ -141,7 +142,7 @@ def view_index(n: Node, idx: Idx) -> Idx:
         coef = s // src_cs[k]
         terms[k].append(f"{dims[d]}*{coef}" if coef != 1 else dims[d])
         hi[k] += (size - 1) * coef
-    if ok and all(h < n_ for h, n_ in zip(hi, src.shape)):
+    if per_dim and ok and all(h < n_ for h, n_ in zip(hi, src.shape)):
         return Idx(src.shape, dims=["(" + " + ".join(t) + ")" if t else "0" for t in terms])
     lin_terms = [str(offset)] if offset else []
     lin_terms += [f"{d}*{s}" if s != 1 else d for d, s, size in zip(dims, strides, shape) if s != 0 and size != 1 and d != "0"]
@@ -172,8 +173,12 @@ class Emitter:
     from per-thread register arrays filled by the row kernel's prefetch loop)."""
 
     def __init__(self, params: dict[int, str], own: set[int], reduce_vars: dict[int, str], mode: str,
-                 loads: dict | None = None, row_check=None, carried: dict | None = None):
+                 loads: dict | None = None, row_check=None, carried: dict | None = None,
+                 opts: Options = Options()):
         self.params, self.own, self.reduce_vars, self.mode = params, own, reduce_vars, mode
+        self.opts = opts
+        # Without register_carry, elem-mode temporaries are plain locals of one phase's loop.
+        self.carry = mode == "elem" and opts.register_carry
         self.lines: list[str] = []
         self.memo: dict[tuple, str] = {}
         self.loads = loads if loads is not None else {}
@@ -184,7 +189,7 @@ class Emitter:
         self.n = 0
 
     def tmp(self, ctype: str, expr: str) -> str:
-        if self.mode == "elem":
+        if self.carry:
             v = f"V{len(self.carried)}"
             self.carried[("tmp", v)] = ctype
             self.lines.append(f"{v}[e] = {expr};")
@@ -207,14 +212,14 @@ class Emitter:
         key = (n.id, idx.key())
         if key in self.memo:
             return self.memo[key]
-        if self.mode == "elem" and key in self.carried:
+        if self.carry and key in self.carried:
             return self.carried[key]
         if n.op == "scalar":
             r = _literal(n.attrs["value"], n.dtype)
         elif n.id in self.params and n.id not in self.own:
             r = self.load(n, idx)
         elif n.op == "view":
-            r = self.emit(n.inputs[0], view_index(n, idx))
+            r = self.emit(n.inputs[0], view_index(n, idx, self.opts.view_index))
         elif n.op == "pointwise":
             args = [self.emit(i, idx) for i in n.inputs]
             r = self.tmp(CTYPE[n.dtype], OPS[n.attrs["fn"]].format(*args))
@@ -232,7 +237,7 @@ class Emitter:
         else:
             raise NotImplementedError(f"codegen for {n}")
         self.memo[key] = r
-        if self.mode == "elem":
+        if self.carry:
             self.carried[key] = r
         return r
 
@@ -254,14 +259,16 @@ def _params(ins, outs, by_id) -> tuple[dict[int, str], list[str]]:
     return names, decl
 
 
-def generate(step: Step, materialized: set[int], by_id: dict[int, Node]) -> dict:
+def generate(step: Step, materialized: set[int], by_id: dict[int, Node], opts: Options = Options()) -> dict:
     """Source of one kernel, with a placeholder name, plus its launch configuration."""
     ins, outs = _signature(step, materialized)
     params, decl = _params(ins, outs, by_id)
     own = set(outs)
+    if step.kind == "attention":
+        return attention_kernel(step.roots[0], params, decl, ins, outs)
     if step.kind == "pointwise":
         numel = step.roots[0].numel
-        em = Emitter(params, own, {}, "direct")
+        em = Emitter(params, own, {}, "direct", opts=opts)
         stores = []
         for k, r in enumerate(step.roots):
             v = em.emit(r, Idx(r.shape, lin="i"))
@@ -272,7 +279,7 @@ def generate(step: Step, materialized: set[int], by_id: dict[int, Node]) -> dict
         src = f'extern "C" __global__ void __launch_bounds__({POINTWISE_BLOCK}) KERNEL({", ".join(decl)}) {{\n  {body}\n}}\n'
         return {"source": src, "grid": (math.ceil(numel / POINTWISE_BLOCK), 1, 1), "block": (POINTWISE_BLOCK, 1, 1),
                 "inputs": ins, "outputs": outs}
-    return _row_kernel(step, ins, outs, params, decl, own, index_type(by_id))
+    return _row_kernel(step, ins, outs, params, decl, own, index_type(by_id), opts)
 
 
 def index_type(by_id: dict[int, Node]) -> str:
@@ -280,13 +287,16 @@ def index_type(by_id: dict[int, Node]) -> str:
     return "int" if max(n.numel for n in by_id.values()) < 2**31 else "long long"
 
 
-def _row_kernel(step: Step, ins, outs, params, decl, own, it: str) -> dict:
+def _row_kernel(step: Step, ins, outs, params, decl, own, it: str, opts: Options) -> dict:
     shape = step.row_shape
     n_cols = shape[-1]
     rows = math.prod(shape[:-1])
-    # About 4 elements per thread: enough work between the block-wide reductions, enough
-    # threads per block to keep loads in flight. 32..256 threads.
-    block = min(256, max(32, 1 << max(0, math.ceil(n_cols / 4) - 1).bit_length()))
+    if opts.row_block:
+        # About 4 elements per thread: enough work between the block-wide reductions, enough
+        # threads per block to keep loads in flight. 32..256 threads.
+        block = min(256, max(32, 1 << max(0, math.ceil(n_cols / 4) - 1).bit_length()))
+    else:
+        block = min(1024, max(32, 1 << max(0, n_cols - 1).bit_length()))   # one thread per element
     e_max = math.ceil(n_cols / block)
     if e_max > MAX_E:
         raise NotImplementedError(f"row of {n_cols} elements exceeds {MAX_E * block}")
@@ -307,7 +317,7 @@ def _row_kernel(step: Step, ins, outs, params, decl, own, it: str) -> dict:
     reduce_vars: dict[int, str] = {}
     phases = []
     for k, r in enumerate(step.reduces):
-        em = Emitter(params, own, dict(reduce_vars), "elem", loads, row_check, carried)
+        em = Emitter(params, own, dict(reduce_vars), "elem", loads, row_check, carried, opts)
         v = em.emit(r.inputs[0], elem_idx())
         op, init, block_fn = ("+", "0.f", "block_sum") if r.attrs["fn"] == "sum" else ("max", "NEG_INF", "block_max")
         acc = f"acc{k} = {'fmaxf(acc%d, %s)' % (k, v) if op == 'max' else 'acc%d + %s' % (k, v)};"
@@ -323,8 +333,8 @@ def _row_kernel(step: Step, ins, outs, params, decl, own, it: str) -> dict:
         reduce_vars[r.id] = f"red{k}"
 
     store_lines, scalar_lines = [], []
-    em = Emitter(params, own, dict(reduce_vars), "elem", loads, row_check, carried)
-    em_s = Emitter(params, own, dict(reduce_vars), "direct", None, row_check)
+    em = Emitter(params, own, dict(reduce_vars), "elem", loads, row_check, carried, opts)
+    em_s = Emitter(params, own, dict(reduce_vars), "direct", None, row_check, opts=opts)
     for k, root in enumerate(step.roots):
         if root.shape == shape:
             v = em.emit(root, elem_idx())
@@ -352,3 +362,154 @@ def _row_kernel(step: Step, ins, outs, params, decl, own, it: str) -> dict:
     src = (f'extern "C" __global__ void __launch_bounds__({block}) KERNEL({", ".join(decl)}) {{\n  '
            + "\n  ".join(body) + "\n}\n")
     return {"source": src, "grid": (rows, 1, 1), "block": (block, 1, 1), "inputs": ins, "outputs": outs}
+
+
+# ---------------------------------------------------------------------------
+# Fused causal attention (Stage 6, flag `attention`)
+# ---------------------------------------------------------------------------
+
+ATTN_TILE = 64           # query rows and key rows per tile; the head dim must be 64 too
+ATTN_LD = ATTN_TILE + 4  # padded shared-memory row: float4-aligned, no bank conflicts on P
+
+ATTENTION_TEMPLATE = r"""
+extern "C" __global__ void __launch_bounds__(256) KERNEL(PARAMS) {
+  // One block per (64 query rows, batch*head). 256 threads as 16 x 16; thread (ty, tx) owns
+  // a 4 x 4 tile of the scores S (query rows ty*4.., key rows tx*4..) and of the output O
+  // (query rows ty*4.., head-dim columns tx*4..). Online softmax over key tiles, so the
+  // scores never leave the SM. Shared memory, 64 x LD floats each:
+  //   Qs[d][i]   Q tile, transposed
+  //   Ks[d][j]   K tile, transposed; reused as Ps[i][j] for the probabilities
+  //   Vs[j][d]   V tile
+  extern __shared__ float4 smem4[];
+  float* Qs = (float*)smem4;
+  float* Ks = Qs + 64 * LD;
+  float* Vs = Ks + 64 * LD;
+  const int tid = threadIdx.x, tx = tid & 15, ty = tid >> 4;
+  const int qt = NQT - 1 - blockIdx.x;          // heaviest (most key tiles) first
+  const int bh = blockIdx.y, b = bh / H, h = bh % H;
+  const float* q = QPTR + QOFF + b * QSB + h * QSH;
+  const float* k = KPTR + KOFF + b * KSB + h * KSH;
+  const float* v = VPTR + VOFF + b * VSB + h * VSH;
+  const int q0 = qt * 64;
+
+  // Q tile: thread loads float4s of rows i = tid & 63, transposes into Qs.
+  #pragma unroll
+  for (int r = 0; r < 4; ++r) {
+    const int i = tid & 63, d4 = (tid >> 6) + 4 * r;
+    const float4 x = *(const float4*)(q + (q0 + i) * QST + d4 * 4);
+    Qs[(d4 * 4 + 0) * LD + i] = x.x; Qs[(d4 * 4 + 1) * LD + i] = x.y;
+    Qs[(d4 * 4 + 2) * LD + i] = x.z; Qs[(d4 * 4 + 3) * LD + i] = x.w;
+  }
+
+  float o[4][4] = {}, m[4], l[4];
+  #pragma unroll
+  for (int r = 0; r < 4; ++r) { m[r] = NEG_INF; l[r] = 0.f; }
+
+  const int n_kt = CAUSAL ? qt + 1 : NQT;
+  for (int kt = 0; kt < n_kt; ++kt) {
+    const int k0 = kt * 64;
+    __syncthreads();                            // previous tile's Ps and Vs fully used
+    #pragma unroll
+    for (int r = 0; r < 4; ++r) {
+      const int j = tid & 63, d4 = (tid >> 6) + 4 * r;
+      const float4 x = *(const float4*)(k + (k0 + j) * KST + d4 * 4);
+      Ks[(d4 * 4 + 0) * LD + j] = x.x; Ks[(d4 * 4 + 1) * LD + j] = x.y;
+      Ks[(d4 * 4 + 2) * LD + j] = x.z; Ks[(d4 * 4 + 3) * LD + j] = x.w;
+      const int jv = (tid >> 4) + 16 * r, c4 = tid & 15;
+      *(float4*)(Vs + jv * LD + c4 * 4) = *(const float4*)(v + (k0 + jv) * VST + c4 * 4);
+    }
+    __syncthreads();
+
+    float s[4][4] = {};
+    #pragma unroll 16
+    for (int d = 0; d < 64; ++d) {
+      const float4 a = *(const float4*)(Qs + d * LD + ty * 4);
+      const float4 c = *(const float4*)(Ks + d * LD + tx * 4);
+      const float av[4] = {a.x, a.y, a.z, a.w}, cv[4] = {c.x, c.y, c.z, c.w};
+      #pragma unroll
+      for (int r = 0; r < 4; ++r)
+        #pragma unroll
+        for (int cc = 0; cc < 4; ++cc) s[r][cc] = fmaf(av[r], cv[cc], s[r][cc]);
+    }
+
+    float p[4][4];
+    #pragma unroll
+    for (int r = 0; r < 4; ++r) {
+      const int i = q0 + ty * 4 + r;
+      float mx = NEG_INF;
+      #pragma unroll
+      for (int cc = 0; cc < 4; ++cc) {
+        float x = s[r][cc] * SCALE;
+        if (CAUSAL && k0 + tx * 4 + cc > i) x = NEG_INF;
+        s[r][cc] = x;
+        mx = fmaxf(mx, x);
+      }
+      #pragma unroll
+      for (int off = 8; off > 0; off >>= 1) mx = fmaxf(mx, __shfl_xor_sync(0xffffffff, mx, off));
+      const float m_new = fmaxf(m[r], mx);       // finite: key 0 <= every query row
+      const float corr = expf(m[r] - m_new);
+      float sum = 0.f;
+      #pragma unroll
+      for (int cc = 0; cc < 4; ++cc) { p[r][cc] = expf(s[r][cc] - m_new); sum += p[r][cc]; }
+      l[r] = l[r] * corr + sum;                  // this thread's partial row sum
+      m[r] = m_new;
+      #pragma unroll
+      for (int cc = 0; cc < 4; ++cc) o[r][cc] *= corr;
+    }
+
+    __syncthreads();                            // everyone done reading Ks
+    float* Ps = Ks;
+    #pragma unroll
+    for (int r = 0; r < 4; ++r)
+      *(float4*)(Ps + (ty * 4 + r) * LD + tx * 4) = make_float4(p[r][0], p[r][1], p[r][2], p[r][3]);
+    __syncthreads();
+
+    #pragma unroll 4
+    for (int j = 0; j < 64; j += 4) {
+      float4 pa[4];
+      #pragma unroll
+      for (int r = 0; r < 4; ++r) pa[r] = *(const float4*)(Ps + (ty * 4 + r) * LD + j);
+      #pragma unroll
+      for (int jj = 0; jj < 4; ++jj) {
+        const float4 vv = *(const float4*)(Vs + (j + jj) * LD + tx * 4);
+        #pragma unroll
+        for (int r = 0; r < 4; ++r) {
+          const float pr = jj == 0 ? pa[r].x : jj == 1 ? pa[r].y : jj == 2 ? pa[r].z : pa[r].w;
+          o[r][0] = fmaf(pr, vv.x, o[r][0]); o[r][1] = fmaf(pr, vv.y, o[r][1]);
+          o[r][2] = fmaf(pr, vv.z, o[r][2]); o[r][3] = fmaf(pr, vv.w, o[r][3]);
+        }
+      }
+    }
+  }
+
+  float* out = OUTPTR + b * OSB + h * OSH;
+  #pragma unroll
+  for (int r = 0; r < 4; ++r) {
+    float lt = l[r];
+    #pragma unroll
+    for (int off = 8; off > 0; off >>= 1) lt += __shfl_xor_sync(0xffffffff, lt, off);
+    const float inv = 1.f / lt;
+    *(float4*)(out + (q0 + ty * 4 + r) * OST + tx * 4) =
+        make_float4(o[r][0] * inv, o[r][1] * inv, o[r][2] * inv, o[r][3] * inv);
+  }
+}
+"""
+
+
+def attention_kernel(n: Node, params, decl, ins, outs) -> dict:
+    a = n.attrs
+    B, H, T = a["B"], a["H"], a["T"]
+    subs = {"PARAMS": ", ".join(decl), "LD": ATTN_LD, "NQT": T // ATTN_TILE, "H": H,
+            "SCALE": _literal(a["scale"], torch.float32), "CAUSAL": "true" if a["causal"] else "false",
+            "OUTPTR": params[n.id], "OSB": a["out_strides"][0], "OSH": a["out_strides"][1],
+            "OST": a["out_strides"][2]}
+    for name, inp in zip("QKV", n.inputs):
+        sb, sh, st, _sd = a[f"{name.lower()}_strides"]
+        subs.update({f"{name}PTR": params[inp.id], f"{name}OFF": a[f"{name.lower()}_offset"],
+                     f"{name}SB": sb, f"{name}SH": sh, f"{name}ST": st})
+    src = ATTENTION_TEMPLATE
+    for key in subs:
+        src = re.sub(rf"\b{key}\b", str(subs[key]), src)
+    shared = 3 * ATTN_TILE * ATTN_LD * 4
+    return {"source": src, "grid": (T // ATTN_TILE, B * H, 1), "block": (256, 1, 1), "shared": shared,
+            "inputs": ins, "outputs": outs}

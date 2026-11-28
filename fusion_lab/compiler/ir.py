@@ -15,7 +15,9 @@ Node ops:
   gather    rows of inputs[0] [V, C] picked by the     (embedding lookup)
             int64 ids in inputs[1]: out[..., c] = w[ids[...], c]
   reduce    sum or max over the last axis, keepdim      attrs: fn ("sum" | "max")
-  mm, bmm   matrix multiply (library call)
+  mm, bmm   matrix multiply (library call); mm may carry an epilogue:
+            inputs[2] = 1-D bias, attrs act = "gelu" (Stage 6, patterns.py)
+  attention fused causal attention over strided q, k, v bases (Stage 6, patterns.py)
 
 `interpret()` evaluates a graph with PyTorch ops. It is the reference semantics: every pass
 is checked against it, and constant folding uses it.
@@ -156,7 +158,13 @@ def eval_node(n: Node, args: list[torch.Tensor]) -> torch.Tensor:
     if n.op == "reduce":
         return args[0].sum(-1, keepdim=True) if n.attrs["fn"] == "sum" else args[0].amax(-1, keepdim=True)
     if n.op == "mm":
+        if len(args) > 2 or n.attrs:
+            from fusion_lab.compiler.patterns import eval_mm
+            return eval_mm(n, args)
         return args[0] @ args[1]
+    if n.op == "attention":
+        from fusion_lab.compiler.patterns import eval_attention
+        return eval_attention(n, args)
     if n.op == "bmm":
         return torch.bmm(args[0], args[1])
     raise NotImplementedError(n.op)

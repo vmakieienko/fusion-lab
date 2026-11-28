@@ -6,8 +6,9 @@
   is reused by a later value of the same size once its last reader has run. The graph
   output is allocated fresh on every call.
 - Launch arguments are prepared once; per call only the input and output pointers change.
-- Matmuls run through PyTorch (torch.mm / torch.bmm with out=), so they follow PyTorch's
-  BLAS settings: cuBLAS or cuBLASLt, TunableOp.
+- Matmuls run through PyTorch (torch.mm / torch.bmm with out=; torch.addmm and
+  aten._addmm_activation for bias and GELU epilogues), so they follow PyTorch's BLAS
+  settings: cuBLAS or cuBLASLt, TunableOp.
 - Everything runs on PyTorch's current stream.
 """
 
@@ -23,6 +24,7 @@ from cuda.bindings import driver, nvrtc
 from fusion_lab.compiler import codegen
 from fusion_lab.compiler.fusion import Step, _base, _single_view
 from fusion_lab.compiler.ir import Graph, Node
+from fusion_lab.compiler.options import Options
 
 
 def _check(result, what: str):
@@ -51,7 +53,7 @@ def nvrtc_compile(source: str) -> bytes:
 
 
 class Executable:
-    def __init__(self, g: Graph, steps: list[Step], materialized: set[int]):
+    def __init__(self, g: Graph, steps: list[Step], materialized: set[int], opts: Options = Options()):
         self.graph, self.steps = g, steps
         by_id = {n.id: n for n in g.nodes}
         t0 = time.perf_counter()
@@ -62,7 +64,7 @@ class Executable:
         for s in steps:
             if s.kind in ("mm", "bmm"):
                 continue
-            k = codegen.generate(s, materialized, by_id)
+            k = codegen.generate(s, materialized, by_id, opts)
             h = hashlib.sha1(k["source"].encode()).hexdigest()[:10]
             if h not in unique:
                 unique[h] = f"{s.name}_{len(unique)}"
@@ -81,6 +83,12 @@ class Executable:
             err, fn = driver.cuModuleGetFunction(self.module, name.encode())
             _check(err, "cuModuleGetFunction")
             self.functions[name] = fn
+        for k in self.kernels:
+            if k.get("shared", 0) > 48 * 1024:   # dynamic shared memory above 48 KB needs an opt-in
+                (err,) = driver.cuFuncSetAttribute(
+                    self.functions[k["function"]],
+                    driver.CUfunction_attribute.CU_FUNC_ATTRIBUTE_MAX_DYNAMIC_SHARED_SIZE_BYTES, k["shared"])
+                _check(err, "cuFuncSetAttribute")
         self.compile_s = time.perf_counter() - t0
         self.unique_kernels = len(sources)
 
@@ -125,6 +133,7 @@ class Executable:
                 self.buffers[n.id] = n.attrs["value"].reshape(-1)
         self.by_id = by_id
         self.materialized = materialized
+        self.marker = None                      # if set, called before every step (profiling)
 
         # Launch plan.
         self.plan = []
@@ -143,7 +152,8 @@ class Executable:
                         a.value = self.buffers[nid].data_ptr()
                     else:
                         slots.append((a, nid))      # graph input or output: set per call
-                self.plan.append(("kernel", self.functions[k["function"]], k["grid"], k["block"], args, ptrs, slots))
+                self.plan.append(("kernel", self.functions[k["function"]], k["grid"], k["block"], k.get("shared", 0),
+                                  args, ptrs, slots))
 
     def _reads(self, s: Step, materialized) -> set[int]:
         return s.reads(materialized)
@@ -161,17 +171,25 @@ class Executable:
             n = self.by_id[nid]
             env[nid] = torch.empty(n.numel, dtype=n.dtype, device="cuda")
         stream = torch.cuda.current_stream().cuda_stream
+        marker = self.marker
         for step in self.plan:
+            if marker is not None:
+                marker()
             if step[0] == "mm":
                 node, ops = step[1], step[2]
-                a, b = (torch.as_strided(self._tensor(bid, env), sh, st, off) for bid, sh, st, off in ops)
+                a, b, *bias = (torch.as_strided(self._tensor(bid, env), sh, st, off) for bid, sh, st, off in ops)
                 out = self._tensor(node.id, env).view(node.shape)
-                (torch.mm if node.op == "mm" else torch.bmm)(a, b, out=out)
+                if node.attrs.get("act") == "gelu":
+                    torch.ops.aten._addmm_activation.out(bias[0], a, b, use_gelu=True, out=out)
+                elif bias:
+                    torch.addmm(bias[0], a, b, out=out)
+                else:
+                    (torch.mm if node.op == "mm" else torch.bmm)(a, b, out=out)
             else:
-                _, fn, grid, block, args, ptrs, slots = step
+                _, fn, grid, block, shared, args, ptrs, slots = step
                 for a, nid in slots:
                     a.value = env[nid].data_ptr()
-                err, = driver.cuLaunchKernel(fn, *grid, *block, 0, stream, ctypes.addressof(ptrs), 0)
+                err, = driver.cuLaunchKernel(fn, *grid, *block, shared, stream, ctypes.addressof(ptrs), 0)
                 if int(err) != 0:
                     raise RuntimeError(f"cuLaunchKernel failed: {err}")
         outs = [torch.as_strided(self._tensor(bid, env), sh, st, off) for bid, sh, st, off in self.output_views]

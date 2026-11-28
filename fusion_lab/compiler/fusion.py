@@ -31,13 +31,15 @@ from dataclasses import dataclass, field
 import torch
 
 from fusion_lab.compiler.ir import Graph, Node, eval_node, meta_view
+from fusion_lab.compiler.options import Options
 
-BUFFER_OPS = ("input", "const", "mm", "bmm")
+BUFFER_OPS = ("input", "const", "mm", "bmm", "attention")
+LIBRARY = ("mm", "bmm")
 
 
 @dataclass(eq=False)
 class Step:
-    kind: str                                 # "pointwise" | "row" | "mm" | "bmm"
+    kind: str                                 # "pointwise" | "row" | "attention" | "mm" | "bmm"
     roots: list[Node]                         # values this step writes
     reduces: list[Node] = field(default_factory=list)
     row_shape: tuple[int, ...] | None = None
@@ -45,7 +47,7 @@ class Step:
 
     def reads(self, materialized: set[int]) -> set[int]:
         """Materialized values this step loads."""
-        if self.kind in ("mm", "bmm"):
+        if self.kind in ("mm", "bmm", "attention"):
             return {_base(i).id for i in self.roots[0].inputs if _base(i).op != "scalar"}
         own = {r.id for r in self.roots}
         out, seen = set(), set()
@@ -116,23 +118,25 @@ def _reads_transposed(opnd: Node) -> bool:
     return abs(int(a[1, 0] - a[0, 0])) == 1 and abs(int(a[0, 1] - a[0, 0])) != 1
 
 
-def fuse(g: Graph) -> tuple[Graph, list[Step], set[int]]:
+def fuse(g: Graph, opts: Options = Options()) -> tuple[Graph, list[Step], set[int]]:
     nodes = list(g.nodes)
     materialized: set[int] = set()
 
     def insert_before(anchor: Node, new: Node):
         nodes.insert(nodes.index(anchor), new)
 
-    # 1. Matmul operands.
+    # 1. Matmul operands. The attention kernel reads its inputs through their strides.
     for n in list(nodes):
+        if n.op == "attention":
+            materialized.update(i.id for i in n.inputs if i.op not in BUFFER_OPS)
         if n.op not in ("mm", "bmm"):
             continue
-        for k, opnd in enumerate(n.inputs):
+        for k, opnd in enumerate(n.inputs[:2]):        # inputs[2], if any: the epilogue bias
             sv = _single_view(opnd)
             if sv and blas_compatible(sv[1], sv[2]) and sv[0].op != "scalar":
                 if sv[0].op not in BUFFER_OPS:
                     materialized.add(sv[0].id)
-            elif _reads_transposed(opnd):
+            elif opts.transposed_copy and _reads_transposed(opnd):
                 # Copy in the source's order ([.., cols, rows], coalesced reads and writes) and
                 # hand cuBLAS the transposed view of it.
                 t = meta_view(opnd, lambda m: m.transpose(-1, -2), opnd.src)
@@ -259,7 +263,7 @@ def fuse(g: Graph) -> tuple[Graph, list[Step], set[int]]:
             pointwise_roots.append(x)
 
     # Absorb same-shape materialized inputs of a row group's reductions (residual before LN).
-    for st in groups.values():
+    for st in (groups.values() if opts.row_absorb else ()):
         for r in st.reduces:
             m, path = r.inputs[0], []
             stack = [r.inputs[0]]
@@ -286,12 +290,13 @@ def fuse(g: Graph) -> tuple[Graph, list[Step], set[int]]:
         deps = st.reads(materialized)
         for other in pw_steps:
             o_roots = {r.id for r in other.roots}
-            if other.roots[0].numel == x.numel and other.reads(materialized) == deps and not (deps & o_roots):
+            if opts.horizontal and other.roots[0].numel == x.numel and other.reads(materialized) == deps \
+                    and not (deps & o_roots):
                 other.roots.append(x)
                 break
         else:
             pw_steps.append(st)
-    steps = pw_steps + list(groups.values()) + [Step(n.op, [n]) for n in g.nodes if n.op in ("mm", "bmm")]
+    steps = pw_steps + list(groups.values()) + [Step(n.op, [n]) for n in g.nodes if n.op in ("mm", "bmm", "attention")]
 
     # Execution order: dependencies first, then graph order.
     pos = {n.id: i for i, n in enumerate(g.nodes)}
@@ -324,6 +329,8 @@ def _tag(n: Node) -> str:
 
 
 def _name(s: Step, i: int) -> str:
+    if s.kind == "attention":
+        return "own_attention"
     if s.kind in ("mm", "bmm"):
         return f"{s.kind}_{_tag(s.roots[0])}"
     tags = []

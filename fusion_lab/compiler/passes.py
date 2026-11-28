@@ -147,17 +147,21 @@ def cse(g: Graph) -> Graph:
 PIPELINE = [("constant_fold", constant_fold), ("simplify_views", simplify_views), ("cse", cse)]
 
 
-def run_passes(g: Graph, check_inputs: list[torch.Tensor] | None = None, tol: float = 1e-4) -> tuple[Graph, list[dict]]:
-    """Run PIPELINE; return the graph and per-pass stats. With check_inputs, verify each pass
-    against the interpreter output of the unoptimized graph."""
+def run_passes(g: Graph, check_inputs: list[torch.Tensor] | None = None, tol: float = 1e-4,
+               extra: list | None = None) -> tuple[Graph, list[dict]]:
+    """Run PIPELINE, then `extra` (name, fn, tol) passes; return the graph and per-pass stats.
+    With check_inputs, verify each pass against the interpreter output of the unoptimized
+    graph. The extra passes change the rounding (cuBLASLt's GELU, online softmax), so they
+    carry their own tolerance."""
     ref = ir.interpret(g, check_inputs) if check_inputs is not None else None
     stats = [{"pass": "lowered", "nodes": len(g.nodes), **g.counts()}]
-    for name, fn in PIPELINE:
+    for name, fn, *pass_tol in [(n, f) for n, f in PIPELINE] + list(extra or []):
         g = fn(g)
         st = {"pass": name, "nodes": len(g.nodes), **g.counts()}
         if ref is not None:
             out = ir.interpret(g, check_inputs)
             st["max_diff"] = max(float((a - b).abs().max()) for a, b in zip(out, ref))
-            assert st["max_diff"] <= tol, f"pass {name} changed the result by {st['max_diff']}"
+            limit = pass_tol[0] if pass_tol else tol
+            assert st["max_diff"] <= limit, f"pass {name} changed the result by {st['max_diff']}"
         stats.append(st)
     return g, stats

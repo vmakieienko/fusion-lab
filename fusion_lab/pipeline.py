@@ -162,6 +162,21 @@ def trials(impl: str) -> list[Trial]:
                              "--out", "{raw}/dumps", "--json", "{out}"], f"kernels_block_{shape}.json"))
     if impl == "xla":
         ts.append(Trial("jax_overhead", "2_fusion_analysis/jax_overhead.py", ["--out", "{out}"], "jax_overhead.json"))
+    if impl == "own":
+        # Stage 6: calibrate the cost model on the configurations with every toggle off and on,
+        # predict every ablation configuration, then measure them all.
+        ts.append(Trial("steps_none", "6_guided_optimization/profile_steps.py",
+                        ["--options", "none", "--scope", "model", "--shape", PROFILE_SHAPE, "--out", "{out}"],
+                        "steps_none.csv"))
+        ts.append(Trial("steps_all", "6_guided_optimization/profile_steps.py",
+                        ["--options", "all", "--scope", "model", "--shape", PROFILE_SHAPE, *TUNABLEOP, "--out", "{out}"],
+                        "steps_all.csv"))
+        ts.append(Trial("estimate", "6_guided_optimization/estimate.py",
+                        ["--calib-none", "{raw}/steps_none.csv", "--calib-all", "{raw}/steps_all.csv",
+                         "--timeline", "{raw}/timeline_default_model.json", "--shape", PROFILE_SHAPE, "--out", "{out}"],
+                        "estimate.json"))
+        ts.append(Trial("ablation", "6_guided_optimization/ablation.py",
+                        ["--shape", PROFILE_SHAPE, "--out", "{out}"], "ablation.json", slow=True))
     return ts
 
 
@@ -298,7 +313,9 @@ def summarize(impl: str, mdir: Path) -> dict:
          "machine": json.loads((mdir / "machine.json").read_text()) if (mdir / "machine.json").exists() else {},
          "configs": [asdict(c) for c in CONFIGS[impl]], "trials": status,
          "accuracy": load("accuracy.json"), "bench": [], "bench_env": {}, "ncu": {}, "timeline": {},
-         "kernel_map": {}, "jax_overhead": load("jax_overhead.json") if impl == "xla" else None}
+         "kernel_map": {}, "jax_overhead": load("jax_overhead.json") if impl == "xla" else None,
+         "estimate": load("estimate.json") if impl == "own" else None,
+         "ablation": load("ablation.json") if impl == "own" else None}
     for c in CONFIGS[impl]:
         if (b := load(f"bench_{c.name}.json")):
             s["bench_env"][c.name] = b["env"]

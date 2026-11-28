@@ -4,7 +4,7 @@ One GPT-2 block (layer 0 weights, fp32, GTX 1660 Ti), compiled by XLA (`jax.jit`
 TorchInductor (`torch.compile`, default mode). Kernel lists come from
 `scripts/2_fusion_analysis/dump_kernels.py`, which the pipeline runs for blocks at 1×128 and
 4×512. The full launch-ordered lists are in the report's
-[kernel map](../report/gtx-1660-ti.md#kernel-map). The optimized HLO and Inductor's generated
+[kernel map](../report/gtx-1660-ti/gpt2.md#kernel-map). The optimized HLO and Inductor's generated
 code are written to `results/<machine>/raw/<impl>/dumps/` (git-ignored; re-run the
 `kernels_*` trials to inspect them). JAX operations are tagged with `jax.named_scope`, so every
 XLA fusion can be traced back to the model; Inductor's code carries FX node names from
@@ -32,7 +32,7 @@ and bytes are in [part 2](kernel_profile.md).
 | **mlp proj + residual_2** | cuBLASLt matmul, bias in epilogue, residual via β = 1 | `mm` + 1 Triton elementwise: bias + both residual terms |
 
 The profiler counts two more XLA kernels for this block than the HLO has
-([baseline](../report/gtx-1660-ti.md#baseline), kernels column): two of the epilogue matmuls
+([baseline](../report/gtx-1660-ti/gpt2.md#baseline), kernels column): two of the epilogue matmuls
 launch a separate `cublasLt::epilogue::impl::globalKernel`.
 
 ## What changes at 1×128
@@ -61,7 +61,7 @@ Every LayerNorm and softmax is a single kernel: one Welford-style pass for Layer
 online softmax for attention.
 
 Counting kernels favours Inductor. The benchmark favours XLA: on the full model at 4×512 it is
-much faster than Inductor ([key numbers](../report/gtx-1660-ti.md#key-numbers)). The gap must
+much faster than Inductor ([key numbers](../report/gtx-1660-ti/gpt2.md#key-numbers)). The gap must
 come from what the kernels do, not how many there are. The matmuls are the obvious suspect:
 they dominate the FLOPs, and the two compilers call different libraries (cuBLASLt vs cuBLAS)
 with different layouts; for example, XLA's qkv output is column-major at 1×128.

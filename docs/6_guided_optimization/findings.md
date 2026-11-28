@@ -3,7 +3,7 @@
 Can a simple cost model, calibrated on one profile, predict what each optimization of the own
 compiler will gain before it runs? And how much credit does each one deserve when their gains
 interact? The plan is in [plan.md](plan.md). All numbers here come from the generated
-[report section](../report/gtx-1660-ti.md#guided). Setup: GTX 1660 Ti, full GPT-2 small at 4 × 512, fp32.
+[report section](../report/gtx-1660-ti/gpt2.md#guided). Setup: GTX 1660 Ti, full GPT-2 small at 4 × 512, fp32.
 
 ## What was built
 

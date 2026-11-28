@@ -6,7 +6,7 @@ configuration in fusion_lab.ablation is compiled statically (nothing runs) and p
 
 Usage:
     uv run scripts/6_guided_optimization/estimate.py --calib-none none.csv --calib-all all.csv \
-        --timeline results/gtx-1660-ti/raw/own/timeline_default_model.json --out estimate.json
+        --timeline results/gtx-1660-ti/gpt2/raw/own/timeline_default_model.json --out estimate.json
 """
 
 import argparse
@@ -22,6 +22,7 @@ def main() -> int:
     parser.add_argument("--calib-none", type=Path, required=True, help="profile_steps.py CSV, options none, default BLAS")
     parser.add_argument("--calib-all", type=Path, required=True, help="profile_steps.py CSV, options all, TunableOp")
     parser.add_argument("--timeline", type=Path, required=True, help="timeline.py JSON of own_compile (launch cost)")
+    parser.add_argument("--model", default="gpt2", help="gpt2 | smollm2 | bert")
     parser.add_argument("--scope", choices=["block", "model"], default="model")
     parser.add_argument("--shape", default="4x512")
     parser.add_argument("--out", type=Path, required=True)
@@ -32,12 +33,12 @@ def main() -> int:
 
     from fusion_lab import ablation, compiler
     from fusion_lab import estimate as E
-    from fusion_lab.bench import _inputs
-    from fusion_lab.torch_gpt2 import GPT2
+    from fusion_lab import models as model_registry
 
-    model = GPT2.from_pretrained("gpt2").cuda()
-    module = model if args.scope == "model" else model.transformer.h[0]
-    x = torch.from_numpy(_inputs(args.scope, batch, seq)).cuda()
+    spec = model_registry.get(args.model)
+    model = spec.load()
+    module = model if args.scope == "model" else spec.block(model)
+    x = torch.from_numpy(spec.inputs(args.scope, batch, seq)).cuda()
     graph = compiler.capture(module, (x,))
     tl = json.loads(args.timeline.read_text())["results"]["own_compile"]
     launch_us = tl["mean_gap_us"]
@@ -61,7 +62,7 @@ def main() -> int:
 
     t0 = time.perf_counter()
     configs = ablation.all_configs()
-    out = {"scope": args.scope, "shape": args.shape, "launch_us": launch_us,
+    out = {"model": args.model, "scope": args.scope, "shape": args.shape, "launch_us": launch_us,
            "constants": {n: c.constants() for n, c in calibs.items()},
            "calibration_measured_us": {n: sum(c.time_us) for n, c in calibs.items()},
            "predicted_ms": {n: {} for n in calibs}, "steps": {n: {} for n in calibs}}

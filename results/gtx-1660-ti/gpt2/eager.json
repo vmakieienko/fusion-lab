@@ -1,7 +1,8 @@
 {
   "impl": "eager",
+  "model": "gpt2",
   "label": "PyTorch eager",
-  "generated_at": "2026-11-28T15:18:05+01:00",
+  "generated_at": "2026-11-28T18:51:30+01:00",
   "machine": {
     "slug": "gtx-1660-ti",
     "gpu": "NVIDIA GeForce GTX 1660 Ti",
@@ -1136,5 +1137,7 @@
     }
   },
   "kernel_map": {},
-  "jax_overhead": null
+  "jax_overhead": null,
+  "estimate": null,
+  "ablation": null
 }

@@ -1,7 +1,7 @@
 """Stage 6 section of the comparison report: predicted vs measured gains, orders, Shapley values.
 
 Used by scripts/3_pipeline/report.py (section()) with the `estimate` and `ablation` entries of
-results/<machine>/own.json; writes the plots to docs/report/img/<machine>_*.png.
+results/<machine>/<model>/own.json; writes the plots to docs/report/<machine>/img/<model>_*.png.
 """
 
 from __future__ import annotations
@@ -108,7 +108,7 @@ def section(own: dict, slug: str, img_dir: Path) -> list[str]:
          f"{abl['rounds']} rounds of the median of {abl['iters']} calls; median spread between rounds "
          f"{a['spread']:.2f} ms. Predictions: the cost model in `fusion_lab/estimate.py`, calibrated on one ncu "
          f"profile each of all toggles off and all on, fixed and committed before the ablation ran. "
-         "See [the write-up](../6_guided_optimization/findings.md).", ""]
+         "See [the write-up](../../6_guided_optimization/findings.md).", ""]
     L += [f"All off: measured **{a['empty']:.1f} ms**, predicted {a['p_none'][frozenset()]:.1f}. "
           f"All on: measured **{a['full']:.1f} ms**, predicted {a['p_all'][frozenset(T)]:.1f} "
           f"(from the all-off calibration: {a['p_none'][frozenset(T)]:.1f}).", ""]

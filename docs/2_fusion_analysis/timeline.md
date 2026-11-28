@@ -3,8 +3,8 @@
 [Part 2](kernel_profile.md) measured each kernel in isolation. This page looks at whole
 forward passes as they run: how much of the wall time the GPU is busy, how long it waits between
 kernels, and how much time is spent outside the kernels altogether. Numbers are in the
-report's [timeline](../report/gtx-1660-ti.md#timeline) and
-[JAX overhead](../report/gtx-1660-ti.md#jax-overhead) sections.
+report's [timeline](../report/gtx-1660-ti/gpt2.md#timeline) and
+[JAX overhead](../report/gtx-1660-ti/gpt2.md#jax-overhead) sections.
 
 ## Method, and why not Nsight Systems
 
@@ -52,7 +52,7 @@ Linux here. It costs a noticeable share of a single-block call and very little o
 model.
 
 **On the full model with equal matmuls, Inductor's lead is GPU time, not overhead.** Compare
-`Inductor TunableOp` with `XLA` in the [timeline](../report/gtx-1660-ti.md#timeline): the
+`Inductor TunableOp` with `XLA` in the [timeline](../report/gtx-1660-ti/gpt2.md#timeline): the
 difference in busy time is far larger than the difference in gaps plus outside time. That
 matches part 2: same matmul kernels, but Inductor's own fused kernels are faster and move
 fewer bytes.

@@ -12,6 +12,8 @@ Node ops:
   scalar    a 0-d constant, used through a view         attrs: value (float/bool)
   view      layout-only reindexing of inputs[0]        attrs: strides, offset
   pointwise elementwise op, all inputs of `shape`      attrs: fn (see POINTWISE)
+            fn "cat": concatenation along attrs dim; input k covers [offsets[k], offsets[k+1])
+            of that dim and has the output's shape elsewhere
   gather    rows of inputs[0] [V, C] picked by the     (embedding lookup)
             int64 ids in inputs[1]: out[..., c] = w[ids[...], c]
   reduce    sum or max over the last axis, keepdim      attrs: fn ("sum" | "max")
@@ -36,7 +38,7 @@ POINTWISE = {
     "add": (2, torch.add), "sub": (2, torch.sub), "mul": (2, torch.mul), "div": (2, torch.div),
     "max": (2, torch.maximum),
     "neg": (1, torch.neg), "exp": (1, torch.exp), "tanh": (1, torch.tanh), "rsqrt": (1, torch.rsqrt),
-    "erf": (1, torch.erf), "not": (1, torch.logical_not),
+    "erf": (1, torch.erf), "not": (1, torch.logical_not), "sigmoid": (1, torch.sigmoid),
     "where": (3, torch.where),
 }
 
@@ -152,6 +154,8 @@ def eval_node(n: Node, args: list[torch.Tensor]) -> torch.Tensor:
         x = args[0].contiguous()
         return torch.as_strided(x, n.shape, n.attrs["strides"], x.storage_offset() + n.attrs["offset"])
     if n.op == "pointwise":
+        if n.attrs["fn"] == "cat":
+            return torch.cat([a.expand(i.shape) for a, i in zip(args, n.inputs)], n.attrs["dim"])
         return POINTWISE[n.attrs["fn"]][1](*args)
     if n.op == "gather":
         return torch.nn.functional.embedding(args[1], args[0])

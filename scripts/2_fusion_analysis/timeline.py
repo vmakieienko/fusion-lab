@@ -33,6 +33,7 @@ CONTESTANTS = ("torch_eager", "torch_compile", "jax_jit", "own_compile", "torcha
 
 def main() -> int:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--model", default="gpt2", help="gpt2 | smollm2 | bert")
     parser.add_argument("--scope", choices=["block", "model"], default="block")
     parser.add_argument("--shape", default="4x512")
     parser.add_argument("--contestants", nargs="+", choices=CONTESTANTS, default=list(CONTESTANTS))
@@ -63,8 +64,8 @@ def main() -> int:
     jax.config.update("jax_default_matmul_precision", "highest")
 
     batch, seq = (int(v) for v in args.shape.lower().split("x"))
-    models = Models()
-    x_np = _inputs(args.scope, batch, seq)
+    models = Models(model=args.model)
+    x_np = _inputs(args.scope, batch, seq, model=args.model)
     results = {}
 
     for c in args.contestants:

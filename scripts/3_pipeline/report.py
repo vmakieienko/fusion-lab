@@ -1,6 +1,7 @@
-"""Build the comparison report docs/report/<machine>.md from the intermediate reports.
+"""Build the comparison reports docs/report/<machine>/<model>.md and summary.md.
 
-Reads results/<machine>/<impl>.json for eager, inductor, xla, own and torchax. By default, an
+Reads results/<machine>/<model>/<impl>.json for every model (gpt2, smollm2, bert) and its
+implementations (eager, inductor, own, torchax; xla = the JAX port, GPT-2 only). By default, an
 implementation whose intermediate report is missing is collected first (collect.py, which
 itself resumes: only missing trials run). Every table and number in the report comes from
 those files; the Stage 2 docs link to its sections.
@@ -8,7 +9,7 @@ those files; the Stage 2 docs link to its sections.
 Usage:
     uv run scripts/3_pipeline/report.py                          # collect what's missing, build
     uv run scripts/3_pipeline/report.py --collect none           # build from existing results only
-    uv run scripts/3_pipeline/report.py --collect xla            # re-collect xla (missing trials), build
+    uv run scripts/3_pipeline/report.py --model bert --collect own   # re-collect own for BERT (missing trials), build
     uv run scripts/3_pipeline/report.py --collect all --force    # re-run every trial (~25 min), build
     uv run scripts/3_pipeline/report.py --quick                  # pass --quick to collect.py
 """
@@ -22,6 +23,7 @@ from fusion_lab import pipeline as P
 from fusion_lab.pipeline import PROFILE_SHAPE, f, table
 
 sys.path.insert(0, str(P.SCRIPTS / "6_guided_optimization"))
+sys.path.insert(0, str(P.SCRIPTS / "3_pipeline"))
 import guided_report  # noqa: E402
 
 ANCHORS = {}
@@ -40,6 +42,7 @@ def pct(a, b):
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--machine", default=None, help="results folder name (default: slug of the GPU name)")
+    parser.add_argument("--model", nargs="+", choices=P.MODELS, default=list(P.MODELS))
     parser.add_argument("--collect", nargs="+", default=["missing"],
                         help="'missing' (default), 'none', 'all', or implementation names")
     parser.add_argument("--force", action="store_true", help="with --collect: re-run every trial")
@@ -47,40 +50,49 @@ def main() -> int:
     args = parser.parse_args()
 
     slug = args.machine or P.machine_slug()
-    mdir = P.machine_dir(slug)
-    sel = args.collect
-    if sel == ["all"]:
-        todo = list(P.IMPLS)
-    elif sel == ["missing"]:
-        todo = [i for i in P.IMPLS if not (mdir / f"{i}.json").exists()]
-    elif sel == ["none"]:
-        todo = []
-    else:
-        bad = [i for i in sel if i not in P.IMPLS]
-        if bad:
-            parser.error(f"unknown implementation(s): {bad}")
-        todo = sel
-    failed = []
-    for impl in todo:
-        cmd = [sys.executable, str(P.SCRIPTS / "3_pipeline" / "collect.py"), "--impl", impl, "--machine", slug]
-        cmd += ["--force"] if args.force else []
-        cmd += ["--quick"] if args.quick else []
-        print(f"== collect {impl}", flush=True)
-        if subprocess.run(cmd, cwd=P.ROOT).returncode != 0:
-            failed.append(impl)
-
-    S = {}
-    for impl in P.IMPLS:
-        p = mdir / f"{impl}.json"
-        if p.exists():
-            S[impl] = json.loads(p.read_text())
-    if not S:
-        sys.exit(f"no intermediate reports in {mdir}")
-
-    out = P.REPORTS / f"{slug}.md"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(build(slug, S))
-    print(f"wrote {out}")
+    failed, all_S = [], {}
+    for model in args.model:
+        mdir = P.model_dir(slug, model)
+        impls = P.impls(model)
+        sel = args.collect
+        if sel == ["all"]:
+            todo = impls
+        elif sel == ["missing"]:
+            todo = [i for i in impls if not (mdir / f"{i}.json").exists()]
+        elif sel == ["none"]:
+            todo = []
+        else:
+            bad = [i for i in sel if i not in P.IMPLS]
+            if bad:
+                parser.error(f"unknown implementation(s): {bad}")
+            todo = [i for i in sel if i in impls]
+        for impl in todo:
+            cmd = [sys.executable, str(P.SCRIPTS / "3_pipeline" / "collect.py"), "--impl", impl,
+                   "--model", model, "--machine", slug]
+            cmd += ["--force"] if args.force else []
+            cmd += ["--quick"] if args.quick else []
+            print(f"== collect {model} {impl}", flush=True)
+            if subprocess.run(cmd, cwd=P.ROOT).returncode != 0:
+                failed.append(f"{model}/{impl}")
+        S = {}
+        for impl in impls:
+            p = mdir / f"{impl}.json"
+            if p.exists():
+                S[impl] = json.loads(p.read_text())
+        if not S:
+            print(f"no intermediate reports in {mdir}; skipped")
+            continue
+        all_S[model] = S
+        out = P.REPORTS / slug / f"{model}.md"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        ANCHORS.clear()
+        out.write_text(build(slug, S, model))
+        print(f"wrote {out}")
+    if all_S:
+        import summary
+        out = P.REPORTS / slug / "summary.md"
+        out.write_text(summary.build(slug, all_S))
+        print(f"wrote {out}")
     if failed:
         print(f"collect reported failed trials for: {', '.join(failed)} (see the Trials section)")
     return 1 if failed else 0
@@ -88,7 +100,11 @@ def main() -> int:
 
 # ---------------------------------------------------------------------------
 
-def build(slug: str, S: dict) -> str:
+def build(slug: str, S: dict, model: str = "gpt2") -> str:
+    from fusion_lab import models as model_registry
+    spec = model_registry.get(model)
+    X = P.xla_impl(model)                  # XLA: the JAX port for GPT-2, torchax otherwise
+    LAST_MM = P.block_matmuls(model)[-1]
     machine = next(iter(S.values()))["machine"]
 
     def row(impl, cfg, scope="model", shape=PROFILE_SHAPE):
@@ -115,10 +131,13 @@ def build(slug: str, S: dict) -> str:
     def label(impl, cfg):
         return P.config(impl, cfg).label
 
-    L = [f"# Comparison report: {machine.get('gpu', slug)}", "",
-         "> Generated by `scripts/3_pipeline/report.py` from `results/" + slug + "/*.json`. "
+    L = [f"# Comparison report: {spec.label} on {machine.get('gpu', slug)}", "",
+         f"Model axis: [all models side by side](summary.md). "
+         + ("XLA = the hand-written JAX port (`jax.jit`); torchax runs the unchanged PyTorch model through XLA."
+            if X == "xla" else "XLA = the unchanged PyTorch model through XLA via torchax (no JAX port for this model)."), "",
+         "> Generated by `scripts/3_pipeline/report.py` from `results/" + slug + "/" + model + "/*.json`. "
          "Don't edit by hand: re-run the pipeline instead. Explanations are in "
-         "[docs/2_fusion_analysis/](../2_fusion_analysis/findings.md).", ""]
+         "[docs/2_fusion_analysis/](../../2_fusion_analysis/findings.md).", ""]
 
     # --- machine and provenance
     pk = machine.get("packages", {})
@@ -134,48 +153,44 @@ def build(slug: str, S: dict) -> str:
     for impl, s in S.items():
         tr = s["trials"]
         okc = sum(v["status"] == "ok" for v in tr.values())
-        expected = len(P.trials(impl))
+        expected = len(P.trials(impl, model))
         commits = sorted({v.get("git", {}).get("commit", "?") + ("+dirty" if v.get("git", {}).get("dirty") else "") for v in tr.values()})
         dates = sorted(v["finished"][:10] for v in tr.values() if v.get("finished"))
         bad = [t for t, v in tr.items() if v["status"] != "ok"]
         trows.append([s["label"], f"{okc}/{expected}", ", ".join(bad) or "—", ", ".join(commits),
-                      f"{dates[0]} – {dates[-1]}" if dates else "", f"[{impl}.md](../../results/{slug}/{impl}.md)"])
-    L += ["Trials per implementation (each one process; raw outputs and logs in `results/" + slug + "/raw/`):", "",
+                      f"{dates[0]} – {dates[-1]}" if dates else "", f"[{impl}.md](../../../results/{slug}/{model}/{impl}.md)"])
+    L += ["Trials per implementation (each one process; raw outputs and logs in `results/" + slug + "/" + model + "/raw/`):", "",
           table(["implementation", "ok", "failed", "code commit", "collected", "intermediate report"], trows, "lrllll"), ""]
     L += ["Reproduce:", "", "```bash",
-          "uv run scripts/3_pipeline/collect.py --impl eager      # ~5 min",
-          "uv run scripts/3_pipeline/collect.py --impl inductor   # ~15 min (--quick: skip forced autotuning, ~9 min)",
-          "uv run scripts/3_pipeline/collect.py --impl xla        # ~5 min",
-          "uv run scripts/3_pipeline/collect.py --impl own        # ~45 min (--quick: skip the Stage 6 ablation, ~10 min)",
-          "uv run scripts/3_pipeline/collect.py --impl torchax    # ~4 min",
-          "uv run scripts/3_pipeline/report.py --collect none     # this file",
+          *[f"uv run scripts/3_pipeline/collect.py --model {model} --impl {i}" for i in P.impls(model)],
+          f"uv run scripts/3_pipeline/report.py --model {model} --collect none   # this file",
           "```", ""]
 
     # --- key numbers
-    x, i, e = ms("xla", "default"), ms("inductor", "default"), ms("eager", "default")
+    x, i, e = ms(X, "default"), ms("inductor", "default"), ms("eager", "default")
     it = ms("inductor", "tunableop")
-    mm_i, mm_x = matmul("inductor", "default", "mlp proj"), matmul("xla", "default", "mlp proj")
+    mm_i, mm_x = matmul("inductor", "default", LAST_MM), matmul(X, "default", LAST_MM)
     L += section("key-numbers", f"Key numbers (full model and one block, {PROFILE_SHAPE.replace('x', ' × ')})")
     kn = [
         f"Out of the box, full model: XLA **{f(x)} ms**, Inductor **{f(i)} ms**, eager {f(e)} ms; "
-        f"Inductor/XLA = {f(i / x if x and i else None)}×. Kernels per call: XLA {f(row('xla', 'default')['kernels'] if row('xla', 'default') else None, 'd')}, "
+        f"Inductor/XLA = {f(i / x if x and i else None)}×. Kernels per call: XLA {f(row(X, 'default')['kernels'] if row(X, 'default') else None, 'd')}, "
         f"Inductor {f(row('inductor', 'default')['kernels'] if row('inductor', 'default') else None, 'd')}.",
-        f"XLA with GEMM autotuning off: {f(ms('xla', 'no_autotune'))} ms. Inductor with cuBLASLt: {f(ms('inductor', 'cublaslt'))} ms; "
+        f"XLA with GEMM autotuning off: {f(ms(X, 'no_autotune'))} ms. Inductor with cuBLASLt: {f(ms('inductor', 'cublaslt'))} ms; "
         f"forced autotune: {f(ms('inductor', 'autotune'))} ms ({f(ms('inductor', 'autotune_cublaslt'))} ms with cuBLASLt).",
         f"Equal autotuned matmuls (Inductor + TunableOp vs XLA): **{f(it)} vs {f(x)} ms** ({f(pct(it, x), '+.1f')}%). "
-        f"One block: {f(ms('inductor', 'tunableop', 'block'))} vs {f(ms('xla', 'default', 'block'))} ms.",
+        f"One block: {f(ms('inductor', 'tunableop', 'block'))} vs {f(ms(X, 'default', 'block'))} ms.",
         f"Per block (ncu), Inductor + TunableOp vs XLA: matmul library time {f(tot('inductor', 'tunableop', 'matmul_library', 'time_ms'), '.2f')} vs "
-        f"{f(tot('xla', 'default', 'matmul_library', 'time_ms'), '.2f')} ms; generated kernels "
-        f"{f(tot('inductor', 'tunableop', 'generated', 'count'), 'd')} vs {f(tot('xla', 'default', 'generated', 'count'), 'd')}, "
-        f"{f(tot('inductor', 'tunableop', 'generated', 'time_ms'), '.2f')} vs {f(tot('xla', 'default', 'generated', 'time_ms'), '.2f')} ms "
-        f"({f(pct(tot('inductor', 'tunableop', 'generated', 'time_ms'), tot('xla', 'default', 'generated', 'time_ms')), '+.0f')}%), "
-        f"{f(tot('inductor', 'tunableop', 'generated', 'dram_MB'), '.0f')} vs {f(tot('xla', 'default', 'generated', 'dram_MB'), '.0f')} MB DRAM "
-        f"({f(pct(tot('inductor', 'tunableop', 'generated', 'dram_MB'), tot('xla', 'default', 'generated', 'dram_MB')), '+.0f')}%).",
+        f"{f(tot(X, 'default', 'matmul_library', 'time_ms'), '.2f')} ms; generated kernels "
+        f"{f(tot('inductor', 'tunableop', 'generated', 'count'), 'd')} vs {f(tot(X, 'default', 'generated', 'count'), 'd')}, "
+        f"{f(tot('inductor', 'tunableop', 'generated', 'time_ms'), '.2f')} vs {f(tot(X, 'default', 'generated', 'time_ms'), '.2f')} ms "
+        f"({f(pct(tot('inductor', 'tunableop', 'generated', 'time_ms'), tot(X, 'default', 'generated', 'time_ms')), '+.0f')}%), "
+        f"{f(tot('inductor', 'tunableop', 'generated', 'dram_MB'), '.0f')} vs {f(tot(X, 'default', 'generated', 'dram_MB'), '.0f')} MB DRAM "
+        f"({f(pct(tot('inductor', 'tunableop', 'generated', 'dram_MB'), tot(X, 'default', 'generated', 'dram_MB')), '+.0f')}%).",
     ]
     if mm_i and mm_x:
-        kn.append(f"MLP output projection (one block): Inductor default `{short(mm_i['kernel'])}` reads {mm_i['read_MB']:.0f} MB in "
+        kn.append(f"Last matmul of the block ({LAST_MM}): Inductor default `{short(mm_i['kernel'])}` reads {mm_i['read_MB']:.0f} MB in "
                   f"{mm_i['time_us'] / 1e3:.2f} ms; XLA `{short(mm_x['kernel'])}` reads {mm_x['read_MB']:.0f} MB in {mm_x['time_us'] / 1e3:.2f} ms.")
-    tx, ti = tl("xla", "default", "model"), tl("inductor", "tunableop", "model")
+    tx, ti = tl(X, "default", "model"), tl("inductor", "tunableop", "model")
     if tx and ti:
         kn.append(f"Timeline, full model: mean gap between kernels XLA {tx['mean_gap_us']:.1f} µs vs Inductor {ti['mean_gap_us']:.1f} µs; "
                   f"time outside kernels per call XLA {tx['outside_ms']:.2f} ms vs Inductor {ti['outside_ms']:.2f} ms.")
@@ -195,8 +210,8 @@ def build(slug: str, S: dict) -> str:
                   f"kernels per call {f(row('own', 'default')['kernels'], 'd')}. Per block (ncu, TunableOp): generated kernels "
                   f"{f(tot('own', 'tunableop', 'generated', 'count'), 'd')}, {f(tot('own', 'tunableop', 'generated', 'time_ms'), '.2f')} ms, "
                   f"{f(tot('own', 'tunableop', 'generated', 'dram_MB'), '.0f')} MB DRAM.")
-    cx, ci, ca = (row(*a) for a in (("xla", "default"), ("inductor", "default"), ("inductor", "autotune")))
-    if row("torchax", "default"):
+    cx, ci, ca = (row(*a) for a in ((X, "default"), ("inductor", "default"), ("inductor", "autotune")))
+    if row("torchax", "default") and row("xla", "default"):
         tr, xr = row("torchax", "default"), row("xla", "default")
         tb, xb = row("torchax", "default", "block"), row("xla", "default", "block")
         kn.append(f"Unchanged PyTorch model through XLA (torchax, Stage 5) vs the JAX port, full model: "
@@ -232,7 +247,7 @@ def build(slug: str, S: dict) -> str:
     rows = []
     for scope in ("block", "model"):
         for shape in P.SHAPES:
-            for impl in P.IMPLS:
+            for impl in P.impls(model):
                 r = row(impl, "default", scope, shape)
                 if r:
                     rows.append([scope, shape.replace("x", "×"), label(impl, "default"), f(r["compile_s"]),
@@ -289,11 +304,11 @@ def build(slug: str, S: dict) -> str:
     L += ["Time (ms) / DRAM read (MB) of each matmul kernel, epilogue launches excluded.", "",
           table(["matmul", *[label(i, c) for i, c in profiled]],
                 [[op, *[(lambda k: f"{k['time_us'] / 1e3:.2f} / {k['read_MB']:.0f}" if k else "")(matmul(i, c, op))
-                        for i, c in profiled]] for op in P.BLOCK_MATMULS]), ""]
+                        for i, c in profiled]] for op in P.block_matmuls(model)]), ""]
     L += ["Kernel chosen for each matmul:", "",
           table(["matmul", *[label(i, c) for i, c in profiled]],
                 [[op, *[(lambda k: f"`{short(k['kernel'])}`" if k else "")(matmul(i, c, op)) for i, c in profiled]]
-                 for op in P.BLOCK_MATMULS], "l" * (len(profiled) + 1)), ""]
+                 for op in P.block_matmuls(model)], "l" * (len(profiled) + 1)), ""]
 
     # --- kernel map
     L += section("kernel-map", "Kernel map: what each compiler launches for one block")
@@ -326,7 +341,7 @@ def build(slug: str, S: dict) -> str:
     # --- Stage 6
     if "own" in S:
         L += section("guided", "Guided optimization: predicted vs measured gains (Stage 6)")
-        L += guided_report.section(S["own"], slug, P.REPORTS / "img")
+        L += guided_report.section(S["own"], model, P.REPORTS / slug / "img")
 
     # --- jax overhead
     if o:

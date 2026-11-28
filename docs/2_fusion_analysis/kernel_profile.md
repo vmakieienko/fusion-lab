@@ -2,7 +2,7 @@
 
 [Part 1](kernel_map.md) showed that Inductor launches fewer kernels than XLA for one block,
 yet XLA runs the full model much faster at 4×512. This page profiles every kernel to find out
-why. Numbers are in the [comparison report](../report/gtx-1660-ti.md); this page links to
+why. Numbers are in the [comparison report](../report/gtx-1660-ti/gpt2.md); this page links to
 them.
 
 **Short answer: kernel fusion isn't what separates them, matmul selection is.** XLA autotunes
@@ -22,12 +22,12 @@ cuBLASLt's extra epilogue launches) or generated (everything else).
 `ncu` replays each kernel on its own, with caches flushed and clocks locked to base. The
 per-kernel numbers are therefore cold-cache and add up to slightly more than the steady-state
 latency, but they are comparable across compilers. The report's
-[kernel profile](../report/gtx-1660-ti.md#kernel-profile) puts the kernel sums next to the
+[kernel profile](../report/gtx-1660-ti/gpt2.md#kernel-profile) puts the kernel sums next to the
 benchmark wall time.
 
 ## One block: matmuls vs everything else
 
-See [kernel profile](../report/gtx-1660-ti.md#kernel-profile). In the default configurations:
+See [kernel profile](../report/gtx-1660-ti/gpt2.md#kernel-profile). In the default configurations:
 
 - **Matmuls are most of the block time** for every implementation. The kernels each compiler
   generates itself (LayerNorm, softmax, GELU, bias, residual, layout copies) are a small share.
@@ -37,7 +37,7 @@ See [kernel profile](../report/gtx-1660-ti.md#kernel-profile). In the default co
 
 ## Matmul by matmul
 
-See [matmuls one by one](../report/gtx-1660-ti.md#matmuls) for time, DRAM read and the chosen
+See [matmuls one by one](../report/gtx-1660-ti/gpt2.md#matmuls) for time, DRAM read and the chosen
 kernel of each of the six matmuls of a block:
 
 | matmul | shape (M×K → N) |
@@ -69,9 +69,9 @@ Two switches, both configurations in the pipeline:
   (eager, and Inductor's extern `mm`) through cuBLASLt, the library XLA uses, instead of
   classic cuBLAS.
 
-Results: [all configurations, full model](../report/gtx-1660-ti.md#configs-model) and
-[one block](../report/gtx-1660-ti.md#configs-block); per shape in
-[configurations across shapes](../report/gtx-1660-ti.md#configs-shapes).
+Results: [all configurations, full model](../report/gtx-1660-ti/gpt2.md#configs-model) and
+[one block](../report/gtx-1660-ti/gpt2.md#configs-block); per shape in
+[configurations across shapes](../report/gtx-1660-ti/gpt2.md#configs-shapes).
 
 Without autotuning, XLA is about as slow as Inductor on the full model, so its whole lead comes
 from compile-time matmul autotuning. Moving Inductor to cuBLASLt closes part of the gap. The
@@ -91,12 +91,12 @@ Configurations `inductor/autotune` and `inductor/autotune_cublaslt` (contestant
 cuBLAS call for every matmul shape and keeps the fastest.
 
 Autotuning gains little over the default, and with cuBLASLt it is no better than plain
-cuBLASLt without autotuning, while compile time goes from seconds to minutes ([all configurations](../report/gtx-1660-ti.md#configs-model),
+cuBLASLt without autotuning, while compile time goes from seconds to minutes ([all configurations](../report/gtx-1660-ti/gpt2.md#configs-model),
 compile column). The autotuning output in the trial log
-(`results/gtx-1660-ti/raw/inductor/bench_autotune_autotune.txt`, extracted from the trial log) shows why. For the
+(`results/gtx-1660-ti/gpt2/raw/inductor/bench_autotune_autotune.txt`, extracted from the trial log) shows why. For the
 large linear layers the winning candidate (a Triton template for some shapes, the cuBLAS call
 for others) takes about twice as long as XLA's autotuned cuBLASLt kernel
-([matmuls one by one](../report/gtx-1660-ti.md#matmuls), XLA column). Triton's fp32 templates
+([matmuls one by one](../report/gtx-1660-ti/gpt2.md#matmuls), XLA column). Triton's fp32 templates
 clearly win only on the attention batched matmuls. Inductor's candidate set simply doesn't contain the algorithm XLA
 finds: it autotunes *which implementation*, while XLA autotunes *which cuBLASLt algorithm*.
 
@@ -113,11 +113,11 @@ reads out of bounds: q and k are overlapping strided views into the qkv output, 
 rotating copies are sized too small for them.
 
 With matmuls on equal footing, **Inductor is faster than XLA**, per block and for the full
-model ([key numbers](../report/gtx-1660-ti.md#key-numbers)); 64 candidates instead of 8 change
-nothing ([all configurations](../report/gtx-1660-ti.md#configs-model)).
+model ([key numbers](../report/gtx-1660-ti/gpt2.md#key-numbers)); 64 candidates instead of 8 change
+nothing ([all configurations](../report/gtx-1660-ti/gpt2.md#configs-model)).
 
-In the per-kernel profile ([kernel profile](../report/gtx-1660-ti.md#kernel-profile),
-[matmuls one by one](../report/gtx-1660-ti.md#matmuls)), the large linear layers now run the
+In the per-kernel profile ([kernel profile](../report/gtx-1660-ti/gpt2.md#kernel-profile),
+[matmuls one by one](../report/gtx-1660-ti/gpt2.md#matmuls)), the large linear layers now run the
 same cuBLAS kernel (`volta_sgemm_128x128_tn`) on both sides. XLA keeps a small matmul edge: for
 mlp proj Inductor gets a slower variant of that kernel, and its attention `bmm` calls still use
 the classic cuBLAS kernels. What remains is fusion: **Inductor's generated kernels take less

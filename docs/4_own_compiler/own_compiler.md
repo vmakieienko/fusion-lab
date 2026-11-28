@@ -9,7 +9,7 @@ A small compiler, `fusion_lab.compiler`, about 1500 lines of Python. It takes th
 GPT-2 (one block or the full model), fuses everything except the matmuls into hand-designed
 kernel templates, emits CUDA C, compiles it at runtime with NVRTC and launches it on PyTorch's
 stream. It runs in the pipeline as a fourth implementation, `own`. Every number below
-comes from the generated [comparison report](../report/gtx-1660-ti.md).
+comes from the generated [comparison report](../report/gtx-1660-ti/gpt2.md).
 
 ```python
 from fusion_lab import compiler
@@ -69,7 +69,7 @@ flowchart LR
    same inputs merge into one launch: the q, k and v copies come out of one kernel.
 
 The result for one block is 13 launches: 6 library matmuls and 7 generated kernels. Inductor
-launches 15 and XLA 22 ([kernel map](../report/gtx-1660-ti.md#kernel-map)).
+launches 15 and XLA 22 ([kernel map](../report/gtx-1660-ti/gpt2.md#kernel-map)).
 
 | # | step | contents |
 |--:|---|---|
@@ -108,12 +108,12 @@ supported; GPT-2 small needs at most 3072 (the GELU) as a pointwise op, and 768 
 
 ## Results
 
-From the [key numbers](../report/gtx-1660-ti.md#key-numbers), the
-[configuration tables](../report/gtx-1660-ti.md#configs-model) and the
-[per-kernel profile](../report/gtx-1660-ti.md#kernel-profile):
+From the [key numbers](../report/gtx-1660-ti/gpt2.md#key-numbers), the
+[configuration tables](../report/gtx-1660-ti/gpt2.md#configs-model) and the
+[per-kernel profile](../report/gtx-1660-ti/gpt2.md#kernel-profile):
 
 - **Correct**: within the 1e-3 tolerance of Hugging Face, argmax agreement 1.0
-  ([accuracy](../report/gtx-1660-ti.md#accuracy)).
+  ([accuracy](../report/gtx-1660-ti/gpt2.md#accuracy)).
 - **With TunableOp matmuls, the own compiler matches Inductor and beats XLA** on the full model
   at 4 × 512. With PyTorch's default cuBLAS heuristics it is as slow as Inductor's default,
   for the same reason: the matmul kernels are the same.
@@ -123,7 +123,7 @@ From the [key numbers](../report/gtx-1660-ti.md#key-numbers), the
 - **Compile time**: the full model compiles in a few seconds, mostly `torch.export`. Inductor
   takes about 10 s with its caches off; XLA is fastest.
 - **Launch overhead**: the runtime is a Python loop over a precomputed plan, with no CUDA
-  graphs. The [timeline](../report/gtx-1660-ti.md#timeline) shows it keeps the GPU busy: gaps
+  graphs. The [timeline](../report/gtx-1660-ti/gpt2.md#timeline) shows it keeps the GPU busy: gaps
   between kernels per call are a fraction of a millisecond even for the full model.
 
 What the remaining gap to a production compiler is about:
@@ -139,7 +139,7 @@ What the remaining gap to a production compiler is about:
 
 ## Notes on the measurements
 
-- Kernel counts in the [baseline](../report/gtx-1660-ti.md#baseline) come from the last of three
+- Kernel counts in the [baseline](../report/gtx-1660-ti/gpt2.md#baseline) come from the last of three
   profiled calls, each preceded by a marker kernel. CUPTI starts recording asynchronously and
   used to miss the first few launches of a single profiled call; the own compiler's full model
   then showed 141 kernels instead of the 146 its plan launches. All benchmark trials were re-run

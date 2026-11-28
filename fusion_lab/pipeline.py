@@ -5,13 +5,15 @@ An *implementation* is one way of running the model: `eager` (PyTorch eager), `i
 autotuning, XLA flags). A *trial* is one run of one Stage 1/2 script for one configuration,
 in its own process, writing one raw output file.
 
+Two axes: the *model* (fusion_lab/models: gpt2, smollm2, bert) and the implementation.
 Layout, per machine (slug of the GPU name, e.g. `gtx-1660-ti`):
 
-  results/<machine>/machine.json         GPU, driver, OS, package versions
-  results/<machine>/raw/<impl>/...       raw output of every trial, plus trials.json (status)
-  results/<machine>/<impl>.json          intermediate report, machine-readable
-  results/<machine>/<impl>.md            the same, readable
-  docs/report/<machine>.md               comparison report (scripts/3_pipeline/report.py)
+  results/<machine>/machine.json                 GPU, driver, OS, package versions
+  results/<machine>/<model>/raw/<impl>/...       raw output of every trial, plus trials.json (status)
+  results/<machine>/<model>/<impl>.json          intermediate report, machine-readable
+  results/<machine>/<model>/<impl>.md            the same, readable
+  docs/report/<machine>/<model>.md               comparison report per model (scripts/3_pipeline/report.py)
+  docs/report/<machine>/summary.md               all models side by side, with charts
 
 Used by scripts/3_pipeline/collect.py and scripts/3_pipeline/report.py. Nothing here imports
 torch or jax: every measurement runs in a child process.
@@ -39,6 +41,24 @@ SHAPES = ["1x128", "8x128", "1x512", "4x512"]
 PROFILE_SHAPE = "4x512"          # shape for ncu, timeline and the configuration comparison
 KERNEL_MAP_SHAPES = ["1x128", "4x512"]
 IMPLS = ("eager", "inductor", "xla", "own", "torchax")
+MODELS = ("gpt2", "smollm2", "bert")
+
+
+def impls(model: str) -> list[str]:
+    """Implementations measured for a model: `xla` is the hand-written JAX port (GPT-2 only);
+    every model goes through XLA via torchax."""
+    from fusion_lab import models
+    return [i for i in IMPLS if i != "xla" or models.get(model).has_jax_port]
+
+
+def xla_impl(model: str) -> str:
+    """The implementation that stands for XLA in comparisons."""
+    return "xla" if "xla" in impls(model) else "torchax"
+
+
+def block_matmuls(model: str) -> list[str]:
+    from fusion_lab import models
+    return list(models.get(model).block_matmuls)
 IMPL_LABELS = {"eager": "PyTorch eager", "inductor": "TorchInductor (torch.compile)", "xla": "XLA (jax.jit)",
                "own": "own compiler (fusion_lab.compiler)",
                "torchax": "XLA via torchax (unchanged PyTorch model)"}
@@ -138,7 +158,15 @@ class Trial:
                                                                for a in self.args]]
 
 
-def trials(impl: str) -> list[Trial]:
+def trials(impl: str, model: str = "gpt2") -> list[Trial]:
+    ts = _trials(impl, model)
+    for t in ts:
+        if t.id != "jax_overhead":
+            t.args = ["--model", model, *t.args]
+    return ts
+
+
+def _trials(impl: str, model: str) -> list[Trial]:
     ts = [Trial("accuracy", "1_baseline/check_compilers.py", ["--impl", impl, "--out", "{out}"], "accuracy.json")]
     for c in CONFIGS[impl]:
         common = dict(config=c.name, xla_flags=c.xla_flags, slow=c.slow)
@@ -160,7 +188,7 @@ def trials(impl: str) -> list[Trial]:
             ts.append(Trial(f"kernels_block_{shape}", "2_fusion_analysis/dump_kernels.py",
                             ["--compiler", impl, "--scope", "block", "--shape", shape,
                              "--out", "{raw}/dumps", "--json", "{out}"], f"kernels_block_{shape}.json"))
-    if impl == "xla":
+    if impl == "xla" and model == "gpt2":
         ts.append(Trial("jax_overhead", "2_fusion_analysis/jax_overhead.py", ["--out", "{out}"], "jax_overhead.json"))
     if impl == "own":
         # Stage 6: calibrate the cost model on the configurations with every toggle off and on,
@@ -264,6 +292,10 @@ def machine_dir(slug: str) -> Path:
     return RESULTS / slug
 
 
+def model_dir(slug: str, model: str) -> Path:
+    return RESULTS / slug / model
+
+
 # ---------------------------------------------------------------------------
 # Intermediate report per implementation
 # ---------------------------------------------------------------------------
@@ -276,7 +308,8 @@ def classify(kernel: str) -> str:
     return "generated"
 
 
-def ncu_summary(rows: list[dict]) -> dict:
+def ncu_summary(rows: list[dict], model: str = "gpt2") -> dict:
+    BLOCK_MATMULS = block_matmuls(model)
     kernels, mm = [], 0
     for r in rows:
         cat = classify(r["kernel"])
@@ -301,7 +334,8 @@ def ncu_summary(rows: list[dict]) -> dict:
                        "generated": total(gen), "all": total(kernels)}}
 
 
-def summarize(impl: str, mdir: Path) -> dict:
+def summarize(impl: str, mdir: Path, model: str = "gpt2") -> dict:
+    """mdir: results/<machine>/<model>."""
     raw = mdir / "raw" / impl
     status = json.loads((raw / "trials.json").read_text()) if (raw / "trials.json").exists() else {}
 
@@ -309,8 +343,8 @@ def summarize(impl: str, mdir: Path) -> dict:
         p = raw / name
         return json.loads(p.read_text()) if p.exists() else None
 
-    s = {"impl": impl, "label": IMPL_LABELS[impl], "generated_at": now(),
-         "machine": json.loads((mdir / "machine.json").read_text()) if (mdir / "machine.json").exists() else {},
+    s = {"impl": impl, "model": model, "label": IMPL_LABELS[impl], "generated_at": now(),
+         "machine": json.loads((mdir.parent / "machine.json").read_text()) if (mdir.parent / "machine.json").exists() else {},
          "configs": [asdict(c) for c in CONFIGS[impl]], "trials": status,
          "accuracy": load("accuracy.json"), "bench": [], "bench_env": {}, "ncu": {}, "timeline": {},
          "kernel_map": {}, "jax_overhead": load("jax_overhead.json") if impl == "xla" else None,
@@ -325,7 +359,7 @@ def summarize(impl: str, mdir: Path) -> dict:
         p = raw / f"ncu_{c.name}.csv"
         if p.exists():
             with p.open() as f:
-                s["ncu"][c.name] = ncu_summary(list(csv.DictReader(f)))
+                s["ncu"][c.name] = ncu_summary(list(csv.DictReader(f)), model)
         for scope in ("block", "model"):
             if (t := load(f"timeline_{c.name}_{scope}.json")):
                 s["timeline"].setdefault(c.name, {})[scope] = t["results"][c.contestant]

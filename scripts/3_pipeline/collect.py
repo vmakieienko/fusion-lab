@@ -64,6 +64,7 @@ def run_trial(t: P.Trial, raw, log_dir) -> tuple[str, float]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--impl", choices=P.IMPLS)
+    parser.add_argument("--model", choices=P.MODELS, default="gpt2")
     parser.add_argument("--machine", default=None, help="results folder name (default: slug of the GPU name)")
     parser.add_argument("--only", nargs="+", default=None, metavar="GLOB",
                         help="run only trials matching these globs (re-runs them even if done)")
@@ -74,27 +75,29 @@ def main() -> int:
     args = parser.parse_args()
 
     if args.list:
-        for impl in ([args.impl] if args.impl else P.IMPLS):
-            for t in P.trials(impl):
+        for impl in ([args.impl] if args.impl else P.impls(args.model)):
+            for t in P.trials(impl, args.model):
                 print(f"{impl:<9} {t.id:<28} {'(slow) ' if t.slow else ''}{t.script} {' '.join(t.args)}"
                       + (f"  XLA_FLAGS={t.xla_flags}" if t.xla_flags else ""))
         return 0
     if not args.impl:
         parser.error("--impl is required")
+    if args.impl not in P.impls(args.model):
+        parser.error(f"{args.impl} is not measured for {args.model}: {', '.join(P.impls(args.model))}")
 
     slug = args.machine or P.machine_slug()
-    mdir = P.machine_dir(slug)
+    mdir = P.model_dir(slug, args.model)
     raw = mdir / "raw" / args.impl
     log_dir = raw / "logs"
     log_dir.mkdir(parents=True, exist_ok=True)
-    (mdir / "machine.json").write_text(json.dumps({"slug": slug, **P.machine_info()}, indent=2))
+    (P.machine_dir(slug) / "machine.json").write_text(json.dumps({"slug": slug, **P.machine_info()}, indent=2))
 
     status_file = raw / "trials.json"
     status = json.loads(status_file.read_text()) if status_file.exists() else {}
     failed = []
     if not args.summarize_only:
         shutil.rmtree(P.CACHE_DIR, ignore_errors=True)   # compiler scratch files from earlier runs
-        todo = P.trials(args.impl)
+        todo = P.trials(args.impl, args.model)
         for i, t in enumerate(todo, 1):
             selected = args.only is None or any(fnmatch.fnmatch(t.id, g) for g in args.only)
             if not selected:
@@ -116,7 +119,7 @@ def main() -> int:
                 failed.append(t.id)
             status_file.write_text(json.dumps(status, indent=2))
 
-    summary = P.summarize(args.impl, mdir)
+    summary = P.summarize(args.impl, mdir, args.model)
     (mdir / f"{args.impl}.json").write_text(json.dumps(summary, indent=2))
     (mdir / f"{args.impl}.md").write_text(P.impl_markdown(summary))
     print(f"wrote {mdir / args.impl}.json and .md")

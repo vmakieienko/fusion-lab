@@ -134,7 +134,7 @@ def cse(g: Graph) -> Graph:
         elif n.op == "view":
             key = ("view", n.inputs[0].id, n.shape, n.attrs["strides"], n.attrs["offset"])
         elif n.op == "pointwise":
-            key = ("pointwise", n.attrs["fn"], tuple(i.id for i in n.inputs))
+            key = ("pointwise", n.attrs["fn"], n.attrs.get("dim"), tuple(i.id for i in n.inputs))
         if key is None:
             continue
         if key in seen:

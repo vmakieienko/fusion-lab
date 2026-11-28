@@ -39,14 +39,15 @@ def child(args, batch: int, seq: int) -> None:
     import torch
 
     from fusion_lab import compiler
-    from fusion_lab.bench import _inputs, configure_torch_blas
-    from fusion_lab.torch_gpt2 import GPT2
+    from fusion_lab.bench import configure_torch_blas
+    from fusion_lab import models as model_registry
 
     configure_torch_blas(args.torch_blas, args.torch_tunableop)
     torch.backends.cuda.matmul.allow_tf32 = False
-    model = GPT2.from_pretrained("gpt2").cuda()
-    module = model if args.scope == "model" else model.transformer.h[0]
-    x = torch.from_numpy(_inputs(args.scope, batch, seq)).cuda()
+    spec = model_registry.get(args.model)
+    model = spec.load()
+    module = model if args.scope == "model" else spec.block(model)
+    x = torch.from_numpy(spec.inputs(args.scope, batch, seq)).cuda()
     c = compiler.compile(module, (x,), options=args.options)
     with torch.no_grad():
         for _ in range(3):
@@ -62,6 +63,7 @@ def child(args, batch: int, seq: int) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--options", default="all")
+    parser.add_argument("--model", default="gpt2", help="gpt2 | smollm2 | bert")
     parser.add_argument("--scope", choices=["block", "model"], default="model")
     parser.add_argument("--shape", default="4x512")
     parser.add_argument("--torch-blas", choices=["default", "cublas", "cublaslt"], default="default")
@@ -77,7 +79,7 @@ def main() -> int:
     cmd = [find_ncu(), "--profile-from-start", "off", "--metrics", ",".join(METRICS),
            "--csv", "--print-units", "base", "--page", "raw",
            sys.executable, __file__, "--child", "--options", args.options, "--scope", args.scope,
-           "--shape", args.shape, "--torch-blas", args.torch_blas, "--torch-tunableop", str(args.torch_tunableop),
+           "--shape", args.shape, "--model", args.model, "--torch-blas", args.torch_blas, "--torch-tunableop", str(args.torch_tunableop),
            "--out", str(args.out)]
     proc = subprocess.run(cmd, capture_output=True, text=True)
     lines = [l for l in proc.stdout.splitlines() if l.startswith('"')]

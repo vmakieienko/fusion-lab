@@ -39,8 +39,8 @@ import torch
 from torch.profiler import ProfilerActivity, profile
 
 from fusion_lab import jax_gpt2
+from fusion_lab import models as model_registry
 from fusion_lab.config import GPT2_SMALL
-from fusion_lab.torch_gpt2 import GPT2
 
 Runner = Callable[[], None]
 
@@ -173,16 +173,22 @@ def measure(contestant: str, scope: str, batch: int, seq: int, run: Runner,
 # ---------------------------------------------------------------------------
 
 class Models:
-    """Loads both models once; the weights are identical (same state dict). The JAX port's
-    parameters are loaded on first use, so processes that don't need them keep the GPU
-    memory (a torchax run already holds two copies of the weights)."""
+    """Loads the PyTorch model once (model axis: fusion_lab.models). For GPT-2, the JAX port's
+    parameters (same weights) are loaded on first use, so processes that don't need them keep
+    the GPU memory (a torchax run already holds two copies of the weights)."""
 
-    def __init__(self, attn_impl: str = "manual"):
-        self.torch_model = GPT2.from_pretrained("gpt2", attn_impl=attn_impl).cuda()
+    def __init__(self, attn_impl: str = "manual", model: str = "gpt2"):
+        self.spec = model_registry.get(model)
+        self.torch_model = self.spec.load(attn_impl)
         self._jax_params = None
+
+    def module(self, scope: str):
+        return self.torch_model if scope == "model" else self.spec.block(self.torch_model)
 
     @property
     def jax_params(self):
+        if not self.spec.has_jax_port:
+            raise ValueError(f"{self.spec.name} has no JAX port; use torchax_jit for XLA")
         if self._jax_params is None:
             self._jax_params = jax_gpt2.load_params()
         return self._jax_params
@@ -192,16 +198,13 @@ class Models:
         self._jax_params = value
 
 
-def _inputs(scope: str, batch: int, seq: int, seed: int = 0) -> np.ndarray:
-    rng = np.random.default_rng(seed)
-    if scope == "block":
-        return rng.standard_normal((batch, seq, GPT2_SMALL.n_embd), dtype=np.float32)
-    return rng.integers(0, GPT2_SMALL.vocab_size, size=(batch, seq), dtype=np.int64)
+def _inputs(scope: str, batch: int, seq: int, seed: int = 0, model: str = "gpt2") -> np.ndarray:
+    return model_registry.get(model).inputs(scope, batch, seq, seed)
 
 
 def make_runner(contestant: str, scope: str, models: Models, x_np: np.ndarray) -> Runner:
     if contestant.startswith("torch_"):
-        module = models.torch_model if scope == "model" else models.torch_model.transformer.h[0]
+        module = models.module(scope)
         if contestant == "torch_compile":
             torch._dynamo.reset()
             module = torch.compile(module, dynamic=False)
@@ -221,7 +224,7 @@ def make_runner(contestant: str, scope: str, models: Models, x_np: np.ndarray) -
     if contestant == "own_compile":
         from fusion_lab import compiler
 
-        module = models.torch_model if scope == "model" else models.torch_model.transformer.h[0]
+        module = models.module(scope)
         x = torch.from_numpy(x_np).cuda()
         compiled = None
 
@@ -250,7 +253,7 @@ def make_runner(contestant: str, scope: str, models: Models, x_np: np.ndarray) -
     if contestant == "torchax_jit":
         from fusion_lab.torchax_gpt2 import torchax_function
 
-        module = models.torch_model if scope == "model" else models.torch_model.transformer.h[0]
+        module = models.module(scope)
         fn, states = torchax_function(module)
         x = jnp.asarray(x_np.astype(np.int32) if scope == "model" else x_np)
 
@@ -263,15 +266,15 @@ def make_runner(contestant: str, scope: str, models: Models, x_np: np.ndarray) -
 
 def run_benchmark(scope: str, shapes: list[tuple[int, int]], contestants=CONTESTANTS,
                   attn_impl: str = "manual", warmup: int = 25, iters: int = 100,
-                  models: Models | None = None, log=print) -> list[Result]:
+                  models: Models | None = None, log=print, model: str = "gpt2") -> list[Result]:
     torch.backends.cuda.matmul.allow_tf32 = False
     torch.backends.cudnn.allow_tf32 = False
     jax.config.update("jax_default_matmul_precision", "highest")
 
-    models = models or Models(attn_impl)
+    models = models or Models(attn_impl, model)
     results = []
     for batch, seq in shapes:
-        x_np = _inputs(scope, batch, seq)
+        x_np = _inputs(scope, batch, seq, model=models.spec.name)
         for c in contestants:
             r = measure(c, scope, batch, seq, make_runner(c, scope, models, x_np), warmup, iters)
             log(format_row(r))

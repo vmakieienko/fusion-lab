@@ -1,4 +1,4 @@
-"""Numerical check of every implementation against Hugging Face, on the GPU.
+"""Numerical check of every implementation of one model (--model) against Hugging Face, on the GPU.
 
 Runs the same GPT-2 small forward pass, with the same weights and the same
 fixed-shape input batch, through each implementation and compares its logits with
@@ -45,38 +45,39 @@ def compare(label: str, logits, ref, tol: float, first_call_s: float | None) -> 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--impl", nargs="+", choices=IMPLS, default=list(IMPLS))
+    parser.add_argument("--model", default="gpt2", help="gpt2 | smollm2 | bert")
+    parser.add_argument("--impl", nargs="+", choices=IMPLS, default=None, help="default: all the model has")
     parser.add_argument("--batch", type=int, default=4)
     parser.add_argument("--seq", type=int, default=128)
     parser.add_argument("--tol", type=float, default=1e-3)
     parser.add_argument("--out", type=Path, default=None, help="write results as JSON")
     args = parser.parse_args()
+    if args.impl is None:
+        args.impl = [i for i in IMPLS if i != "xla" or args.model == "gpt2"]
 
     import jax
     import jax.numpy as jnp
     import numpy as np
     import torch
-    from transformers import GPT2LMHeadModel
 
     from fusion_lab import jax_gpt2
-    from fusion_lab.config import GPT2_SMALL
-    from fusion_lab.torch_gpt2 import GPT2
+    from fusion_lab import models as model_registry
 
+    spec = model_registry.get(args.model)
     torch.backends.cuda.matmul.allow_tf32 = False
     torch.backends.cudnn.allow_tf32 = False
     jax.config.update("jax_default_matmul_precision", "highest")
 
     device = torch.device("cuda")
-    print(f"torch {torch.__version__} on {torch.cuda.get_device_name(device)}; "
+    print(f"{spec.label}; torch {torch.__version__} on {torch.cuda.get_device_name(device)}; "
           f"jax {jax.__version__} on {jax.devices()[0]}")
     print(f"input: batch={args.batch} seq={args.seq}, tol={args.tol:g}\n")
 
-    rng = np.random.default_rng(0)
-    idx_np = rng.integers(0, GPT2_SMALL.vocab_size, size=(args.batch, args.seq), dtype=np.int64)
+    idx_np = spec.inputs("model", args.batch, args.seq)
     idx_t = torch.from_numpy(idx_np).to(device)
 
     with torch.no_grad():
-        hf = GPT2LMHeadModel.from_pretrained("gpt2", attn_implementation="eager").to(device).eval()
+        hf = spec.reference()
         ref = hf(idx_t).logits.float().cpu().numpy()
         del hf
         torch.cuda.empty_cache()
@@ -84,10 +85,9 @@ def main() -> int:
 
     results = []
     if "eager" in args.impl or "inductor" in args.impl:
-        model = GPT2.from_pretrained("gpt2", attn_impl="manual").to(device)
+        model = spec.load("manual")
         for attn_impl in ("manual", "sdpa"):
-            for block in model.transformer.h:
-                block.attn.attn_impl = attn_impl
+            spec.set_attn_impl(model, attn_impl)
             with torch.no_grad():
                 if "eager" in args.impl:
                     results.append(compare(f"torch eager ({attn_impl})", model(idx_t).cpu().numpy(),
@@ -107,7 +107,7 @@ def main() -> int:
 
     if "own" in args.impl:
         from fusion_lab import compiler
-        model = GPT2.from_pretrained("gpt2", attn_impl="manual").to(device)
+        model = spec.load("manual")
         t0 = time.perf_counter()
         compiled = compiler.compile(model, (idx_t,))
         out = compiled(idx_t)
@@ -118,7 +118,7 @@ def main() -> int:
 
     if "torchax" in args.impl:
         from fusion_lab.torchax_gpt2 import torchax_function
-        model = GPT2.from_pretrained("gpt2", attn_impl="manual").to(device)
+        model = spec.load("manual")
         fn, states = torchax_function(model)
         t0 = time.perf_counter()
         out = jax.block_until_ready(fn(states, jnp.asarray(idx_np.astype(np.int32))))
@@ -127,6 +127,8 @@ def main() -> int:
         torch.cuda.empty_cache()
 
     if "xla" in args.impl:
+        if not spec.has_jax_port:
+            parser.error(f"{spec.name} has no JAX port; use --impl torchax")
         params = jax_gpt2.load_params()
         fwd = jax.jit(jax_gpt2.forward)
         idx_j = jnp.asarray(idx_np.astype(np.int32))
@@ -137,7 +139,7 @@ def main() -> int:
     ok = all(r["ok"] for r in results)
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(json.dumps({"reference": "transformers GPT2LMHeadModel (eager attention, fp32)",
+        args.out.write_text(json.dumps({"model": args.model, "reference": f"transformers {spec.hf_id} (eager attention, fp32)",
                                         "batch": args.batch, "seq": args.seq, "tol": args.tol,
                                         "results": results}, indent=2))
         print(f"wrote {args.out}")

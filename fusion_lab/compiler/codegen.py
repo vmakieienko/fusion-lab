@@ -164,7 +164,7 @@ OPS = {
     "add": "({0} + {1})", "sub": "({0} - {1})", "mul": "({0} * {1})", "div": "({0} / {1})",
     "max": "fmaxf({0}, {1})", "neg": "(-{0})", "exp": "expf({0})", "tanh": "tanhf({0})",
     "rsqrt": "rsqrtf({0})", "erf": "erff({0})", "not": "(!{0})", "where": "({0} ? {1} : {2})",
-    "copy": "{0}",
+    "copy": "{0}", "sigmoid": "(1.f / (1.f + expf(-{0})))",
 }
 
 
@@ -220,6 +220,8 @@ class Emitter:
             r = self.load(n, idx)
         elif n.op == "view":
             r = self.emit(n.inputs[0], view_index(n, idx, self.opts.view_index))
+        elif n.op == "pointwise" and n.attrs["fn"] == "cat":
+            r = self._cat(n, idx)
         elif n.op == "pointwise":
             args = [self.emit(i, idx) for i in n.inputs]
             r = self.tmp(CTYPE[n.dtype], OPS[n.attrs["fn"]].format(*args))
@@ -240,6 +242,25 @@ class Emitter:
         if self.carry:
             self.carried[key] = r
         return r
+
+
+def _cat_emit(self, n: Node, idx: Idx) -> str:
+    """Concatenation: every input is loaded at a clamped (in-bounds) index, then selected."""
+    d = n.attrs["dim"]
+    dims = idx.dims()
+    j = dims[d]
+    vals, offs = [], n.attrs["offsets"]
+    for k, inp in enumerate(n.inputs):
+        o, size = offs[k], inp.shape[d]
+        jk = f"(({j}) < {o} ? 0 : (({j}) - {o} > {size - 1} ? {size - 1} : ({j}) - {o}))"
+        vals.append(self.emit(inp, Idx(inp.shape, dims=dims[:d] + [jk] + dims[d + 1:])))
+    expr = vals[-1]
+    for k in range(len(vals) - 2, -1, -1):
+        expr = f"(({j}) < {offs[k + 1]} ? {vals[k]} : {expr})"
+    return self.tmp(CTYPE[n.dtype], expr)
+
+
+Emitter._cat = _cat_emit
 
 
 def _signature(step: Step, materialized: set[int]) -> tuple[list[int], list[int]]:
@@ -388,8 +409,8 @@ extern "C" __global__ void __launch_bounds__(256) KERNEL(PARAMS) {
   const int qt = NQT - 1 - blockIdx.x;          // heaviest (most key tiles) first
   const int bh = blockIdx.y, b = bh / H, h = bh % H;
   const float* q = QPTR + QOFF + b * QSB + h * QSH;
-  const float* k = KPTR + KOFF + b * KSB + h * KSH;
-  const float* v = VPTR + VOFF + b * VSB + h * VSH;
+  const float* k = KPTR + KOFF + b * KSB + (h / KG) * KSH;   // KG, VG: query heads per k/v head
+  const float* v = VPTR + VOFF + b * VSB + (h / VG) * VSH;
   const int q0 = qt * 64;
 
   // Q tile: thread loads float4s of rows i = tid & 63, transposes into Qs.
@@ -506,7 +527,7 @@ def attention_kernel(n: Node, params, decl, ins, outs) -> dict:
     for name, inp in zip("QKV", n.inputs):
         sb, sh, st, _sd = a[f"{name.lower()}_strides"]
         subs.update({f"{name}PTR": params[inp.id], f"{name}OFF": a[f"{name.lower()}_offset"],
-                     f"{name}SB": sb, f"{name}SH": sh, f"{name}ST": st})
+                     f"{name}SB": sb, f"{name}SH": sh, f"{name}ST": st, f"{name}G": a.get(f"{name.lower()}_group", 1)})
     src = ATTENTION_TEMPLATE
     for key in subs:
         src = re.sub(rf"\b{key}\b", str(subs[key]), src)

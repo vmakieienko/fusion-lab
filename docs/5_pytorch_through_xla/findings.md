@@ -10,9 +10,9 @@ softmax fusions, the same autotuned matmul kernels for the four projections, and
 within a few percent. Three differences come from how the PyTorch model is written, not from
 the compilers, and one of them, the GELU, says something about matmul epilogues on this GPU.
 
-All numbers are in the [comparison report](../report/gtx-1660-ti.md) and the intermediate
-reports [torchax.md](../../results/gtx-1660-ti/torchax.md) and
-[xla.md](../../results/gtx-1660-ti/xla.md).
+All numbers are in the [comparison report](../report/gtx-1660-ti/gpt2.md) and the intermediate
+reports [torchax.md](../../results/gtx-1660-ti/gpt2/torchax.md) and
+[xla.md](../../results/gtx-1660-ti/gpt2/xla.md).
 
 ## How
 
@@ -41,7 +41,7 @@ Practical notes:
   ran out of memory once during XLA's matmul autotuning and passed on retry (6 GB card, about
   1 GB held by the WSL desktop).
 - **Accuracy.** Within tolerance, but the closest to it of all implementations
-  ([accuracy](../report/gtx-1660-ti.md#accuracy)). torchax lowers softmax and GELU to
+  ([accuracy](../report/gtx-1660-ti/gpt2.md#accuracy)). torchax lowers softmax and GELU to
   `jax.nn` and has its own LayerNorm, so the fp32 rounding differs from both eager and the
   port. The difference is deterministic.
 
@@ -50,13 +50,13 @@ Practical notes:
 - **LayerNorm**: the same five fusions per LayerNorm, split reductions as in the port.
 - **Softmax**: the same three fusions (max, sum, normalize).
 - **The four projection matmuls**: the same autotuned `volta_sgemm_128x128_tn` kernels at the
-  same times ([matmuls](../report/gtx-1660-ti.md#matmuls)).
+  same times ([matmuls](../report/gtx-1660-ti/gpt2.md#matmuls)).
 - **Bias + residual epilogues**: the attention and MLP output projections get the same cuBLASLt
   `BIAS` epilogue with the residual accumulated in place, and the same extra epilogue launch.
 
 ## What differs, and why
 
-Compare the two kernel maps side by side in the [report](../report/gtx-1660-ti.md#kernel-map).
+Compare the two kernel maps side by side in the [report](../report/gtx-1660-ti/gpt2.md#kernel-map).
 
 1. **The causal mask is computed on every call.** The PyTorch model keeps the mask as a
    buffer and applies `~mask`. That's one extra kernel per layer, and so one per block. The port
@@ -67,24 +67,24 @@ Compare the two kernel maps side by side in the [report](../report/gtx-1660-ti.m
 3. **The attention matmuls are slower.** With the PyTorch layout, `[B·heads, T, d]` after a
    reshape, autotuning picks `volta_sgemm_32x128_nn` for both q·kᵀ and att·v. The port's
    einsum, with two batch dimensions, gets a faster `_nt` kernel and a `magma` kernel
-   ([matmuls](../report/gtx-1660-ti.md#matmuls)).
+   ([matmuls](../report/gtx-1660-ti/gpt2.md#matmuls)).
 4. **GELU moves into a cuBLASLt epilogue, at the same cost.** For the PyTorch model, XLA uses
    cuBLASLt's `BIAS_GELU` epilogue on the MLP's first matmul instead of a separate fusion. On
    this GPU (Turing, fp32), cuBLASLt doesn't fuse that epilogue into the GEMM: it runs as a
    separate `cublasLt::globalKernel` launch that takes as long as the port's GELU fusion
-   (per-kernel tables in [torchax.md](../../results/gtx-1660-ti/torchax.md) and
-   [xla.md](../../results/gtx-1660-ti/xla.md)). It saves nothing here.
+   (per-kernel tables in [torchax.md](../../results/gtx-1660-ti/gpt2/torchax.md) and
+   [xla.md](../../results/gtx-1660-ti/gpt2/xla.md)). It saves nothing here.
 
 Two side effects on the tables:
 
 - **Kernel counts.** On the full model the PyTorch version launches 25 more kernels per call
-  ([baseline](../report/gtx-1660-ti.md#baseline)): per layer, the mask and the second split
+  ([baseline](../report/gtx-1660-ti/gpt2.md#baseline)): per layer, the mask and the second split
   kernel, plus one more cuBLASLt epilogue launch; minus the GELU fusion. The optimized HLO alone
   differs by 13 (mask per layer, plus the embedding), and the rest is cuBLASLt's own launches.
 - **"Generated" vs "matmul library" time.** The per-kernel profile counts cuBLASLt's epilogue
   launches as matmul library time. Moving the GELU into cuBLASLt therefore makes torchax's
   generated kernels look faster and its matmuls slower than the port's
-  ([kernel profile](../report/gtx-1660-ti.md#kernel-profile)). The fair comparison is the total
+  ([kernel profile](../report/gtx-1660-ti/gpt2.md#kernel-profile)). The fair comparison is the total
   kernel time per block, where the PyTorch version is slightly slower: the mask, the extra split
   kernel and the slower attention matmuls.
 

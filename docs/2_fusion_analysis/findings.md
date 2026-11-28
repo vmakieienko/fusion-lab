@@ -4,7 +4,7 @@ GPT-2 small (124M), fp32, inference, fixed shapes, on a GeForce GTX 1660 Ti (Tur
 24 SMs, 6 GB, no tensor cores) under WSL2. Unless noted, results are for batch 4 × sequence
 512, the shape with the largest gap.
 
-**Numbers live in the generated [comparison report](../report/gtx-1660-ti.md)**, built by the
+**Numbers live in the generated [comparison report](../report/gtx-1660-ti/gpt2.md)**, built by the
 [pipeline](../3_pipeline/pipeline.md). This page and the three below explain those numbers and
 link to the report's tables instead of repeating them, so re-running the pipeline can't leave
 them out of date:
@@ -14,22 +14,22 @@ them out of date:
 ## Summary
 
 1. **Out of the box, XLA is much faster than Inductor** on the full model, while launching more
-   kernels ([key numbers](../report/gtx-1660-ti.md#key-numbers),
-   [baseline](../report/gtx-1660-ti.md#baseline)).
+   kernels ([key numbers](../report/gtx-1660-ti/gpt2.md#key-numbers),
+   [baseline](../report/gtx-1660-ti/gpt2.md#baseline)).
 2. **The gap isn't fusion, it's matmul selection.** Matmuls take most of the time
-   ([kernel profile](../report/gtx-1660-ti.md#kernel-profile)). XLA autotunes its cuBLASLt
+   ([kernel profile](../report/gtx-1660-ti/gpt2.md#kernel-profile)). XLA autotunes its cuBLASLt
    algorithms at compile time; Inductor calls cuBLAS with heuristic algorithm choice and, on a
    GPU below 68 SMs, doesn't autotune at all. With autotuning off, XLA is as slow as Inductor
-   ([all configurations](../report/gtx-1660-ti.md#configs-model)).
+   ([all configurations](../report/gtx-1660-ti/gpt2.md#configs-model)).
 3. **Forcing Inductor's own autotuning helps little**, at a much longer compile: its
    candidates, Triton fp32 templates and the cuBLAS call, don't include the algorithm XLA finds.
 4. **With equal matmuls, Inductor wins.** Giving PyTorch autotuned cuBLASLt (TunableOp) puts
    Inductor ahead of XLA. The difference is then fusion: Inductor's generated kernels are faster
-   and move less memory ([key numbers](../report/gtx-1660-ti.md#key-numbers)).
+   and move less memory ([key numbers](../report/gtx-1660-ti/gpt2.md#key-numbers)).
 5. **Both keep the GPU saturated.** XLA's command buffers make launches nearly free, but each JAX
    call pays a fixed overhead after its kernels in this setup
-   ([timeline](../report/gtx-1660-ti.md#timeline),
-   [JAX overhead](../report/gtx-1660-ti.md#jax-overhead)). It matters for a single block, hardly
+   ([timeline](../report/gtx-1660-ti/gpt2.md#timeline),
+   [JAX overhead](../report/gtx-1660-ti/gpt2.md#jax-overhead)). It matters for a single block, hardly
    for the full model.
 
 ## One block, kernel by kernel
@@ -37,7 +37,7 @@ them out of date:
 What each compiler launches for one transformer block at 4×512. Orange is matmul-library calls; blue is
 kernels the compiler generates. Dashed are extra launches by cuBLASLt itself (seen in profiles,
 not in the HLO). The full lists are in the report's
-[kernel map](../report/gtx-1660-ti.md#kernel-map).
+[kernel map](../report/gtx-1660-ti/gpt2.md#kernel-map).
 
 ```mermaid
 flowchart LR
@@ -74,12 +74,12 @@ Two strategies:
   these copies disappear.
 
 The per-block cost of each strategy is in the report's
-[kernel profile](../report/gtx-1660-ti.md#kernel-profile): matmul-library time versus generated
+[kernel profile](../report/gtx-1660-ti/gpt2.md#kernel-profile): matmul-library time versus generated
 kernels, with their DRAM traffic. The single matmul that matters most is the MLP output
 projection, 2048×3072 → 768, whose two inputs total 35 MB. Under cuBLAS's heuristic, Inductor
 gets a 64×64-tile kernel that rereads its inputs many times over. XLA's autotuned 128×128-tile
 kernel reads them about twice
-([matmuls one by one](../report/gtx-1660-ti.md#matmuls)). On a GPU without tensor cores, fp32
+([matmuls one by one](../report/gtx-1660-ti/gpt2.md#matmuls)). On a GPU without tensor cores, fp32
 matmuls of this size are limited by memory traffic, so tile size decides.
 
 ## What this says about the compilers
@@ -108,7 +108,7 @@ matmuls of this size are limited by memory traffic, so tile size decides.
 - Inference only, fixed shapes, no CUDA graphs on the PyTorch side (`max-autotune-no-cudagraphs`
   was used for the autotune variant so launch behaviour stays comparable).
 - The JAX model is a separate port of the PyTorch model. Outputs agree with Hugging Face within
-  tolerance ([accuracy](../report/gtx-1660-ti.md#accuracy)) and the operation sequence is
+  tolerance ([accuracy](../report/gtx-1660-ti/gpt2.md#accuracy)) and the operation sequence is
   mirrored, but the graphs aren't bit-identical. The README's "PyTorch through XLA" item (running
   the PyTorch model itself through XLA) would remove that variable.
 

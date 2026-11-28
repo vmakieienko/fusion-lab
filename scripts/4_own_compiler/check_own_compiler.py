@@ -1,4 +1,4 @@
-"""Compile GPT-2 (one block and the full model) with the own compiler and check it.
+"""Compile a model (--model; one block and the full model) with the own compiler and check it.
 
 For each shape: compiles with every pass checked against the reference interpreter, compares
 the output with PyTorch eager, and prints the pass statistics and the launch-ordered steps.
@@ -21,6 +21,7 @@ import torch
 
 def main() -> int:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--model", default="gpt2", help="gpt2 | smollm2 | bert")
     parser.add_argument("--scope", choices=["block", "model", "both"], default="both")
     parser.add_argument("--shape", nargs="+", default=["1x128", "4x512"])
     parser.add_argument("--tol", type=float, default=1e-3)
@@ -31,16 +32,19 @@ def main() -> int:
 
     from fusion_lab import compiler
     from fusion_lab.compiler.options import Options
-    from fusion_lab.bench import _inputs
-    from fusion_lab.torch_gpt2 import GPT2
+    from fusion_lab import models as model_registry
 
     torch.backends.cuda.matmul.allow_tf32 = False
-    model = GPT2.from_pretrained("gpt2").cuda().eval()
+    spec = model_registry.get(args.model)
+    model = spec.load()
+
+    def _inputs(scope, b, t):
+        return spec.inputs(scope, b, t)
     ok = True
     if args.all_options:
         import itertools
         names = Options.names()
-        module = model.transformer.h[0]
+        module = spec.block(model)
         for shape in args.shape:
             b, t = (int(v) for v in shape.split("x"))
             x = torch.from_numpy(_inputs("block", b, t)).cuda()
@@ -57,7 +61,7 @@ def main() -> int:
         print("\nall OK" if ok else "\nFAILED")
         return 0 if ok else 1
     for scope in (["block", "model"] if args.scope == "both" else [args.scope]):
-        module = model if scope == "model" else model.transformer.h[0]
+        module = model if scope == "model" else spec.block(model)
         for shape in args.shape:
             b, t = (int(v) for v in shape.split("x"))
             x = torch.from_numpy(_inputs(scope, b, t)).cuda()

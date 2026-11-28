@@ -1,7 +1,8 @@
 {
   "impl": "inductor",
+  "model": "gpt2",
   "label": "TorchInductor (torch.compile)",
-  "generated_at": "2026-11-28T15:32:55+01:00",
+  "generated_at": "2026-11-28T18:51:30+01:00",
   "machine": {
     "slug": "gtx-1660-ti",
     "gpu": "NVIDIA GeForce GTX 1660 Ti",
@@ -1395,5 +1396,7 @@
       }
     ]
   },
-  "jax_overhead": null
+  "jax_overhead": null,
+  "estimate": null,
+  "ablation": null
 }

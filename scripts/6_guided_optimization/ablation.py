@@ -28,17 +28,18 @@ def child(args) -> None:
     import torch
 
     from fusion_lab import ablation, compiler
-    from fusion_lab.bench import _inputs, configure_torch_blas, count_kernels
-    from fusion_lab.torch_gpt2 import GPT2
+    from fusion_lab.bench import configure_torch_blas, count_kernels
+    from fusion_lab import models as model_registry
 
     tunable = args.blas == "tunableop"
     if tunable:
         configure_torch_blas("cublaslt", 8)
     torch.backends.cuda.matmul.allow_tf32 = False
     batch, seq = (int(v) for v in args.shape.split("x"))
-    model = GPT2.from_pretrained("gpt2").cuda()
-    module = model if args.scope == "model" else model.transformer.h[0]
-    x = torch.from_numpy(_inputs(args.scope, batch, seq)).cuda()
+    spec = model_registry.get(args.model)
+    model = spec.load()
+    module = model if args.scope == "model" else spec.block(model)
+    x = torch.from_numpy(spec.inputs(args.scope, batch, seq)).cuda()
     graph = compiler.capture(module, (x,))
     configs = [c for c in ablation.all_configs() if ("tunableop" in c) == tunable]
     random.Random(args.seed).shuffle(configs)
@@ -72,6 +73,7 @@ def child(args) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--model", default="gpt2", help="gpt2 | smollm2 | bert")
     parser.add_argument("--scope", choices=["block", "model"], default="model")
     parser.add_argument("--shape", default="4x512")
     parser.add_argument("--rounds", type=int, default=3)
@@ -98,7 +100,7 @@ def main() -> int:
                 part = os.path.join(tmp, f"{r}_{blas}.jsonl")
                 print(f"round {r}, {blas}", flush=True)
                 cmd = [sys.executable, __file__, "--child", "--blas", blas, "--round", str(r), "--seed", str(r),
-                       "--scope", args.scope, "--shape", args.shape, "--warmup", str(args.warmup),
+                       "--model", args.model, "--scope", args.scope, "--shape", args.shape, "--warmup", str(args.warmup),
                        "--iters", str(args.iters), "--child-out", part, "--out", str(args.out)]
                 proc = subprocess.run(cmd)
                 if proc.returncode != 0:
@@ -117,7 +119,7 @@ def main() -> int:
         e["ms"] = statistics.median(e["medians_ms"])
         e["spread_ms"] = max(e["medians_ms"]) - min(e["medians_ms"])
         e["compile_s"] = statistics.median(e["compile_s"])
-    out = {"scope": args.scope, "shape": args.shape, "rounds": args.rounds, "iters": args.iters,
+    out = {"model": args.model, "scope": args.scope, "shape": args.shape, "rounds": args.rounds, "iters": args.iters,
            "toggles": ablation.TOGGLES, "groups": ablation.GROUPS, "wall_s": time.perf_counter() - t_start,
            "configs": table}
     args.out.parent.mkdir(parents=True, exist_ok=True)

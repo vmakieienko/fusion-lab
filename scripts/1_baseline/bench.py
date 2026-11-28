@@ -1,4 +1,4 @@
-"""Benchmark PyTorch eager, torch.compile and jax.jit on GPT-2 small.
+"""Benchmark PyTorch eager, torch.compile, jax.jit, the own compiler and torchax on one model (--model).
 
 Usage:
     uv run scripts/1_baseline/bench.py                       # block and full model, default shapes
@@ -36,6 +36,7 @@ def parse_shape(s: str) -> tuple[int, int]:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--model", default="gpt2", help="gpt2 | smollm2 | bert (fusion_lab/models)")
     parser.add_argument("--scope", choices=["block", "model", "both"], default="both")
     parser.add_argument("--shapes", nargs="+", default=DEFAULT_SHAPES)
     parser.add_argument("--contestants", nargs="+", choices=CONTESTANTS + EXTRA_CONTESTANTS,
@@ -76,6 +77,7 @@ def main() -> int:
     scopes = ["block", "model"] if args.scope == "both" else [args.scope]
 
     env = {
+        "model": args.model,
         "gpu": torch.cuda.get_device_name(0),
         "torch": torch.__version__,
         "jax": jax.__version__,
@@ -91,7 +93,7 @@ def main() -> int:
     print(", ".join(f"{k}={v}" for k, v in env.items()))
     print(HEADER)
 
-    models = Models(args.attn_impl)
+    models = Models(args.attn_impl, args.model)
     results = []
     for scope in scopes:
         results += run_benchmark(scope, shapes, args.contestants, args.attn_impl,

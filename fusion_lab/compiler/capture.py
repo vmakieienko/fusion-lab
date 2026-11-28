@@ -143,6 +143,28 @@ def lower(ep: torch.export.ExportedProgram) -> Graph:
             if alpha != 1:
                 y = ir.pointwise("mul", [y, ir.scalar(float(alpha), src=src)], src)
             r = ir.pointwise(fn, [x, y], src)
+        elif t in (aten.neg.default, aten.rsqrt.default, aten.sigmoid.default, aten.exp.default, aten.tanh.default):
+            r = ir.pointwise(t.__name__.split(".")[0], [a[0]], src)
+        elif t is aten.pow.Tensor_Scalar:
+            if a[1] == 2:
+                r = ir.pointwise("mul", [a[0], a[0]], src)
+            elif a[1] == 3:
+                r = ir.pointwise("mul", [ir.pointwise("mul", [a[0], a[0]], src), a[0]], src)
+            else:
+                raise NotImplementedError(f"pow with exponent {a[1]}")
+        elif t is aten.mean.dim:
+            dims = [d % len(a[0].shape) for d in a[1]]
+            assert dims == [len(a[0].shape) - 1], "mean over the last axis only"
+            r = ir.pointwise("mul", [ir.reduce("sum", a[0], src), ir.scalar(1.0 / a[0].shape[-1], src=src)], src)
+            if not (len(a) > 2 and a[2]):
+                r = ir.meta_view(r, lambda m: m.squeeze(-1), src)
+        elif t is aten.cat.default:
+            parts, dim = a[0], (a[1] if len(a) > 1 else 0) % len(a[0][0].shape)
+            offsets = [0]
+            for p in parts:
+                offsets.append(offsets[-1] + p.shape[dim])
+            r = Node("pointwise", list(parts), tuple(val.shape), val.dtype,
+                     {"fn": "cat", "dim": dim, "offsets": offsets}, src)
         elif t is aten.scalar_tensor.default:
             r = ir.scalar(float(a[0]), kw.get("dtype") or torch.float32, src)
         elif t is aten.where.self:

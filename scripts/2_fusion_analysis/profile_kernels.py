@@ -46,7 +46,7 @@ def find_ncu() -> str:
     return found[-1]
 
 
-def child(contestant: str, scope: str, batch: int, seq: int, blas: str, tunableop: int) -> None:
+def child(contestant: str, scope: str, batch: int, seq: int, blas: str, tunableop: int, model: str) -> None:
     """Runs inside ncu: compile, warm up, then profile exactly one call."""
     os.environ.setdefault("XLA_PYTHON_CLIENT_PREALLOCATE", "false")
     import jax
@@ -59,16 +59,17 @@ def child(contestant: str, scope: str, batch: int, seq: int, blas: str, tunableo
     torch.backends.cudnn.allow_tf32 = False
     jax.config.update("jax_default_matmul_precision", "highest")
 
+    from fusion_lab import models as model_registry
     models = Models.__new__(Models)
+    models.spec = model_registry.get(model)
     if contestant != "jax_jit":
-        from fusion_lab.torch_gpt2 import GPT2
-        models.torch_model = GPT2.from_pretrained("gpt2").cuda()
+        models.torch_model = models.spec.load()
     else:
         from fusion_lab import jax_gpt2
         params = jax_gpt2.load_params()
         models.jax_params = params if scope == "model" else {"blocks": [params["blocks"][0]]}
 
-    run = make_runner(contestant, scope, models, _inputs(scope, batch, seq))
+    run = make_runner(contestant, scope, models, _inputs(scope, batch, seq, model=model))
     for _ in range(3):
         run()
     torch.cuda.synchronize()
@@ -78,11 +79,11 @@ def child(contestant: str, scope: str, batch: int, seq: int, blas: str, tunableo
 
 
 def profile(ncu: str, contestant: str, scope: str, batch: int, seq: int,
-            blas: str, tunableop: int) -> list[dict]:
+            blas: str, tunableop: int, model: str = "gpt2") -> list[dict]:
     cmd = [ncu, "--profile-from-start", "off", "--metrics", ",".join(METRICS),
            "--csv", "--print-units", "base", "--page", "raw",
            sys.executable, __file__, "--child", contestant, "--scope", scope, "--shape", f"{batch}x{seq}",
-           "--torch-blas", blas, "--torch-tunableop", str(tunableop)]
+           "--torch-blas", blas, "--torch-tunableop", str(tunableop), "--model", model]
     proc = subprocess.run(cmd, capture_output=True, text=True,
                           env={**os.environ, "TORCHINDUCTOR_FORCE_DISABLE_CACHES": "1"})
     lines = [l for l in proc.stdout.splitlines() if l.startswith('"')]
@@ -105,6 +106,7 @@ def profile(ncu: str, contestant: str, scope: str, batch: int, seq: int,
 
 def main() -> int:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--model", default="gpt2", help="gpt2 | smollm2 | bert")
     parser.add_argument("--scope", choices=["block", "model"], default="block")
     parser.add_argument("--shape", default="4x512")
     parser.add_argument("--contestants", nargs="+", choices=CONTESTANTS, default=list(CONTESTANTS))
@@ -118,14 +120,14 @@ def main() -> int:
     batch, seq = (int(v) for v in args.shape.lower().split("x"))
 
     if args.child:
-        child(args.child, args.scope, batch, seq, args.torch_blas, args.torch_tunableop)
+        child(args.child, args.scope, batch, seq, args.torch_blas, args.torch_tunableop, args.model)
         return 0
 
     ncu = find_ncu()
     rows = []
     print(f"{'contestant':<14} {'kernels':>7} {'sum time ms':>11} {'read MB':>9} {'write MB':>9}")
     for c in args.contestants:
-        r = profile(ncu, c, args.scope, batch, seq, args.torch_blas, args.torch_tunableop)
+        r = profile(ncu, c, args.scope, batch, seq, args.torch_blas, args.torch_tunableop, args.model)
         rows += r
         print(f"{c:<14} {len(r):>7} {sum(x['time_us'] for x in r) / 1e3:>11.3f} "
               f"{sum(x['read_MB'] for x in r):>9.1f} {sum(x['write_MB'] for x in r):>9.1f}")

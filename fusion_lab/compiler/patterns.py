@@ -161,8 +161,9 @@ def matmul_epilogues(g: Graph) -> Graph:
 # ---------------------------------------------------------------------------
 
 def _fit_strides(opnd: Node, B: int, H: int, transposed: bool):
-    """(base, (sb, sh, st, sd), offset) such that opnd[b*H + h, t, d] (or [.., d, t] when
-    transposed) reads base_flat[offset + b*sb + h*sh + t*st + d*sd]; None if not affine."""
+    """(base, (sb, sh, st, sd), offset, G) such that opnd[b*H + h, t, d] (or [.., d, t] when
+    transposed) reads base_flat[offset + b*sb + (h // G)*sh + t*st + d*sd]; None if not
+    affine. G > 1: grouped-query attention, G query heads share one key/value head."""
     chain, n = [], opnd
     while n.op == "view":
         chain.append(n)
@@ -176,6 +177,17 @@ def _fit_strides(opnd: Node, B: int, H: int, transposed: bool):
     a = a.reshape(B, H, *opnd.shape[1:])
     if transposed:
         a = a.transpose(-1, -2)
+    for G in [1] + [g for g in range(2, H + 1) if H % g == 0]:
+        a5 = a.reshape(B, H // G, G, *a.shape[2:])
+        if G > 1 and not torch.equal(a5, a5[:, :, :1].expand_as(a5)):
+            continue
+        fit = _affine(a5[:, :, 0])
+        if fit is not None:
+            return base, fit[0], fit[1], G
+    return None
+
+
+def _affine(a: torch.Tensor):
     off = int(a[0, 0, 0, 0])
     strides = []
     for d in range(4):
@@ -189,7 +201,7 @@ def _fit_strides(opnd: Node, B: int, H: int, transposed: bool):
                      for d, (s, st) in enumerate(zip(a.shape, strides)))
     if not torch.equal(a, grid.expand_as(a)):
         return None
-    return base, tuple(strides), off
+    return tuple(strides), off
 
 
 def _match_attention(n2: Node, users):
@@ -253,9 +265,11 @@ def _match_attention(n2: Node, users):
     fits = [_fit_strides(q, B, H, False), _fit_strides(k, B, H, True), _fit_strides(v, B, H, False)]
     if any(f is None for f in fits):
         return None
-    for _, (sb, sh, st, sd), off in fits:
+    for _, (sb, sh, st, sd), off, _g in fits:
         if sd != 1 or any(s % 4 for s in (sb, sh, st, off)):
             return None
+    if fits[0][3] != 1:
+        return None
     return fits, B, H, T, D, scale, causal
 
 
@@ -267,8 +281,8 @@ def fuse_attention(g: Graph) -> Graph:
             continue
         fits, B, H, T, D, scale, causal = m
         attrs = {"B": B, "H": H, "T": T, "D": D, "scale": scale, "causal": causal}
-        for name, (_, strides, off) in zip("qkv", fits):
-            attrs[f"{name}_strides"], attrs[f"{name}_offset"] = strides, off
+        for name, (_, strides, off, G) in zip("qkv", fits):
+            attrs[f"{name}_strides"], attrs[f"{name}_offset"], attrs[f"{name}_group"] = strides, off, G
         # Output layout: [B, T, H, D] if the only consumer is the head merge, else [B, H, T, D].
         merge = None
         if len(users[n2.id]) == 1 and users[n2.id][0].op == "view" and users[n2.id][0].shape == (B, T, H, D):
@@ -299,7 +313,9 @@ def eval_attention(n: Node, args: list[torch.Tensor]) -> torch.Tensor:
     qkv = []
     for name, x in zip("qkv", args):
         flat = x.contiguous().reshape(-1)
-        qkv.append(torch.as_strided(flat, (B, H, T, D), a[f"{name}_strides"], a[f"{name}_offset"]))
+        G = a.get(f"{name}_group", 1)
+        y = torch.as_strided(flat, (B, H // G, T, D), a[f"{name}_strides"], a[f"{name}_offset"])
+        qkv.append(y.repeat_interleave(G, dim=1) if G > 1 else y)
     q, k, v = qkv
     s = (q @ k.transpose(-1, -2)) * a["scale"]
     if a["causal"]:

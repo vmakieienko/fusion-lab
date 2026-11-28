@@ -32,6 +32,7 @@ os.environ.setdefault("TORCHINDUCTOR_FORCE_DISABLE_CACHES", "1")
 
 def parse_args():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--model", default="gpt2", help="gpt2 | smollm2 | bert")
     parser.add_argument("--scope", choices=["block", "model"], default="block")
     parser.add_argument("--shape", default="1x128", help="BATCHxSEQ")
     parser.add_argument("--out", type=Path, default=Path("results/adhoc/dumps"))
@@ -197,8 +198,12 @@ def main() -> int:
 
     from fusion_lab import jax_gpt2
     from fusion_lab.bench import _inputs
+    from fusion_lab import models as model_registry
     from fusion_lab.config import GPT2_SMALL
-    from fusion_lab.torch_gpt2 import GPT2
+
+    spec = model_registry.get(args.model)
+    if args.compiler in ("both", "xla") and not spec.has_jax_port:
+        sys.exit(f"{spec.name} has no JAX port: use --compiler torchax for XLA")
 
     torch.backends.cuda.matmul.allow_tf32 = False
     torch.backends.cudnn.allow_tf32 = False
@@ -207,12 +212,12 @@ def main() -> int:
     batch, seq = (int(v) for v in args.shape.lower().split("x"))
     out_dir = args.out / f"{args.scope}_{batch}x{seq}"
     out_dir.mkdir(parents=True, exist_ok=True)
-    x_np = _inputs(args.scope, batch, seq)
+    x_np = _inputs(args.scope, batch, seq, model=args.model)
 
     xla = ind = None
     if args.compiler in ("both", "inductor"):
-        model = GPT2.from_pretrained("gpt2").cuda()
-        module = model if args.scope == "model" else model.transformer.h[0]
+        model = spec.load()
+        module = model if args.scope == "model" else spec.block(model)
         with torch.no_grad():
             _, codes = run_and_get_code(torch.compile(module, dynamic=False), torch.from_numpy(x_np).cuda())
         code = "\n\n# ==== next generated module ====\n\n".join(codes)
@@ -236,8 +241,8 @@ def main() -> int:
     tx = None
     if args.compiler == "torchax":
         from fusion_lab.torchax_gpt2 import torchax_function
-        model = GPT2.from_pretrained("gpt2").cuda()
-        module = model if args.scope == "model" else model.transformer.h[0]
+        model = spec.load()
+        module = model if args.scope == "model" else spec.block(model)
         fn, states = torchax_function(module)
         x = jnp.asarray(x_np.astype(np.int32) if args.scope == "model" else x_np)
         lowered = fn.lower(states, x)
@@ -249,8 +254,8 @@ def main() -> int:
     own = None
     if args.compiler == "own":
         from fusion_lab import compiler
-        model = GPT2.from_pretrained("gpt2").cuda()
-        module = model if args.scope == "model" else model.transformer.h[0]
+        model = spec.load()
+        module = model if args.scope == "model" else spec.block(model)
         c = compiler.compile(module, (torch.from_numpy(x_np).cuda(),))
         (out_dir / "own_source.cu").write_text(c.executable.source)
         own = c.kernel_list()

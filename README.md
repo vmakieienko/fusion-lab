@@ -32,7 +32,7 @@ concrete.
 ### Stage 2 — Analysis: what got fused and why
 
 - [x] Dump XLA's optimized HLO (`XLA_FLAGS=--xla_dump_to=...`) and Inductor's generated Triton code (`TORCH_LOGS=output_code`)
-- [ ] Map each compiler's kernels back to model operations (attention, MLP, LayerNorm, residuals, GELU)
+- [x] Map each compiler's kernels back to model operations (attention, MLP, LayerNorm, residuals, GELU): [docs/stage2_kernel_map.md](docs/stage2_kernel_map.md)
 - [ ] Estimate global-memory traffic per kernel and per block; identify fusion opportunities each compiler takes or misses
 - [ ] Profile with Nsight Systems / Nsight Compute
 - [ ] Write up findings, with per-block tables and diagrams
@@ -166,7 +166,9 @@ scripts/
   dump_kernels.py
 results/
   bench.json       latest benchmark run
-  dumps/           per-shape HLO, Inductor code and kernels.md
+  dumps/           per-shape HLO, Inductor code and kernels.md (generated, git-ignored)
+docs/
+  stage2_kernel_map.md   which kernel computes which model operation, XLA vs Inductor
 ```
 
 ## Status

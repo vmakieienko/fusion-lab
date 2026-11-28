@@ -33,6 +33,7 @@ import argparse
 import fnmatch
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -92,6 +93,7 @@ def main() -> int:
     status = json.loads(status_file.read_text()) if status_file.exists() else {}
     failed = []
     if not args.summarize_only:
+        shutil.rmtree(P.CACHE_DIR, ignore_errors=True)   # compiler scratch files from earlier runs
         todo = P.trials(args.impl)
         for i, t in enumerate(todo, 1):
             selected = args.only is None or any(fnmatch.fnmatch(t.id, g) for g in args.only)

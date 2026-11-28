@@ -18,15 +18,15 @@
       "scope": "model",
       "batch": 4,
       "seq": 512,
-      "compile_s": 224.17768188799528,
-      "latency_ms_median": 214.73938000417547,
-      "latency_ms_p90": 216.25179200054845,
-      "tokens_per_s": 9537.142185844898,
+      "compile_s": 219.1155614829986,
+      "latency_ms_median": 227.28680700311088,
+      "latency_ms_p90": 228.51878099754686,
+      "tokens_per_s": 9010.641783409668,
       "kernels": 170,
       "mem_ops": 0,
       "kernel_names": {
         "triton_per_fused_add_arange_embedding_native_layer_norm_0": 1,
-        "void magma_sgemmEx_kernel<float, float, float, true, false, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, float const*, float const*, float, float, int, cublasLtEpilogue_t, int, void const*, long)": 25,
+        "void magma_sgemmEx_kernel<float, float, float, true, false, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, float const*, float const*, float, float, int, cublasLtEpilogue_t, int, void const*, long)": 13,
         "triton_poi_fused_addmm_clone_split_transpose_view_1": 12,
         "triton_poi_fused_addmm_clone_split_transpose_view_2": 12,
         "triton_tem_fused__unsafe_view_addmm_bmm_clone_split_transpose_view_3": 12,
@@ -36,11 +36,12 @@
         "triton_poi_fused_clone_transpose_view_7": 12,
         "volta_sgemm_64x64_tn": 12,
         "triton_per_fused_add_addmm_arange_embedding_native_layer_norm_view_8": 1,
-        "triton_poi_fused_addmm_gelu_view_9": 12,
-        "triton_tem_fused_addmm_gelu_t_view_10": 12,
-        "triton_per_fused_add_addmm_native_layer_norm_view_11": 11,
+        "triton_tem_fused_addmm_native_layer_norm_t_view_9": 12,
+        "triton_poi_fused_addmm_gelu_view_10": 12,
+        "triton_tem_fused_addmm_gelu_t_view_11": 12,
         "triton_per_fused_add_addmm_native_layer_norm_view_12": 11,
-        "triton_per_fused_add_addmm_native_layer_norm_view_13": 1
+        "triton_per_fused_add_addmm_native_layer_norm_view_13": 11,
+        "triton_per_fused_add_addmm_native_layer_norm_view_14": 1
       }
     }
   ]

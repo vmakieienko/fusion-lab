@@ -173,10 +173,17 @@ def autotune_tables(log: str) -> str:
     return "\n".join(out).strip() + "\n" if out else ""
 
 
+# Compiler scratch files (Inductor, Triton). Their defaults live in /tmp, which is a small RAM
+# disk on WSL2 and fills up during the forced-autotuning trials. collect.py empties it per run.
+CACHE_DIR = Path.home() / ".cache" / "fusion-lab"
+
+
 def trial_env(t: Trial) -> dict[str, str]:
-    """Environment for a trial's process: cold Inductor compiles, no XLA preallocation, explicit XLA_FLAGS."""
+    """Environment for a trial's process: cold Inductor compiles, no XLA preallocation, explicit
+    XLA_FLAGS, compiler scratch files on disk instead of /tmp."""
     return {"TORCHINDUCTOR_FORCE_DISABLE_CACHES": "1", "XLA_PYTHON_CLIENT_PREALLOCATE": "false",
-            "XLA_FLAGS": t.xla_flags, "PYTHONUNBUFFERED": "1"}
+            "XLA_FLAGS": t.xla_flags, "PYTHONUNBUFFERED": "1",
+            "TORCHINDUCTOR_CACHE_DIR": str(CACHE_DIR / "inductor"), "TRITON_CACHE_DIR": str(CACHE_DIR / "triton")}
 
 
 # ---------------------------------------------------------------------------

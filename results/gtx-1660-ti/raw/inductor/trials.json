@@ -12,10 +12,10 @@
   },
   "bench_default": {
     "status": "ok",
-    "seconds": 111.5,
-    "finished": "2026-11-28T12:26:27+01:00",
+    "seconds": 111.8,
+    "finished": "2026-11-28T14:37:51+01:00",
     "git": {
-      "commit": "e8fa5cf",
+      "commit": "fcaac16",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/1_baseline/bench.py --scope both --shapes 1x128 8x128 1x512 4x512 --contestants torch_compile --out results/gtx-1660-ti/raw/inductor/bench_default.json",
@@ -56,10 +56,10 @@
   },
   "bench_cublaslt": {
     "status": "ok",
-    "seconds": 101.3,
-    "finished": "2026-11-28T12:29:18+01:00",
+    "seconds": 102.5,
+    "finished": "2026-11-28T14:39:33+01:00",
     "git": {
-      "commit": "e8fa5cf",
+      "commit": "fcaac16",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/1_baseline/bench.py --scope both --shapes 1x128 8x128 1x512 4x512 --contestants torch_compile --torch-blas cublaslt --out results/gtx-1660-ti/raw/inductor/bench_cublaslt.json",
@@ -67,10 +67,10 @@
   },
   "bench_tunableop": {
     "status": "ok",
-    "seconds": 99.5,
-    "finished": "2026-11-28T12:30:57+01:00",
+    "seconds": 99.4,
+    "finished": "2026-11-28T14:41:13+01:00",
     "git": {
-      "commit": "e8fa5cf",
+      "commit": "fcaac16",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/1_baseline/bench.py --scope both --shapes 1x128 8x128 1x512 4x512 --contestants torch_compile --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/raw/inductor/bench_tunableop.json",
@@ -111,10 +111,10 @@
   },
   "bench_tunableop64": {
     "status": "ok",
-    "seconds": 42.8,
-    "finished": "2026-11-28T12:32:53+01:00",
+    "seconds": 43.2,
+    "finished": "2026-11-28T14:41:56+01:00",
     "git": {
-      "commit": "e8fa5cf",
+      "commit": "fcaac16",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/1_baseline/bench.py --scope model --shapes 4x512 --contestants torch_compile --torch-blas cublaslt --torch-tunableop 64 --out results/gtx-1660-ti/raw/inductor/bench_tunableop64.json",
@@ -122,21 +122,21 @@
   },
   "bench_autotune": {
     "status": "ok",
-    "seconds": 262.2,
-    "finished": "2026-11-28T12:37:15+01:00",
+    "seconds": 259.2,
+    "finished": "2026-11-28T14:46:15+01:00",
     "git": {
-      "commit": "e8fa5cf",
+      "commit": "fcaac16",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/1_baseline/bench.py --scope model --shapes 4x512 --contestants torch_compile_autotune --out results/gtx-1660-ti/raw/inductor/bench_autotune.json",
     "xla_flags": ""
   },
   "bench_autotune_cublaslt": {
-    "status": "ok",
-    "seconds": 259.3,
-    "finished": "2026-11-28T12:41:35+01:00",
+    "status": "failed (exit 1, see raw/.../logs/bench_autotune_cublaslt.log)",
+    "seconds": 78.1,
+    "finished": "2026-11-28T14:47:33+01:00",
     "git": {
-      "commit": "e8fa5cf",
+      "commit": "fcaac16",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/1_baseline/bench.py --scope model --shapes 4x512 --contestants torch_compile_autotune --torch-blas cublaslt --out results/gtx-1660-ti/raw/inductor/bench_autotune_cublaslt.json",

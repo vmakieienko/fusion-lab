@@ -30,6 +30,7 @@ def child(args) -> None:
     from fusion_lab import ablation, compiler
     from fusion_lab.bench import configure_torch_blas, count_kernels
     from fusion_lab import models as model_registry
+    from fusion_lab import precision
 
     tunable = args.blas == "tunableop"
     if tunable:
@@ -39,7 +40,7 @@ def child(args) -> None:
     spec = model_registry.get(args.model)
     model = spec.load()
     module = model if args.scope == "model" else spec.block(model)
-    x = torch.from_numpy(spec.inputs(args.scope, batch, seq)).cuda()
+    x = precision.torch_input(spec.inputs(args.scope, batch, seq))
     graph = compiler.capture(module, (x,))
     configs = [c for c in ablation.all_configs() if ("tunableop" in c) == tunable]
     random.Random(args.seed).shuffle(configs)

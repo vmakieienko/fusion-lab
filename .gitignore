@@ -18,3 +18,7 @@ results/*/*/raw/*/logs/
 
 # remote runs: zone of the current VM
 .remote-gcp
+
+# Stage 7: ThunderKittens checkout and the built kernel library (scripts/7_thunderkittens/build_tk.py)
+third_party/
+build/

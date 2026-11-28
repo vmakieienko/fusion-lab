@@ -34,11 +34,12 @@ def main() -> int:
     from fusion_lab import ablation, compiler
     from fusion_lab import estimate as E
     from fusion_lab import models as model_registry
+    from fusion_lab import precision
 
     spec = model_registry.get(args.model)
     model = spec.load()
     module = model if args.scope == "model" else spec.block(model)
-    x = torch.from_numpy(spec.inputs(args.scope, batch, seq)).cuda()
+    x = precision.torch_input(spec.inputs(args.scope, batch, seq))
     graph = compiler.capture(module, (x,))
     tl = json.loads(args.timeline.read_text())["results"]["own_compile"]
     launch_us = tl["mean_gap_us"]

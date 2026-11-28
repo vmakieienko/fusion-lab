@@ -39,8 +39,9 @@ class ModelSpec:
     _attn_modules: Callable
 
     def load(self, attn_impl: str = "manual"):
-        """Pretrained PyTorch model on the GPU, eval mode."""
-        return self._build(attn_impl).cuda().eval()
+        """Pretrained PyTorch model on the GPU, eval mode, at the run's precision (fusion_lab.precision)."""
+        from fusion_lab import precision
+        return precision.cast_module(self._build(attn_impl).cuda().eval())
 
     def blocks(self, model):
         return self._blocks(model)

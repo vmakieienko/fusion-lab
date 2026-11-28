@@ -41,13 +41,14 @@ def child(args, batch: int, seq: int) -> None:
     from fusion_lab import compiler
     from fusion_lab.bench import configure_torch_blas
     from fusion_lab import models as model_registry
+    from fusion_lab import precision
 
     configure_torch_blas(args.torch_blas, args.torch_tunableop)
     torch.backends.cuda.matmul.allow_tf32 = False
     spec = model_registry.get(args.model)
     model = spec.load()
     module = model if args.scope == "model" else spec.block(model)
-    x = torch.from_numpy(spec.inputs(args.scope, batch, seq)).cuda()
+    x = precision.torch_input(spec.inputs(args.scope, batch, seq))
     c = compiler.compile(module, (x,), options=args.options)
     with torch.no_grad():
         for _ in range(3):

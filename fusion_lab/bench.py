@@ -38,7 +38,7 @@ import numpy as np
 import torch
 from torch.profiler import ProfilerActivity, profile
 
-from fusion_lab import jax_gpt2
+from fusion_lab import jax_gpt2, precision
 from fusion_lab import models as model_registry
 from fusion_lab.config import GPT2_SMALL
 
@@ -46,7 +46,8 @@ Runner = Callable[[], None]
 
 CONTESTANTS = ("torch_eager", "torch_compile", "jax_jit", "own_compile", "torchax_jit")
 # Opt-in: Inductor with matmul autotuning forced on. Compiles take minutes per shape.
-EXTRA_CONTESTANTS = ("torch_compile_autotune",)
+# own_tk: the own compiler with ThunderKittens kernels; Hopper GPUs only (Stage 7).
+EXTRA_CONTESTANTS = ("torch_compile_autotune", "own_tk")
 
 
 def configure_torch_blas(blas: str = "default", tunableop_algos: int = 0) -> None:
@@ -213,7 +214,7 @@ def make_runner(contestant: str, scope: str, models: Models, x_np: np.ndarray) -
             force_inductor_gemm_autotune()
             # no-cudagraphs: keep launch behaviour comparable to the other contestants.
             module = torch.compile(module, dynamic=False, mode="max-autotune-no-cudagraphs")
-        x = torch.from_numpy(x_np).cuda()
+        x = precision.torch_input(x_np)
 
         @torch.no_grad()
         def run() -> None:
@@ -221,17 +222,18 @@ def make_runner(contestant: str, scope: str, models: Models, x_np: np.ndarray) -
             torch.cuda.synchronize()
         return run
 
-    if contestant == "own_compile":
+    if contestant in ("own_compile", "own_tk"):
         from fusion_lab import compiler
+        backend = "tk" if contestant == "own_tk" else "cuda"
 
         module = models.module(scope)
-        x = torch.from_numpy(x_np).cuda()
+        x = precision.torch_input(x_np)
         compiled = None
 
         def run() -> None:
             nonlocal compiled
             if compiled is None:               # compile on the first call, so measure() times it
-                compiled = compiler.compile(module, (x,))
+                compiled = compiler.compile(module, (x,), backend=backend)
             compiled(x)
             torch.cuda.synchronize()
         return run
@@ -240,11 +242,11 @@ def make_runner(contestant: str, scope: str, models: Models, x_np: np.ndarray) -
         if scope == "model":
             fn = jax.jit(lambda p, x: jax_gpt2.forward(p, x, GPT2_SMALL))
             params = models.jax_params
-            x = jnp.asarray(x_np.astype(np.int32))
+            x = precision.jax_input(x_np)
         else:
             fn = jax.jit(lambda p, x: jax_gpt2._block(x, p, GPT2_SMALL))
             params = models.jax_params["blocks"][0]
-            x = jnp.asarray(x_np)
+            x = precision.jax_input(x_np)
 
         def run() -> None:
             jax.block_until_ready(fn(params, x))
@@ -255,7 +257,7 @@ def make_runner(contestant: str, scope: str, models: Models, x_np: np.ndarray) -
 
         module = models.module(scope)
         fn, states = torchax_function(module)
-        x = jnp.asarray(x_np.astype(np.int32) if scope == "model" else x_np)
+        x = precision.jax_input(x_np)
 
         def run() -> None:
             jax.block_until_ready(fn(states, x))

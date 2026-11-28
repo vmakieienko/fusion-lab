@@ -1,7 +1,8 @@
 """Stage 3, reproducible pipeline: what to measure per implementation, and how to summarize it.
 
 An *implementation* is one way of running the model: `eager` (PyTorch eager), `inductor`
-(torch.compile) or `xla` (jax.jit). Each has *configurations* (matmul library, TunableOp,
+(torch.compile), `xla` (jax.jit), `own` (the own compiler), `torchax` (the PyTorch model through
+XLA) and, on Hopper GPUs only, `own_tk` (the own compiler with ThunderKittens kernels, Stage 7). Each has *configurations* (matmul library, TunableOp,
 autotuning, XLA flags). A *trial* is one run of one Stage 1/2 script for one configuration,
 in its own process, writing one raw output file.
 
@@ -14,6 +15,14 @@ Layout, per machine (slug of the GPU name, e.g. `gtx-1660-ti`):
   results/<machine>/<model>/<impl>.md            the same, readable
   docs/report/<machine>/<model>.md               comparison report per model (scripts/3_pipeline/report.py)
   docs/report/<machine>/summary.md               all models side by side, with charts
+
+Two run settings, recorded in machine.json:
+  precision  FUSION_LAB_DTYPE=fp32 (default) | bf16 (fusion_lab/precision.py). A bf16 run goes to
+             results/<machine>-bf16/, so it never mixes with fp32 results of the same GPU.
+  profile    "full" (default): every configuration and analysis trial below. "short": per
+             implementation only its best configuration (all optimizations on, TunableOp for
+             PyTorch's matmuls) at SHORT_SHAPES, plus accuracy, one ncu block profile and the
+             model timeline; no kernel dumps, no Stage 6. For runs on rented GPUs (the H100).
 
 Used by scripts/3_pipeline/collect.py and scripts/3_pipeline/report.py. Nothing here imports
 torch or jax: every measurement runs in a child process.
@@ -40,15 +49,26 @@ REPORTS = ROOT / "docs" / "report"
 SHAPES = ["1x128", "8x128", "1x512", "4x512"]
 PROFILE_SHAPE = "4x512"          # shape for ncu, timeline and the configuration comparison
 KERNEL_MAP_SHAPES = ["1x128", "4x512"]
-IMPLS = ("eager", "inductor", "xla", "own", "torchax")
+SHORT_SHAPES = ["1x128", "4x512"]
+IMPLS = ("eager", "inductor", "xla", "own", "own_tk", "torchax")
 MODELS = ("gpt2", "smollm2", "bert")
+PROFILES = ("full", "short")
+
+
+def tk_gpu() -> bool:
+    """Is this a Hopper GPU (sm_90), where the ThunderKittens backend runs? FUSION_LAB_TK=1 forces it."""
+    import os
+    if os.environ.get("FUSION_LAB_TK") == "1":
+        return True
+    cap = _nvidia_smi("compute_cap")
+    return bool(cap) and cap[0].startswith("9.")
 
 
 def impls(model: str) -> list[str]:
     """Implementations measured for a model: `xla` is the hand-written JAX port (GPT-2 only);
-    every model goes through XLA via torchax."""
+    every model goes through XLA via torchax; `own_tk` needs a Hopper GPU."""
     from fusion_lab import models
-    return [i for i in IMPLS if i != "xla" or models.get(model).has_jax_port]
+    return [i for i in IMPLS if (i != "xla" or models.get(model).has_jax_port) and (i != "own_tk" or tk_gpu())]
 
 
 def xla_impl(model: str) -> str:
@@ -61,6 +81,7 @@ def block_matmuls(model: str) -> list[str]:
     return list(models.get(model).block_matmuls)
 IMPL_LABELS = {"eager": "PyTorch eager", "inductor": "TorchInductor (torch.compile)", "xla": "XLA (jax.jit)",
                "own": "own compiler (fusion_lab.compiler)",
+               "own_tk": "own compiler + ThunderKittens (TK GEMMs and attention)",
                "torchax": "XLA via torchax (unchanged PyTorch model)"}
 
 # Matmuls of one transformer block, in launch order (same order for every implementation).
@@ -81,6 +102,7 @@ class Config:
     ncu: bool = False
     timeline: bool = False
     slow: bool = False         # skipped by collect.py --quick
+    short: bool = False        # the implementation's configuration in the short profile
 
 
 CONFIGS: dict[str, list[Config]] = {
@@ -90,7 +112,7 @@ CONFIGS: dict[str, list[Config]] = {
         Config("cublaslt", "eager cuBLASLt", "torch_eager", "matmuls through cuBLASLt, heuristic algorithm",
                ["--torch-blas", "cublaslt"]),
         Config("tunableop", "eager TunableOp", "torch_eager", "cuBLASLt with TunableOp: 8 candidates timed per matmul shape",
-               TUNABLEOP, ncu=True, timeline=True),
+               TUNABLEOP, ncu=True, timeline=True, short=True),
     ],
     "inductor": [
         Config("default", "Inductor", "torch_compile", "torch.compile defaults: cuBLAS, heuristic algorithm, no GEMM autotuning on <68 SMs",
@@ -98,7 +120,7 @@ CONFIGS: dict[str, list[Config]] = {
         Config("cublaslt", "Inductor cuBLASLt", "torch_compile", "matmuls through cuBLASLt, heuristic algorithm",
                ["--torch-blas", "cublaslt"]),
         Config("tunableop", "Inductor TunableOp", "torch_compile", "cuBLASLt with TunableOp: 8 candidates timed per matmul shape",
-               TUNABLEOP, ncu=True, timeline=True),
+               TUNABLEOP, ncu=True, timeline=True, short=True),
         Config("tunableop64", "Inductor TunableOp-64", "torch_compile", "TunableOp with 64 candidates per shape",
                ["--torch-blas", "cublaslt", "--torch-tunableop", "64"], bench="model"),
         Config("autotune", "Inductor autotune", "torch_compile_autotune",
@@ -110,7 +132,7 @@ CONFIGS: dict[str, list[Config]] = {
     ],
     "xla": [
         Config("default", "XLA", "jax_jit", "jax.jit defaults: cuBLASLt with compile-time algorithm autotuning, command buffers",
-               ncu=True, timeline=True),
+               ncu=True, timeline=True, short=True),
         Config("no_autotune", "XLA no-autotune", "jax_jit", "--xla_gpu_autotune_level=0: cuBLASLt, heuristic algorithm",
                xla_flags="--xla_gpu_autotune_level=0", ncu=True),
         Config("no_cmdbuf", "XLA no-cmdbuf", "jax_jit", "--xla_gpu_enable_command_buffer= : no CUDA graphs, one launch per kernel",
@@ -122,11 +144,16 @@ CONFIGS: dict[str, list[Config]] = {
         Config("cublaslt", "own cuBLASLt", "own_compile", "matmuls through cuBLASLt, heuristic algorithm",
                ["--torch-blas", "cublaslt"]),
         Config("tunableop", "own TunableOp", "own_compile", "cuBLASLt with TunableOp: 8 candidates timed per matmul shape",
-               TUNABLEOP, ncu=True, timeline=True),
+               TUNABLEOP, ncu=True, timeline=True, short=True),
+    ],
+    "own_tk": [
+        Config("tunableop", "own TK", "own_tk", "own compiler, ThunderKittens GEMMs (bias / GELU epilogues) and attention; "
+               "matmuls TK can't tile (vocabulary projections) on cuBLASLt with TunableOp", TUNABLEOP,
+               ncu=True, timeline=True, short=True),
     ],
     "torchax": [
         Config("default", "torchax", "torchax_jit", "the PyTorch model traced through torchax, jax.jit defaults (as XLA)",
-               ncu=True, timeline=True),
+               ncu=True, timeline=True, short=True),
         Config("no_autotune", "torchax no-autotune", "torchax_jit", "--xla_gpu_autotune_level=0: cuBLASLt, heuristic algorithm",
                xla_flags="--xla_gpu_autotune_level=0", ncu=True),
     ],
@@ -158,8 +185,8 @@ class Trial:
                                                                for a in self.args]]
 
 
-def trials(impl: str, model: str = "gpt2") -> list[Trial]:
-    ts = _trials(impl, model)
+def trials(impl: str, model: str = "gpt2", profile: str = "full") -> list[Trial]:
+    ts = _trials(impl, model) if profile == "full" else _short_trials(impl, model)
     for t in ts:
         if t.id != "jax_overhead":
             t.args = ["--model", model, *t.args]
@@ -208,6 +235,28 @@ def _trials(impl: str, model: str) -> list[Trial]:
     return ts
 
 
+def _short_trials(impl: str, model: str) -> list[Trial]:
+    """The short profile: accuracy, then the best configuration only (see module docstring)."""
+    ts = [Trial("accuracy", "1_baseline/check_compilers.py", ["--impl", impl, "--out", "{out}"], "accuracy.json")]
+    for c in CONFIGS[impl]:
+        if not c.short:
+            continue
+        common = dict(config=c.name, xla_flags=c.xla_flags)
+        ts.append(Trial(f"bench_{c.name}", "1_baseline/bench.py",
+                        ["--scope", "both", "--shapes", *SHORT_SHAPES, "--contestants", c.contestant, *c.torch_args,
+                         "--out", "{out}"], f"bench_{c.name}.json", **common))
+        ts.append(Trial(f"ncu_{c.name}", "2_fusion_analysis/profile_kernels.py",
+                        ["--scope", "block", "--shape", PROFILE_SHAPE, "--contestants", c.contestant,
+                         *c.torch_args, "--out", "{out}"], f"ncu_{c.name}.csv", **common))
+        ts.append(Trial(f"timeline_{c.name}_model", "2_fusion_analysis/timeline.py",
+                        ["--scope", "model", "--shape", PROFILE_SHAPE, "--contestants", c.contestant,
+                         *c.torch_args, "--out", "{out}"], f"timeline_{c.name}_model.json", **common))
+    if impl == "own_tk" and model == MODELS[0]:
+        # Kernel-level check and microbenchmark of the TK library (model-independent; run once).
+        ts.insert(0, Trial("tk_check", "7_thunderkittens/check_tk.py", ["--out", "{out}"], "tk_check.json"))
+    return ts
+
+
 def autotune_tables(log: str) -> str:
     """Inductor's 'AUTOTUNE mm(...)' blocks: each candidate's time for one matmul shape."""
     out, keep = [], False
@@ -250,9 +299,12 @@ def _nvidia_smi(fields: str) -> list[str]:
 
 
 def machine_slug(gpu_name: str | None = None) -> str:
+    """Slug of the GPU name, plus "-bf16" for a bf16 run (fusion_lab.precision)."""
+    from fusion_lab import precision
     name = gpu_name or (_nvidia_smi("name") or ["unknown-gpu"])[0]
     name = re.sub(r"^(NVIDIA\s+)?(GeForce\s+)?", "", name)
-    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+    return slug + ("-bf16" if precision.BF16 else "")
 
 
 def machine_info() -> dict:
@@ -303,7 +355,8 @@ def model_dir(slug: str, model: str) -> Path:
 def classify(kernel: str) -> str:
     if "cublasLt::" in kernel and "gemm" not in kernel.lower():
         return "epilogue"          # extra cuBLASLt launch for a bias/residual epilogue
-    if re.search(r"gemm|cutlass|cublas|triton_tem_", kernel, re.I):
+    # nvjet_*, sm90_xmma_*: cuBLAS's Hopper kernels; gemm_template: the ThunderKittens GEMM.
+    if re.search(r"gemm|cutlass|cublas|triton_tem_|nvjet|xmma", kernel, re.I):
         return "matmul"
     return "generated"
 
@@ -318,7 +371,9 @@ def matmul_names(model: str, impl: str, n_mm: int) -> list[str] | None:
     names = block_matmuls(model)
     if impl == "own" and n_mm == len(names) - 2:
         names = [n for n in names if n not in ("q·kᵀ", "att·v")]
-    trusted = model == "gpt2" or impl in ("eager", "own")
+    if impl == "own_tk" and n_mm == len(names) - 2:
+        names = [n for n in names if n not in ("q·kᵀ", "att·v")]
+    trusted = model == "gpt2" or impl in ("eager", "own", "own_tk")
     return names if trusted and n_mm == len(names) else None
 
 
@@ -336,7 +391,8 @@ def ncu_summary(rows: list[dict], model: str = "gpt2", impl: str = "") -> dict:
             op = (BLOCK_MATMULS + [""] * 99)[mm - 1] + " epilogue"
         kernels.append({"idx": int(r["idx"]), "kernel": r["kernel"], "category": cat, "op": op,
                         "grid": r["grid"], "block": r["block"], "time_us": float(r["time_us"]),
-                        "read_MB": float(r["read_MB"]), "write_MB": float(r["write_MB"])})
+                        "read_MB": float(r["read_MB"]), "write_MB": float(r["write_MB"]),
+                        "tensor_pct": float(r["tensor_pct"]) if r.get("tensor_pct") not in (None, "") else None})
 
     def total(ks):
         return {"count": len(ks), "time_ms": sum(k["time_us"] for k in ks) / 1e3,
@@ -364,7 +420,8 @@ def summarize(impl: str, mdir: Path, model: str = "gpt2") -> dict:
          "accuracy": load("accuracy.json"), "bench": [], "bench_env": {}, "ncu": {}, "timeline": {},
          "kernel_map": {}, "jax_overhead": load("jax_overhead.json") if impl == "xla" else None,
          "estimate": load("estimate.json") if impl == "own" else None,
-         "ablation": load("ablation.json") if impl == "own" else None}
+         "ablation": load("ablation.json") if impl == "own" else None,
+         "tk_check": load("tk_check.json") if impl == "own_tk" else None}
     for c in CONFIGS[impl]:
         if (b := load(f"bench_{c.name}.json")):
             s["bench_env"][c.name] = b["env"]

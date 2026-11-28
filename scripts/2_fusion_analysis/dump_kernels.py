@@ -197,6 +197,7 @@ def main() -> int:
     from torch._inductor.utils import run_and_get_code
 
     from fusion_lab import jax_gpt2
+    from fusion_lab import precision
     from fusion_lab.bench import _inputs
     from fusion_lab import models as model_registry
     from fusion_lab.config import GPT2_SMALL
@@ -219,7 +220,7 @@ def main() -> int:
         model = spec.load()
         module = model if args.scope == "model" else spec.block(model)
         with torch.no_grad():
-            _, codes = run_and_get_code(torch.compile(module, dynamic=False), torch.from_numpy(x_np).cuda())
+            _, codes = run_and_get_code(torch.compile(module, dynamic=False), precision.torch_input(x_np))
         code = "\n\n# ==== next generated module ====\n\n".join(codes)
         (out_dir / "inductor_output_code.py").write_text(code)
         ind = inductor_kernels(code)
@@ -229,9 +230,9 @@ def main() -> int:
     if args.compiler in ("both", "xla"):
         params = jax_gpt2.load_params()
         if args.scope == "model":
-            fn, p, x = (lambda p, x: jax_gpt2.forward(p, x, GPT2_SMALL)), params, jnp.asarray(x_np.astype(np.int32))
+            fn, p, x = (lambda p, x: jax_gpt2.forward(p, x, GPT2_SMALL)), params, precision.jax_input(x_np)
         else:
-            fn, p, x = (lambda p, x: jax_gpt2._block(x, p, GPT2_SMALL)), params["blocks"][0], jnp.asarray(x_np)
+            fn, p, x = (lambda p, x: jax_gpt2._block(x, p, GPT2_SMALL)), params["blocks"][0], precision.jax_input(x_np)
         lowered = jax.jit(fn).lower(p, x)
         (out_dir / "xla_hlo_before.txt").write_text(lowered.as_text(dialect="hlo"))
         hlo = lowered.compile().as_text()
@@ -244,7 +245,7 @@ def main() -> int:
         model = spec.load()
         module = model if args.scope == "model" else spec.block(model)
         fn, states = torchax_function(module)
-        x = jnp.asarray(x_np.astype(np.int32) if args.scope == "model" else x_np)
+        x = precision.jax_input(x_np)
         lowered = fn.lower(states, x)
         (out_dir / "torchax_hlo_before.txt").write_text(lowered.as_text(dialect="hlo"))
         hlo = lowered.compile().as_text()
@@ -256,7 +257,7 @@ def main() -> int:
         from fusion_lab import compiler
         model = spec.load()
         module = model if args.scope == "model" else spec.block(model)
-        c = compiler.compile(module, (torch.from_numpy(x_np).cuda(),))
+        c = compiler.compile(module, (precision.torch_input(x_np),))
         (out_dir / "own_source.cu").write_text(c.executable.source)
         own = c.kernel_list()
         lines = [f"# Kernels: own compiler, {args.scope}, batch={batch}, seq={seq}", "",

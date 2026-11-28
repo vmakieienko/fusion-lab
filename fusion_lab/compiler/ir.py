@@ -39,7 +39,7 @@ POINTWISE = {
     "max": (2, torch.maximum),
     "neg": (1, torch.neg), "exp": (1, torch.exp), "tanh": (1, torch.tanh), "rsqrt": (1, torch.rsqrt),
     "erf": (1, torch.erf), "not": (1, torch.logical_not), "sigmoid": (1, torch.sigmoid),
-    "where": (3, torch.where),
+    "where": (3, torch.where), "convert": (1, None),   # convert: to the node dtype, see eval_node
 }
 
 _ids = itertools.count()
@@ -147,7 +147,10 @@ def reduce(fn: str, x: Node, src: str = "") -> Node:
 
 def eval_node(n: Node, args: list[torch.Tensor]) -> torch.Tensor:
     if n.op == "scalar":
-        return torch.tensor(n.attrs["value"], dtype=n.dtype, device="cuda")
+        # A bf16 scalar stays fp32 (0-dim, so it doesn't promote a bf16 tensor): the generated
+        # code uses the literal at full precision too.
+        dt = torch.float32 if n.dtype == torch.bfloat16 else n.dtype
+        return torch.tensor(n.attrs["value"], dtype=dt, device="cuda")
     if n.op == "const":
         return n.attrs["value"]
     if n.op == "view":
@@ -156,6 +159,8 @@ def eval_node(n: Node, args: list[torch.Tensor]) -> torch.Tensor:
     if n.op == "pointwise":
         if n.attrs["fn"] == "cat":
             return torch.cat([a.expand(i.shape) for a, i in zip(args, n.inputs)], n.attrs["dim"])
+        if n.attrs["fn"] == "convert":
+            return args[0].to(n.dtype)
         return POINTWISE[n.attrs["fn"]][1](*args)
     if n.op == "gather":
         return torch.nn.functional.embedding(args[1], args[0])
@@ -175,7 +180,12 @@ def eval_node(n: Node, args: list[torch.Tensor]) -> torch.Tensor:
 
 
 @torch.no_grad()
-def interpret(g: Graph, inputs: list[torch.Tensor]) -> list[torch.Tensor]:
+def interpret(g: Graph, inputs: list[torch.Tensor], fp32: bool = False) -> list[torch.Tensor]:
+    """Evaluate the graph op by op. fp32=True: evaluate bf16 values in fp32 (explicit
+    conversions still round), so that comparing two graphs shows what a rewrite changed,
+    not bf16 rounding noise."""
+    def up(t):
+        return t.float() if fp32 and t.dtype == torch.bfloat16 else t
     last = {}
     for k, n in enumerate(g.nodes):
         for i in n.inputs:
@@ -184,9 +194,11 @@ def interpret(g: Graph, inputs: list[torch.Tensor]) -> list[torch.Tensor]:
     env: dict[int, torch.Tensor] = {}
     for k, n in enumerate(g.nodes):
         if n.op == "input":
-            env[n.id] = inputs[n.attrs["index"]]
+            env[n.id] = up(inputs[n.attrs["index"]])
+        elif n.op == "pointwise" and n.attrs["fn"] == "convert" and fp32:
+            env[n.id] = up(env[n.inputs[0].id].to(n.dtype))
         else:
-            env[n.id] = eval_node(n, [env[i.id] for i in n.inputs])
+            env[n.id] = up(eval_node(n, [env[i.id] for i in n.inputs]))
         for i in n.inputs:                     # free values after their last use
             if last.get(i.id) == k and i.id not in keep:
                 env.pop(i.id, None)

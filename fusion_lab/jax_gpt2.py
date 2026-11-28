@@ -51,12 +51,13 @@ def load_params(model_name: str = "gpt2", config: GPT2Config = GPT2_SMALL) -> di
             },
         })
 
-    return {
+    from fusion_lab import precision
+    return precision.cast_jax_tree({
         "wte":    j("transformer.wte.weight"),   # [V, C]
         "wpe":    j("transformer.wpe.weight"),   # [n_pos, C]
         "blocks": blocks,
         "ln_f":   {"scale": j("transformer.ln_f.weight"), "bias": j("transformer.ln_f.bias")},
-    }
+    })
 
 
 # ---------------------------------------------------------------------------
@@ -91,7 +92,7 @@ def _attention(x, p, config: GPT2Config):
         att = (q @ k.transpose(0, 1, 3, 2)) * (1.0 / math.sqrt(head_dim))  # [B, nh, T, T]
     with jax.named_scope("softmax"):
         mask = jnp.tril(jnp.ones((T, T), dtype=jnp.bool_))
-        att = jnp.where(mask[None, None], att, jnp.finfo(jnp.float32).min)
+        att = jnp.where(mask[None, None], att, jnp.finfo(att.dtype).min)
         att = jax.nn.softmax(att, axis=-1)
 
     with jax.named_scope("att_v"):

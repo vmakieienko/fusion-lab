@@ -87,8 +87,9 @@ def _eval(n: Node, env: dict) -> torch.Tensor:
     return env[n.id]
 
 
-def _gelu_root(m: Node, g: Graph, users) -> tuple[Node, Node] | None:
-    """(root of a tanh-GELU of m, the node it reads: m or its one reshape view)."""
+def _gelu_root(m: Node, g: Graph, users, approximate: str = "tanh") -> tuple[Node, Node] | None:
+    """(root of a GELU of m, the node it reads: m or its one reshape view). approximate:
+    "tanh" (GPT-2) or "none" (erf, BERT)."""
     x = m
     if len(users[m.id]) == 1 and _is_reshape(users[m.id][0]):
         x = users[m.id][0]
@@ -124,14 +125,17 @@ def _gelu_root(m: Node, g: Graph, users) -> tuple[Node, Node] | None:
         # Numerical identity check on a ramp.
         t = torch.linspace(-6, 6, x.numel, device="cuda").view(x.shape)
         env = {x.id: t}
-        ok = float((_eval(cand, env) - F.gelu(t, approximate="tanh")).abs().max()) < 1e-5
+        ok = float((_eval(cand, env) - F.gelu(t, approximate=approximate)).abs().max()) < 1e-5
         env.clear()
         if ok:
             return cand, x
     return None
 
 
-def matmul_epilogues(g: Graph) -> Graph:
+def matmul_epilogues(g: Graph, erf: bool = False) -> Graph:
+    """Bias adds, then a following tanh-GELU (act "gelu"), into the matmul. erf=True also takes
+    an erf-GELU (act "gelu_erf"): the TK backend applies it in the GEMM epilogue; cuBLASLt's
+    GELU epilogue is the tanh form only."""
     users = g.users()
     for a in list(g.nodes):
         if a.op != "pointwise" or a.attrs["fn"] != "add":
@@ -146,10 +150,12 @@ def matmul_epilogues(g: Graph) -> Graph:
     g = dce(g)
     users = g.users()
     for m in [n for n in g.nodes if n.op == "mm" and n.attrs.get("bias")]:
-        found = _gelu_root(m, g, users)
+        found, act = _gelu_root(m, g, users), "gelu"
+        if found is None and erf:
+            found, act = _gelu_root(m, g, users, "none"), "gelu_erf"
         if found is not None:
             root, x = found
-            m.attrs["act"] = "gelu"
+            m.attrs["act"] = act
             _replace_uses(g, root, x)
             g = dce(g)
             users = g.users()
@@ -330,5 +336,7 @@ def eval_mm(n: Node, args: list[torch.Tensor]) -> torch.Tensor:
         y = y + args[2]
     if n.attrs.get("act") == "gelu":
         y = F.gelu(y, approximate="tanh")
+    elif n.attrs.get("act") == "gelu_erf":
+        y = F.gelu(y)
     return y
 

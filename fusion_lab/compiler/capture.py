@@ -35,11 +35,11 @@ def _src(fx_node) -> str:
 
 def _ln(x: Node, w: Node, b: Node, eps: float, src: str) -> tuple[Node, Node, Node]:
     n = x.shape[-1]
-    inv_n = ir.scalar(1.0 / n, src=src)
+    inv_n = ir.scalar(1.0 / n, x.dtype, src)
     mean = ir.pointwise("mul", [ir.reduce("sum", x, src), inv_n], src)
     d = ir.pointwise("sub", [x, mean], src)
     var = ir.pointwise("mul", [ir.reduce("sum", ir.pointwise("mul", [d, d], src), src), inv_n], src)
-    rstd = ir.pointwise("rsqrt", [ir.pointwise("add", [var, ir.scalar(float(eps), src=src)], src)], src)
+    rstd = ir.pointwise("rsqrt", [ir.pointwise("add", [var, ir.scalar(float(eps), x.dtype, src)], src)], src)
     y = ir.pointwise("mul", [d, rstd], src)
     y = ir.pointwise("add", [ir.pointwise("mul", [y, w], src), b], src)
     return y, mean, rstd
@@ -52,7 +52,7 @@ def _softmax(x: Node, src: str) -> Node:
 
 def _gelu(x: Node, approximate: str, src: str) -> Node:
     def s(v):
-        return ir.scalar(v, src=src)
+        return ir.scalar(v, x.dtype, src)
     if approximate == "tanh":
         x3 = ir.pointwise("mul", [ir.pointwise("mul", [x, x], src), x], src)
         inner = ir.pointwise("mul", [ir.pointwise("add", [x, ir.pointwise("mul", [x3, s(0.044715)], src)], src),
@@ -133,6 +133,9 @@ def lower(ep: torch.export.ExportedProgram) -> Graph:
             sizes = [o.shape[dim] for o in val]
             starts = [sum(sizes[:i]) for i in range(len(sizes))]
             r = tuple(ir.meta_view(a[0], lambda m, s=s, n=n, d=dim: m.narrow(d, s, n), src) for s, n in zip(starts, sizes))
+        elif t is aten._to_copy.default:           # dtype conversion (bf16 models); layout/device ignored
+            dt = kw.get("dtype") or a[0].dtype
+            r = a[0] if dt == a[0].dtype else ir.pointwise("convert", [a[0]], src, dtype=dt)
         elif t in (aten.clone.default, aten.alias.default, aten.contiguous.default, aten.detach.default):
             r = a[0]
         elif t in (aten.add.Tensor, aten.sub.Tensor, aten.mul.Tensor, aten.div.Tensor):
@@ -141,7 +144,7 @@ def lower(ep: torch.export.ExportedProgram) -> Graph:
             x, y = _as_node(a[0], src, like), _as_node(a[1], src, like)
             alpha = kw.get("alpha", 1)
             if alpha != 1:
-                y = ir.pointwise("mul", [y, ir.scalar(float(alpha), src=src)], src)
+                y = ir.pointwise("mul", [y, ir.scalar(float(alpha), like.dtype, src)], src)
             r = ir.pointwise(fn, [x, y], src)
         elif t in (aten.neg.default, aten.rsqrt.default, aten.sigmoid.default, aten.exp.default, aten.tanh.default):
             r = ir.pointwise(t.__name__.split(".")[0], [a[0]], src)
@@ -155,7 +158,7 @@ def lower(ep: torch.export.ExportedProgram) -> Graph:
         elif t is aten.mean.dim:
             dims = [d % len(a[0].shape) for d in a[1]]
             assert dims == [len(a[0].shape) - 1], "mean over the last axis only"
-            r = ir.pointwise("mul", [ir.reduce("sum", a[0], src), ir.scalar(1.0 / a[0].shape[-1], src=src)], src)
+            r = ir.pointwise("mul", [ir.reduce("sum", a[0], src), ir.scalar(1.0 / a[0].shape[-1], a[0].dtype, src)], src)
             if not (len(a) > 2 and a[2]):
                 r = ir.meta_view(r, lambda m: m.squeeze(-1), src)
         elif t is aten.cat.default:
@@ -168,7 +171,8 @@ def lower(ep: torch.export.ExportedProgram) -> Graph:
         elif t is aten.scalar_tensor.default:
             r = ir.scalar(float(a[0]), kw.get("dtype") or torch.float32, src)
         elif t is aten.where.self:
-            r = ir.pointwise("where", [a[0], _as_node(a[1], src), _as_node(a[2], src)], src)
+            like = a[1] if isinstance(a[1], Node) else (a[2] if isinstance(a[2], Node) else None)
+            r = ir.pointwise("where", [a[0], _as_node(a[1], src, like), _as_node(a[2], src, like)], src)
         elif t is aten.bitwise_not.default:
             r = ir.pointwise("not", [a[0]], src)
         elif t is aten.arange.start_step or t is aten.arange.start or t is aten.arange.default:

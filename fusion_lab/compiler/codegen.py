@@ -27,11 +27,44 @@ from fusion_lab.compiler.fusion import Step
 from fusion_lab.compiler.ir import Node
 from fusion_lab.compiler.options import Options
 
-CTYPE = {torch.float32: "float", torch.bool: "bool", torch.int64: "long long"}
+# Register (compute) type per dtype, and the element type of buffers. bf16 is stored as raw
+# 16-bit words and computed in fp32: loads widen, stores round to nearest even.
+CTYPE = {torch.float32: "float", torch.bfloat16: "float", torch.bool: "bool", torch.int64: "long long"}
+PTYPE = {torch.float32: "float", torch.bfloat16: "bf16_t", torch.bool: "bool", torch.int64: "long long"}
+
+
+def _ld(dtype, expr: str) -> str:
+    return f"bf2f({expr})" if dtype == torch.bfloat16 else expr
+
+
+def _st(dtype, expr: str) -> str:
+    return f"f2bf({expr})" if dtype == torch.bfloat16 else expr
 MAX_E = 8
 POINTWISE_BLOCK = 256
 
 PRELUDE = r"""
+typedef unsigned short bf16_t;
+__device__ __forceinline__ float bf2f(bf16_t x) { return __uint_as_float(((unsigned)x) << 16); }
+__device__ __forceinline__ bf16_t f2bf(float f) {
+  unsigned u = __float_as_uint(f);
+  if ((u & 0x7fffffffu) > 0x7f800000u) return (bf16_t)0x7fc0;     // NaN
+  u += 0x7fffu + ((u >> 16) & 1u);                               // round to nearest even
+  return (bf16_t)(u >> 16);
+}
+__device__ __forceinline__ float rbf(float f) { return bf2f(f2bf(f)); }
+__device__ __forceinline__ float4 ld4(const float* p) { return *(const float4*)p; }
+__device__ __forceinline__ float4 ld4(const bf16_t* p) {
+  const uint2 u = *(const uint2*)p;
+  return make_float4(__uint_as_float(u.x << 16), __uint_as_float(u.x & 0xffff0000u),
+                     __uint_as_float(u.y << 16), __uint_as_float(u.y & 0xffff0000u));
+}
+__device__ __forceinline__ void st4(float* p, float4 v) { *(float4*)p = v; }
+__device__ __forceinline__ void st4(bf16_t* p, float4 v) {
+  uint2 u;
+  u.x = (unsigned)f2bf(v.x) | ((unsigned)f2bf(v.y) << 16);
+  u.y = (unsigned)f2bf(v.z) | ((unsigned)f2bf(v.w) << 16);
+  *(uint2*)p = u;
+}
 #define NEG_INF __int_as_float(0xff800000)
 #define POS_INF __int_as_float(0x7f800000)
 __device__ __forceinline__ float warp_sum(float v) {
@@ -200,7 +233,7 @@ class Emitter:
         return v
 
     def load(self, node: Node, idx: Idx) -> str:
-        expr = f"{self.params[node.id]}[{idx.lin()}]"
+        expr = _ld(node.dtype, f"{self.params[node.id]}[{idx.lin()}]")
         if self.mode == "elem":
             key = (node.id, idx.lin())
             if key not in self.loads:
@@ -222,6 +255,11 @@ class Emitter:
             r = self.emit(n.inputs[0], view_index(n, idx, self.opts.view_index))
         elif n.op == "pointwise" and n.attrs["fn"] == "cat":
             r = self._cat(n, idx)
+        elif n.op == "pointwise" and n.attrs["fn"] == "convert":
+            x = self.emit(n.inputs[0], idx)
+            expr = {torch.bfloat16: f"rbf({x})", torch.float32: f"(float)({x})", torch.int64: f"(long long)({x})",
+                    torch.bool: f"({x} != 0)"}[n.dtype]
+            r = self.tmp(CTYPE[n.dtype], expr)
         elif n.op == "pointwise":
             args = [self.emit(i, idx) for i in n.inputs]
             r = self.tmp(CTYPE[n.dtype], OPS[n.attrs["fn"]].format(*args))
@@ -273,10 +311,10 @@ def _params(ins, outs, by_id) -> tuple[dict[int, str], list[str]]:
     names, decl = {}, []
     for k, nid in enumerate(ins):
         names[nid] = f"in{k}"
-        decl.append(f"const {CTYPE[by_id[nid].dtype]}* __restrict__ in{k}")
+        decl.append(f"const {PTYPE[by_id[nid].dtype]}* __restrict__ in{k}")
     for k, nid in enumerate(outs):
         names[nid] = f"out{k}"
-        decl.append(f"{CTYPE[by_id[nid].dtype]}* __restrict__ out{k}")
+        decl.append(f"{PTYPE[by_id[nid].dtype]}* __restrict__ out{k}")
     return names, decl
 
 
@@ -293,7 +331,7 @@ def generate(step: Step, materialized: set[int], by_id: dict[int, Node], opts: O
         stores = []
         for k, r in enumerate(step.roots):
             v = em.emit(r, Idx(r.shape, lin="i"))
-            stores.append(f"out{k}[i] = {v};")
+            stores.append(f"out{k}[i] = {_st(r.dtype, v)};")
         it = index_type(by_id)
         body = "\n  ".join([f"const {it} i = ({it})blockIdx.x * blockDim.x + threadIdx.x;",
                             f"if (i >= {numel}) return;"] + em.lines + stores)
@@ -359,11 +397,11 @@ def _row_kernel(step: Step, ins, outs, params, decl, own, it: str, opts: Options
     for k, root in enumerate(step.roots):
         if root.shape == shape:
             v = em.emit(root, elem_idx())
-            store_lines.append(f"out{k}[row*{n_cols} + j] = {v};")
+            store_lines.append(f"out{k}[row*{n_cols} + j] = {_st(root.dtype, v)};")
         else:
             assert root.shape == red_shape
             v = em_s.emit(root, Idx(red_shape, lin="row", dims=lead + ["0"]))
-            scalar_lines.append(f"out{k}[row] = {v};")
+            scalar_lines.append(f"out{k}[row] = {_st(root.dtype, v)};")
 
     prefetch = [f"{ct} {name}[{e_max}];" for name, ct, _ in loads.values()]
     prefetch += [f"{ct} {key[1]}[{e_max}];" for key, ct in carried.items() if key[0] == "tmp"]
@@ -408,16 +446,16 @@ extern "C" __global__ void __launch_bounds__(256) KERNEL(PARAMS) {
   const int tid = threadIdx.x, tx = tid & 15, ty = tid >> 4;
   const int qt = NQT - 1 - blockIdx.x;          // heaviest (most key tiles) first
   const int bh = blockIdx.y, b = bh / H, h = bh % H;
-  const float* q = QPTR + QOFF + b * QSB + h * QSH;
-  const float* k = KPTR + KOFF + b * KSB + (h / KG) * KSH;   // KG, VG: query heads per k/v head
-  const float* v = VPTR + VOFF + b * VSB + (h / VG) * VSH;
+  const auto* q = QPTR + QOFF + b * QSB + h * QSH;
+  const auto* k = KPTR + KOFF + b * KSB + (h / KG) * KSH;   // KG, VG: query heads per k/v head
+  const auto* v = VPTR + VOFF + b * VSB + (h / VG) * VSH;
   const int q0 = qt * 64;
 
   // Q tile: thread loads float4s of rows i = tid & 63, transposes into Qs.
   #pragma unroll
   for (int r = 0; r < 4; ++r) {
     const int i = tid & 63, d4 = (tid >> 6) + 4 * r;
-    const float4 x = *(const float4*)(q + (q0 + i) * QST + d4 * 4);
+    const float4 x = ld4(q + (q0 + i) * QST + d4 * 4);
     Qs[(d4 * 4 + 0) * LD + i] = x.x; Qs[(d4 * 4 + 1) * LD + i] = x.y;
     Qs[(d4 * 4 + 2) * LD + i] = x.z; Qs[(d4 * 4 + 3) * LD + i] = x.w;
   }
@@ -433,11 +471,11 @@ extern "C" __global__ void __launch_bounds__(256) KERNEL(PARAMS) {
     #pragma unroll
     for (int r = 0; r < 4; ++r) {
       const int j = tid & 63, d4 = (tid >> 6) + 4 * r;
-      const float4 x = *(const float4*)(k + (k0 + j) * KST + d4 * 4);
+      const float4 x = ld4(k + (k0 + j) * KST + d4 * 4);
       Ks[(d4 * 4 + 0) * LD + j] = x.x; Ks[(d4 * 4 + 1) * LD + j] = x.y;
       Ks[(d4 * 4 + 2) * LD + j] = x.z; Ks[(d4 * 4 + 3) * LD + j] = x.w;
       const int jv = (tid >> 4) + 16 * r, c4 = tid & 15;
-      *(float4*)(Vs + jv * LD + c4 * 4) = *(const float4*)(v + (k0 + jv) * VST + c4 * 4);
+      *(float4*)(Vs + jv * LD + c4 * 4) = ld4(v + (k0 + jv) * VST + c4 * 4);
     }
     __syncthreads();
 
@@ -503,15 +541,15 @@ extern "C" __global__ void __launch_bounds__(256) KERNEL(PARAMS) {
     }
   }
 
-  float* out = OUTPTR + b * OSB + h * OSH;
+  auto* out = OUTPTR + b * OSB + h * OSH;
   #pragma unroll
   for (int r = 0; r < 4; ++r) {
     float lt = l[r];
     #pragma unroll
     for (int off = 8; off > 0; off >>= 1) lt += __shfl_xor_sync(0xffffffff, lt, off);
     const float inv = 1.f / lt;
-    *(float4*)(out + (q0 + ty * 4 + r) * OST + tx * 4) =
-        make_float4(o[r][0] * inv, o[r][1] * inv, o[r][2] * inv, o[r][3] * inv);
+    st4(out + (q0 + ty * 4 + r) * OST + tx * 4,
+        make_float4(o[r][0] * inv, o[r][1] * inv, o[r][2] * inv, o[r][3] * inv));
   }
 }
 """

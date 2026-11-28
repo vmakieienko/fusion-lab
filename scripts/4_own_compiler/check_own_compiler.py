@@ -33,6 +33,7 @@ def main() -> int:
     from fusion_lab import compiler
     from fusion_lab.compiler.options import Options
     from fusion_lab import models as model_registry
+    from fusion_lab import precision
 
     torch.backends.cuda.matmul.allow_tf32 = False
     spec = model_registry.get(args.model)
@@ -40,6 +41,22 @@ def main() -> int:
 
     def _inputs(scope, b, t):
         return spec.inputs(scope, b, t)
+
+    # fp32: own vs eager, max |diff| <= --tol. bf16: own and eager (both bf16) against the fp32
+    # model, own's error at most precision.BF16_FACTOR times eager's.
+    model32 = spec._build("manual").cuda().eval() if precision.BF16 else None
+
+    def check(c, module, x, scope):
+        with torch.no_grad():
+            out, eager = c(x), module(x)
+            if model32 is None:
+                diff = float((out - eager).abs().max())
+                return diff <= args.tol, f"max |own - eager| = {diff:.2e}", diff
+            m32 = model32 if scope == "model" else spec.block(model32)
+            ref = m32(x.float() if x.is_floating_point() else x)
+            err, err0 = float((out.float() - ref).abs().max()), float((eager.float() - ref).abs().max())
+            passed, bound = precision.judge(err, err0)
+            return passed, f"bf16 error vs fp32: own {err:.2e}, eager {err0:.2e} (bound {bound:.2e})", err
     ok = True
     if args.all_options:
         import itertools
@@ -47,15 +64,13 @@ def main() -> int:
         module = spec.block(model)
         for shape in args.shape:
             b, t = (int(v) for v in shape.split("x"))
-            x = torch.from_numpy(_inputs("block", b, t)).cuda()
-            with torch.no_grad():
-                ref = module(x)
+            x = precision.torch_input(_inputs("block", b, t))
             for bits in itertools.product([False, True], repeat=len(names)):
                 opts = Options(*bits)
                 c = compiler.compile(module, (x,), options=opts)
-                diff = float((c(x) - ref).abs().max())
-                ok &= diff <= args.tol
-                print(f"[{'OK' if diff <= args.tol else 'FAIL'}] {shape} {''.join('x' if v else '.' for v in bits)} "
+                passed, _, diff = check(c, module, x, "block")
+                ok &= passed
+                print(f"[{'OK' if passed else 'FAIL'}] {shape} {''.join('x' if v else '.' for v in bits)} "
                       f"steps={len(c.executable.steps):>2} diff={diff:.1e}  {opts.spec()}", flush=True)
         print(f"flags: {' '.join(names)}")
         print("\nall OK" if ok else "\nFAILED")
@@ -64,13 +79,11 @@ def main() -> int:
         module = model if scope == "model" else spec.block(model)
         for shape in args.shape:
             b, t = (int(v) for v in shape.split("x"))
-            x = torch.from_numpy(_inputs(scope, b, t)).cuda()
+            x = precision.torch_input(_inputs(scope, b, t))
             c = compiler.compile(module, (x,), check=True, options=args.options)
-            with torch.no_grad():
-                diff = float((c(x) - module(x)).abs().max())
-            passed = diff <= args.tol
+            passed, text, _ = check(c, module, x, scope)
             ok &= passed
-            print(f"\n[{'OK' if passed else 'FAIL'}] {scope} {shape}: max |own - eager| = {diff:.2e}   "
+            print(f"\n[{'OK' if passed else 'FAIL'}] {scope} {shape}: {text}   "
                   + "  ".join(f"{k} {v:.2f}s" for k, v in c.timings.items()))
             for st in c.pass_stats:
                 print("   ", {k: v for k, v in st.items()})

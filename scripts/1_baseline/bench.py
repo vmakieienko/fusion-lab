@@ -26,7 +26,7 @@ from pathlib import Path
 DEFAULT_SHAPES = ["1x128", "8x128", "1x512", "4x512"]
 # Keep in sync with fusion_lab.bench (imported later, after the environment is set).
 CONTESTANTS = ("torch_eager", "torch_compile", "jax_jit", "own_compile", "torchax_jit")
-EXTRA_CONTESTANTS = ("torch_compile_autotune",)
+EXTRA_CONTESTANTS = ("torch_compile_autotune", "own_tk")
 
 
 def parse_shape(s: str) -> tuple[int, int]:

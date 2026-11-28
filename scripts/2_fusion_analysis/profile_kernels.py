@@ -32,7 +32,12 @@ import sys
 from pathlib import Path
 
 METRICS = ["gpu__time_duration.sum", "dram__bytes_read.sum", "dram__bytes_write.sum"]
+# Tensor-core utilization on Hopper: wgmma (gmma) and mma.sync (hmma) pipes, % of peak while the SM
+# is active. Asked for only on sm_90; if this ncu doesn't know them, the profile is taken without.
+TC_METRICS = ["sm__pipe_tensor_op_gmma_cycles_active.avg.pct_of_peak_sustained_active",
+              "sm__pipe_tensor_op_hmma_cycles_active.avg.pct_of_peak_sustained_active"]
 CONTESTANTS = ("torch_eager", "torch_compile", "jax_jit", "own_compile", "torchax_jit")
+ALL_CONTESTANTS = CONTESTANTS + ("own_tk",)
 
 
 def find_ncu() -> str:
@@ -78,9 +83,33 @@ def child(contestant: str, scope: str, batch: int, seq: int, blas: str, tunableo
     torch.cuda.profiler.stop()
 
 
+def _hopper() -> bool:
+    try:
+        out = subprocess.run(["nvidia-smi", "--query-gpu=compute_cap", "--format=csv,noheader"],
+                             capture_output=True, text=True).stdout
+        return out.strip().startswith("9.")
+    except OSError:
+        return False
+
+
 def profile(ncu: str, contestant: str, scope: str, batch: int, seq: int,
             blas: str, tunableop: int, model: str = "gpt2") -> list[dict]:
-    cmd = [ncu, "--profile-from-start", "off", "--metrics", ",".join(METRICS),
+    if _hopper():
+        try:
+            return _profile(ncu, contestant, scope, batch, seq, blas, tunableop, model, METRICS + TC_METRICS)
+        except SystemExit:
+            print("ncu failed with the tensor-core metrics; profiling without them", file=sys.stderr)
+    return _profile(ncu, contestant, scope, batch, seq, blas, tunableop, model, METRICS)
+
+
+def _tc(r: dict) -> float | None:
+    vals = [float(r[m]) for m in TC_METRICS if r.get(m) not in (None, "", "n/a")]
+    return round(sum(vals), 2) if vals else None
+
+
+def _profile(ncu: str, contestant: str, scope: str, batch: int, seq: int,
+             blas: str, tunableop: int, model: str, metrics: list[str]) -> list[dict]:
+    cmd = [ncu, "--profile-from-start", "off", "--metrics", ",".join(metrics),
            "--csv", "--print-units", "base", "--page", "raw",
            sys.executable, __file__, "--child", contestant, "--scope", scope, "--shape", f"{batch}x{seq}",
            "--torch-blas", blas, "--torch-tunableop", str(tunableop), "--model", model]
@@ -101,6 +130,7 @@ def profile(ncu: str, contestant: str, scope: str, batch: int, seq: int,
         "time_us": float(r["gpu__time_duration.sum"]) / 1e3,
         "read_MB": float(r["dram__bytes_read.sum"]) / 1e6,
         "write_MB": float(r["dram__bytes_write.sum"]) / 1e6,
+        "tensor_pct": _tc(r),
     } for i, r in enumerate(rows)]
 
 
@@ -109,13 +139,13 @@ def main() -> int:
     parser.add_argument("--model", default="gpt2", help="gpt2 | smollm2 | bert")
     parser.add_argument("--scope", choices=["block", "model"], default="block")
     parser.add_argument("--shape", default="4x512")
-    parser.add_argument("--contestants", nargs="+", choices=CONTESTANTS, default=list(CONTESTANTS))
+    parser.add_argument("--contestants", nargs="+", choices=ALL_CONTESTANTS, default=list(CONTESTANTS))
     parser.add_argument("--torch-blas", choices=["default", "cublas", "cublaslt"], default="default")
     parser.add_argument("--torch-tunableop", type=int, default=0, metavar="N")
     parser.add_argument("--tag", default="", help="suffix for the output CSV name")
     parser.add_argument("--out", type=Path, default=None,
                         help="output CSV (default results/adhoc/ncu_<scope>_<shape>[_tag].csv)")
-    parser.add_argument("--child", choices=CONTESTANTS, help=argparse.SUPPRESS)
+    parser.add_argument("--child", choices=ALL_CONTESTANTS, help=argparse.SUPPRESS)
     args = parser.parse_args()
     batch, seq = (int(v) for v in args.shape.lower().split("x"))
 

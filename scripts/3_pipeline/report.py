@@ -12,6 +12,10 @@ Usage:
     uv run scripts/3_pipeline/report.py --model bert --collect own   # re-collect own for BERT (missing trials), build
     uv run scripts/3_pipeline/report.py --collect all --force    # re-run every trial (~25 min), build
     uv run scripts/3_pipeline/report.py --quick                  # pass --quick to collect.py
+    FUSION_LAB_DTYPE=bf16 uv run scripts/3_pipeline/report.py --profile short   # H100: best configurations only
+
+A short-profile run (collect.py --profile short, recorded in machine.json) gets one report,
+docs/report/<machine>/summary.md (report_short.py), instead of the per-model ones.
 """
 
 import argparse
@@ -47,9 +51,14 @@ def main() -> int:
                         help="'missing' (default), 'none', 'all', or implementation names")
     parser.add_argument("--force", action="store_true", help="with --collect: re-run every trial")
     parser.add_argument("--quick", action="store_true", help="with --collect: skip slow trials")
+    parser.add_argument("--profile", choices=P.PROFILES, default=None,
+                        help="default: the profile in results/<machine>/machine.json, else full")
     args = parser.parse_args()
 
     slug = args.machine or P.machine_slug()
+    if args.profile is None:
+        mj = P.machine_dir(slug) / "machine.json"
+        args.profile = json.loads(mj.read_text()).get("profile", "full") if mj.exists() else "full"
     failed, all_S = [], {}
     for model in args.model:
         mdir = P.model_dir(slug, model)
@@ -71,6 +80,7 @@ def main() -> int:
                    "--model", model, "--machine", slug]
             cmd += ["--force"] if args.force else []
             cmd += ["--quick"] if args.quick else []
+            cmd += ["--profile", args.profile]
             print(f"== collect {model} {impl}", flush=True)
             if subprocess.run(cmd, cwd=P.ROOT).returncode != 0:
                 failed.append(f"{model}/{impl}")
@@ -83,12 +93,20 @@ def main() -> int:
             print(f"no intermediate reports in {mdir}; skipped")
             continue
         all_S[model] = S
+        if args.profile == "short":
+            continue
         out = P.REPORTS / slug / f"{model}.md"
         out.parent.mkdir(parents=True, exist_ok=True)
         ANCHORS.clear()
         out.write_text(build(slug, S, model))
         print(f"wrote {out}")
-    if all_S:
+    if all_S and args.profile == "short":
+        import report_short
+        out = P.REPORTS / slug / "summary.md"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(report_short.build(slug, all_S))
+        print(f"wrote {out}")
+    elif all_S:
         import summary
         out = P.REPORTS / slug / "summary.md"
         out.write_text(summary.build(slug, all_S))

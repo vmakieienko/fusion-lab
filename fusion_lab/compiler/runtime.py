@@ -10,6 +10,8 @@
   aten._addmm_activation for bias and GELU epilogues), so they follow PyTorch's BLAS
   settings: cuBLAS or cuBLASLt, TunableOp.
 - Everything runs on PyTorch's current stream.
+- backend="tk" (Stage 7, Hopper): matmuls and fused attention that ThunderKittens can tile run
+  as TK kernels from a prebuilt library (fusion_lab/compiler/tk); the rest as above.
 """
 
 from __future__ import annotations
@@ -53,16 +55,32 @@ def nvrtc_compile(source: str) -> bytes:
 
 
 class Executable:
-    def __init__(self, g: Graph, steps: list[Step], materialized: set[int], opts: Options = Options()):
+    def __init__(self, g: Graph, steps: list[Step], materialized: set[int], opts: Options = Options(),
+                 backend: str = "cuda"):
         self.graph, self.steps = g, steps
+        self.backend = backend
         by_id = {n.id: n for n in g.nodes}
         t0 = time.perf_counter()
+
+        # TK backend: which steps ThunderKittens takes (static: shapes, strides, dtype).
+        self.tk_specs: dict[int, object] = {}       # step index -> tk.GemmSpec | tk.AttentionSpec
+        if backend == "tk":
+            from fusion_lab.compiler import tk
+            tk.load()
+            for i, s in enumerate(steps):
+                node = s.roots[0]
+                spec = (tk.gemm_spec(node, [self._operand(x) for x in node.inputs]) if s.kind == "mm"
+                        else tk.attention_spec(node) if s.kind == "attention" else None)
+                if spec is not None:
+                    self.tk_specs[i] = spec
+        elif backend != "cuda":
+            raise ValueError(f"backend {backend!r}: cuda or tk")
 
         # Generate, deduplicate by body, compile one module.
         self.kernels = []                       # per generated step: dict(source, grid, block, ...)
         unique: dict[str, str] = {}             # body hash -> function name
-        for s in steps:
-            if s.kind in ("mm", "bmm"):
+        for i, s in enumerate(steps):
+            if s.kind in ("mm", "bmm") or i in self.tk_specs:
                 continue
             k = codegen.generate(s, materialized, by_id, opts)
             h = hashlib.sha1(k["source"].encode()).hexdigest()[:10]
@@ -138,8 +156,10 @@ class Executable:
         # Launch plan.
         self.plan = []
         kern = iter(self.kernels)
-        for s in steps:
-            if s.kind in ("mm", "bmm"):
+        for i, s in enumerate(steps):
+            if i in self.tk_specs:
+                self.plan.append(self._tk_step(s.roots[0], self.tk_specs[i]))
+            elif s.kind in ("mm", "bmm"):
                 node = s.roots[0]
                 self.plan.append(("mm", node, [self._operand(i) for i in node.inputs]))
             else:
@@ -154,6 +174,27 @@ class Executable:
                         slots.append((a, nid))      # graph input or output: set per call
                 self.plan.append(("kernel", self.functions[k["function"]], k["grid"], k["block"], k.get("shared", 0),
                                   args, ptrs, slots))
+
+    def _tk_step(self, node: Node, spec):
+        """("tk", plan) when every pointer is a planned buffer; ("tk_dynamic", make) when one is
+        a graph input or output (new every call), so the plan is built per call."""
+        from fusion_lab.compiler import tk
+        if node.op == "mm":
+            refs = [(bid, off) for bid, _, _, off in (self._operand(x) for x in node.inputs)]
+            refs.append((node.id, 0))
+
+            def make(ptr):
+                a, b, *bias, c = (ptr(bid, off) for bid, off in refs)
+                return tk.gemm_plan(spec, a, b, bias[0] if bias else None, c)
+        else:
+            refs = [(x.id, off) for x, off in zip(node.inputs, spec.offsets)] + [(node.id, 0)]
+
+            def make(ptr):
+                return tk.attention_plan(spec, *(ptr(bid, off) for bid, off in refs))
+        item = node.dtype.itemsize
+        if all(bid in self.buffers for bid, _ in refs):
+            return ("tk", make(lambda bid, off: self.buffers[bid].data_ptr() + off * item))
+        return ("tk_dynamic", make, item)
 
     def _reads(self, s: Step, materialized) -> set[int]:
         return s.reads(materialized)
@@ -175,12 +216,20 @@ class Executable:
         for step in self.plan:
             if marker is not None:
                 marker()
-            if step[0] == "mm":
+            if step[0] == "tk":
+                step[1].launch(stream)
+            elif step[0] == "tk_dynamic":
+                _, make, item = step
+                make(lambda bid, off: self._tensor(bid, env).data_ptr() + off * item).launch(stream)
+            elif step[0] == "mm":
                 node, ops = step[1], step[2]
                 a, b, *bias = (torch.as_strided(self._tensor(bid, env), sh, st, off) for bid, sh, st, off in ops)
                 out = self._tensor(node.id, env).view(node.shape)
                 if node.attrs.get("act") == "gelu":
                     torch.ops.aten._addmm_activation.out(bias[0], a, b, use_gelu=True, out=out)
+                elif node.attrs.get("act") == "gelu_erf":      # TK backend, matmul TK declined
+                    torch.addmm(bias[0], a, b, out=out)
+                    out.copy_(torch.nn.functional.gelu(out))
                 elif bias:
                     torch.addmm(bias[0], a, b, out=out)
                 else:

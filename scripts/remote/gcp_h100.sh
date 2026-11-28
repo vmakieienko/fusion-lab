@@ -12,8 +12,17 @@
 #   scripts/remote/gcp_h100.sh status  show the VM, if any
 #   scripts/remote/gcp_h100.sh prices  hourly list prices per zone (scripts/remote/gcp_prices.py)
 #
-# What gets shipped: the committed HEAD (as a git bundle, so the pipeline records the commit)
-# plus the local results/<machine>/ folder, if there is one. Uncommitted changes are NOT shipped.
+# What gets shipped: the committed HEAD (as a git bundle, so the pipeline records the commit),
+# the local results/<machine>/ folder, if there is one, and the prebuilt ThunderKittens library
+# build/tk/ (scripts/7_thunderkittens/build_tk.py cross-compiles it for sm_90a without an H100).
+# On the VM, `build_tk.py --ensure` keeps that build if it loads there (glibc, driver) and
+# otherwise rebuilds it with the VM's nvcc (~1 min). Uncommitted changes are NOT shipped.
+#
+# What a run measures: PROFILE=short (default) runs, per model and implementation, only the best
+# configuration (all optimizations, TunableOp for PyTorch's matmuls) at 1x128 and 4x512, accuracy,
+# one ncu block profile and the model timeline; DTYPE=bf16 (default) on tensor cores. Inductor,
+# XLA and TunableOp can't be precompiled here: they autotune on the GPU they run on, and the
+# compile times are part of the measurement (cold caches).
 # Shipping existing results makes runs resumable: collect.py skips finished trials, so after a
 # Spot preemption just run the script again.
 #
@@ -37,7 +46,9 @@
 #                  "common-cu12x-ubuntu-2x04..." family with the NVIDIA driver and CUDA toolkit)
 #   IMAGE_PROJECT  default: deeplearning-platform-release
 #   MODELS         models for `run` (default: all models of the pipeline)
-#   QUICK=1        pass --quick to collect.py (skip forced Inductor autotuning)
+#   PROFILE        short (default) | full: collect.py --profile (full: every configuration, hours)
+#   DTYPE          bf16 (default) | fp32: FUSION_LAB_DTYPE; results go to results/<gpu>[-bf16]/
+#   QUICK=1        pass --quick to collect.py (skip forced Inductor autotuning; full profile)
 
 set -euo pipefail
 shopt -s inherit_errexit
@@ -53,6 +64,8 @@ IMAGE_PROJECT=${IMAGE_PROJECT:-deeplearning-platform-release}
 MACHINE_TYPE=a3-highgpu-1g
 STATE="$ROOT/.remote-gcp"          # remembers the zone of the current VM (git-ignored)
 REMOTE_DIR=fusion-lab
+PROFILE=${PROFILE:-short}
+DTYPE=${DTYPE:-bf16}
 
 log() { printf '\033[1m[gcp_h100]\033[0m %s\n' "$*" >&2; }
 die() { log "error: $*"; exit 1; }
@@ -81,9 +94,13 @@ wait_ssh() {
 image_family() {
     [[ -n ${IMAGE_FAMILY:-} ]] && { echo "$IMAGE_FAMILY"; return; }
     local fam
-    fam=$(gcloud compute images list --project "$IMAGE_PROJECT" --no-standard-images \
-            --filter="family~^common-cu1[2-9][0-9]+-ubuntu-2[24]04" \
-            --sort-by=~creationTimestamp --limit=1 --format="value(family)")
+    # Ubuntu 24.04 first: a ThunderKittens library built on a newer host needs its glibc (2.38+).
+    for os_re in 2404 2204; do
+        fam=$(gcloud compute images list --project "$IMAGE_PROJECT" --no-standard-images \
+                --filter="family~^common-cu1[2-9][0-9]+-ubuntu-$os_re" \
+                --sort-by=~creationTimestamp --limit=1 --format="value(family)")
+        [[ -n $fam ]] && break
+    done
     [[ -n $fam ]] || die "no Deep Learning VM image family found; set IMAGE_FAMILY"
     echo "$fam"
 }
@@ -164,7 +181,7 @@ setup() {
 
 machine_slug() {  # slug of the remote GPU, as the pipeline computes it
     local slug
-    slug=$(rssh "cd $REMOTE_DIR && uv run --quiet python -c 'from fusion_lab import pipeline as P; print(P.machine_slug())'" | tail -1)
+    slug=$(rssh "cd $REMOTE_DIR && FUSION_LAB_DTYPE=$DTYPE uv run --quiet python -c 'from fusion_lab import pipeline as P; print(P.machine_slug())'" | tail -1)
     [[ $slug =~ ^[a-z0-9-]+$ ]] || die "could not determine the remote machine name (got '$slug')"
     echo "$slug"
 }
@@ -183,6 +200,14 @@ ship() {
           if [ -d $REMOTE_DIR/results ]; then cp -a $REMOTE_DIR/results/. $REMOTE_DIR.new/results/; fi;
           rm -rf $REMOTE_DIR; mv $REMOTE_DIR.new $REMOTE_DIR;
           cd $REMOTE_DIR && uv sync --quiet"
+    # The prebuilt ThunderKittens library, if any; the VM keeps it if it loads there, else rebuilds.
+    if [[ -f $ROOT/build/tk/libfl_tk_sm90a.so ]]; then
+        log "shipping build/tk ($(python3 -c "import json; print(json.load(open('$ROOT/build/tk/build.json'))['nvcc'])" 2>/dev/null))"
+        tar -C "$ROOT" -czf - build/tk \
+            | gcloud compute ssh "$NAME" --zone "$(zone)" --quiet --command "tar -C $REMOTE_DIR -xzf -"
+    fi
+    rssh "$(remote_env) cd $REMOTE_DIR && uv run scripts/7_thunderkittens/build_tk.py --ensure" >&2 \
+        || log "warning: no usable ThunderKittens library; own_tk trials will fail"
     # Results collected here before (e.g. before a preemption) go back, so finished trials are skipped.
     local slug; slug=$(machine_slug)
     if [[ -d $ROOT/results/$slug ]]; then
@@ -203,7 +228,7 @@ cmd_fetch() {
 }
 
 remote_env() {  # environment for pipeline commands on the VM
-    echo 'export PATH=$PATH:/usr/local/cuda/bin; export NCU=$(command -v ncu || true); [ -n "$NCU" ] || unset NCU;'
+    echo "export FUSION_LAB_DTYPE=$DTYPE;"' export PATH=$PATH:/usr/local/cuda/bin; export NCU=$(command -v ncu || true); [ -n "$NCU" ] || unset NCU;'
 }
 
 cmd_run() {
@@ -211,20 +236,25 @@ cmd_run() {
     slug=$(ship | tail -1)
     [[ -n $slug ]] || die "shipping the code failed"
     [[ ${QUICK:-0} == 1 ]] && quick=(--quick)
+    quick+=(--profile "$PROFILE")
+    # Fail fast on the kernels nothing else has run yet: correctness of every TK GEMM and attention layout.
+    log "ThunderKittens preflight (check_tk.py --no-bench)"
+    rssh "$(remote_env) cd $REMOTE_DIR && uv run scripts/7_thunderkittens/check_tk.py --no-bench" \
+        || log "warning: ThunderKittens check failed; own_tk results will be marked failed"
     models=${MODELS:-$(rssh "cd $REMOTE_DIR && uv run --quiet python -c 'from fusion_lab import pipeline as P; print(*P.MODELS)'" | tail -1)}
     log "machine $slug, models: $models"
     for model in $models; do
         local impls
         impls=$(rssh "cd $REMOTE_DIR && uv run --quiet python -c 'from fusion_lab import pipeline as P; print(*P.impls(\"$model\"))'" | tail -1)
         for impl in $impls; do
-            log "collect: $model / $impl"
+            log "collect: $model / $impl ($PROFILE, $DTYPE)"
             rssh "$(remote_env) cd $REMOTE_DIR && uv run scripts/3_pipeline/collect.py --model $model --impl $impl ${quick[*]}" \
                 || { failed=1; log "some $model/$impl trials failed (recorded in trials.json)"; }
             cmd_fetch "$slug"
         done
     done
     log "report"
-    rssh "cd $REMOTE_DIR && uv run scripts/3_pipeline/report.py --collect none" || failed=1
+    rssh "$(remote_env) cd $REMOTE_DIR && uv run scripts/3_pipeline/report.py --collect none" || failed=1
     cmd_fetch "$slug"
     log "done: results/$slug, docs/report/$slug"
     return $failed

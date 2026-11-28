@@ -153,15 +153,20 @@ def run_passes(g: Graph, check_inputs: list[torch.Tensor] | None = None, tol: fl
     With check_inputs, verify each pass against the interpreter output of the unoptimized
     graph. The extra passes change the rounding (cuBLASLt's GELU, online softmax), so they
     carry their own tolerance."""
-    ref = ir.interpret(g, check_inputs) if check_inputs is not None else None
+    # bf16 graphs are checked in fp32 (ir.interpret(fp32=True)), against the same tolerances.
+    ref = ir.interpret(g, check_inputs, fp32=True) if check_inputs is not None else None
     stats = [{"pass": "lowered", "nodes": len(g.nodes), **g.counts()}]
     for name, fn, *pass_tol in [(n, f) for n, f in PIPELINE] + list(extra or []):
         g = fn(g)
         st = {"pass": name, "nodes": len(g.nodes), **g.counts()}
         if ref is not None:
-            out = ir.interpret(g, check_inputs)
+            out = ir.interpret(g, check_inputs, fp32=True)
             st["max_diff"] = max(float((a - b).abs().max()) for a, b in zip(out, ref))
             limit = pass_tol[0] if pass_tol else tol
+            if any(n.op == "pointwise" and n.attrs["fn"] == "convert" for n in g.nodes):
+                # Explicit roundings to bf16 inside the graph turn tiny fp32 differences into
+                # one-ulp flips: allow two units in the last place of the largest output.
+                limit = max(limit, 2 ** -7 * max(float(r.abs().max()) for r in ref))
             assert st["max_diff"] <= limit, f"pass {name} changed the result by {st['max_diff']}"
         stats.append(st)
     return g, stats

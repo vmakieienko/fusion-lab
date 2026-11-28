@@ -19,6 +19,11 @@ Outputs, under results/<machine>/<model>/ (machine = slug of the GPU name):
   <impl>.json, <impl>.md          intermediate report (machine-readable / readable)
   ../machine.json                 GPU, driver, OS, package versions
 
+Profiles (--profile): full (default, everything above) or short: per implementation only its
+best configuration at batch 1 x 128 and 4 x 512, accuracy, one ncu block profile and the model
+timeline (for rented GPUs; see fusion_lab/pipeline.py). Precision: FUSION_LAB_DTYPE=bf16 measures
+in bfloat16 into results/<machine>-bf16/.
+
 Resumable: trials whose output exists are skipped, unless --force or named in --only.
 A failed trial is recorded and the rest continue; the exit status is 1 if any failed.
 
@@ -28,6 +33,7 @@ Usage:
     uv run scripts/3_pipeline/collect.py --impl inductor --only 'ncu_*'   # re-run matching trials
     uv run scripts/3_pipeline/collect.py --impl eager --summarize-only    # rebuild the report only
     uv run scripts/3_pipeline/collect.py --list                           # print the trials
+    FUSION_LAB_DTYPE=bf16 uv run scripts/3_pipeline/collect.py --impl own_tk --model smollm2 --profile short
 """
 
 import argparse
@@ -40,6 +46,7 @@ import sys
 import time
 
 from fusion_lab import pipeline as P
+from fusion_lab import precision
 
 
 def run_trial(t: P.Trial, raw, log_dir) -> tuple[str, float]:
@@ -72,12 +79,14 @@ def main() -> int:
     parser.add_argument("--force", action="store_true", help="re-run trials that already have output")
     parser.add_argument("--quick", action="store_true", help="skip slow trials (forced Inductor autotuning, the Stage 6 ablation)")
     parser.add_argument("--summarize-only", action="store_true", help="only rebuild <impl>.json/.md from raw outputs")
+    parser.add_argument("--profile", choices=P.PROFILES, default="full",
+                        help="full: every configuration and analysis; short: best configurations only")
     parser.add_argument("--list", action="store_true", help="print the trials and exit")
     args = parser.parse_args()
 
     if args.list:
         for impl in ([args.impl] if args.impl else P.impls(args.model)):
-            for t in P.trials(impl, args.model):
+            for t in P.trials(impl, args.model, args.profile):
                 print(f"{impl:<9} {t.id:<28} {'(slow) ' if t.slow else ''}{t.script} {' '.join(t.args)}"
                       + (f"  XLA_FLAGS={t.xla_flags}" if t.xla_flags else ""))
         return 0
@@ -91,14 +100,15 @@ def main() -> int:
     raw = mdir / "raw" / args.impl
     log_dir = raw / "logs"
     log_dir.mkdir(parents=True, exist_ok=True)
-    (P.machine_dir(slug) / "machine.json").write_text(json.dumps({"slug": slug, **P.machine_info()}, indent=2))
+    (P.machine_dir(slug) / "machine.json").write_text(json.dumps(
+        {"slug": slug, "dtype": precision.NAME, "profile": args.profile, **P.machine_info()}, indent=2))
 
     status_file = raw / "trials.json"
     status = json.loads(status_file.read_text()) if status_file.exists() else {}
     failed = []
     if not args.summarize_only:
         shutil.rmtree(P.CACHE_DIR, ignore_errors=True)   # compiler scratch files from earlier runs
-        todo = P.trials(args.impl, args.model)
+        todo = P.trials(args.impl, args.model, args.profile)
         for i, t in enumerate(todo, 1):
             selected = args.only is None or any(fnmatch.fnmatch(t.id, g) for g in args.only)
             if not selected:

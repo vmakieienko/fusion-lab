@@ -1,0 +1,261 @@
+#!/usr/bin/env bash
+# Run the pipeline on a rented H100: a Google Cloud Spot VM (a3-highgpu-1g, 1x H100 80GB).
+#
+#   scripts/remote/gcp_h100.sh [all]   create VM, set up, run the pipeline, fetch results, delete VM
+#   scripts/remote/gcp_h100.sh up      create the VM and set it up (driver check, uv, ncu access)
+#   scripts/remote/gcp_h100.sh run     ship the committed code, run the pipeline step by step,
+#                                      fetching results after every step
+#   scripts/remote/gcp_h100.sh exec -- CMD...   ship the code and run one command in the repo
+#   scripts/remote/gcp_h100.sh fetch   copy results/<machine>/ and docs/report/<machine>/ back
+#   scripts/remote/gcp_h100.sh ssh     open a shell on the VM
+#   scripts/remote/gcp_h100.sh down    delete the VM
+#   scripts/remote/gcp_h100.sh status  show the VM, if any
+#
+# What gets shipped: the committed HEAD (as a git bundle, so the pipeline records the commit)
+# plus the local results/<machine>/ folder, if there is one. Uncommitted changes are NOT shipped.
+# Shipping existing results makes runs resumable: collect.py skips finished trials, so after a
+# Spot preemption just run the script again.
+#
+# Safety against forgotten VMs: the VM is created with a maximum run duration (MAX_RUN) after
+# which Google deletes it, and `all` deletes it on exit, also on error or Ctrl-C.
+#
+# Prerequisites (local): gcloud installed and logged in (`gcloud auth login`), a default project
+# (`gcloud config set project <id>`), quota PREEMPTIBLE_NVIDIA_H100_GPUS >= 1 in one of REGIONS
+# and GPUS_ALL_REGIONS >= 1.
+#
+# Settings, as environment variables:
+#   REGIONS        regions to try, in order (default: europe-north1 europe-west8 europe-west4 europe-west1)
+#   ZONE           use exactly this zone, skip the search
+#   NAME           VM name (default: fusion-lab-h100)
+#   MAX_RUN        maximum lifetime before Google deletes the VM (default: 4h)
+#   DISK_GB        boot disk size (default: 200)
+#   IMAGE_FAMILY   image family in IMAGE_PROJECT (default: newest Deep Learning VM
+#                  "common-cu12x-ubuntu-2x04..." family with the NVIDIA driver and CUDA toolkit)
+#   IMAGE_PROJECT  default: deeplearning-platform-release
+#   MODELS         models for `run` (default: all models of the pipeline)
+#   QUICK=1        pass --quick to collect.py (skip forced Inductor autotuning)
+
+set -euo pipefail
+shopt -s inherit_errexit
+
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+REGIONS=${REGIONS:-"europe-north1 europe-west8 europe-west4 europe-west1"}
+NAME=${NAME:-fusion-lab-h100}
+MAX_RUN=${MAX_RUN:-4h}
+DISK_GB=${DISK_GB:-200}
+IMAGE_PROJECT=${IMAGE_PROJECT:-deeplearning-platform-release}
+MACHINE_TYPE=a3-highgpu-1g
+STATE="$ROOT/.remote-gcp"          # remembers the zone of the current VM (git-ignored)
+REMOTE_DIR=fusion-lab
+
+log() { printf '\033[1m[gcp_h100]\033[0m %s\n' "$*" >&2; }
+die() { log "error: $*"; exit 1; }
+
+zone() {
+    [[ -n ${ZONE:-} ]] && { echo "$ZONE"; return; }
+    [[ -f $STATE ]] && { cat "$STATE"; return; }
+    die "no VM known; run '$0 up' first (or set ZONE)"
+}
+
+rssh() {  # rssh CMD: run CMD on the VM in a login shell
+    gcloud compute ssh "$NAME" --zone "$(zone)" --quiet \
+        --ssh-flag=-oServerAliveInterval=30 --ssh-flag=-oServerAliveCountMax=10 \
+        --command "bash -lc $(printf '%q' "export PATH=\$HOME/.local/bin:/usr/local/cuda/bin:\$PATH; $1")"
+}
+
+wait_ssh() {
+    log "waiting for SSH"
+    for _ in $(seq 60); do
+        rssh true >/dev/null 2>&1 && return 0
+        sleep 10
+    done
+    die "VM not reachable over SSH after 10 minutes"
+}
+
+image_family() {
+    [[ -n ${IMAGE_FAMILY:-} ]] && { echo "$IMAGE_FAMILY"; return; }
+    local fam
+    fam=$(gcloud compute images list --project "$IMAGE_PROJECT" --no-standard-images \
+            --filter="family~^common-cu1[2-9][0-9]+-ubuntu-2[24]04" \
+            --sort-by=~creationTimestamp --limit=1 --format="value(family)")
+    [[ -n $fam ]] || die "no Deep Learning VM image family found; set IMAGE_FAMILY"
+    echo "$fam"
+}
+
+cmd_up() {
+    local project fam zones z
+    project=$(gcloud config get-value project 2>/dev/null)
+    [[ -n $project ]] || die "no default project: gcloud config set project <id>"
+    fam=$(image_family)
+    log "project $project, image $IMAGE_PROJECT/$fam, max run $MAX_RUN"
+
+    if [[ -n ${ZONE:-} ]]; then
+        zones=$ZONE
+    else
+        zones=""
+        for r in $REGIONS; do
+            zones+=" $(gcloud compute machine-types list --filter="name=$MACHINE_TYPE AND zone~^$r-" \
+                        --format="value(zone)" | tr '\n' ' ')"
+        done
+    fi
+    [[ -n ${zones// /} ]] || die "$MACHINE_TYPE is not offered in: $REGIONS"
+
+    local created=""
+    for z in $zones; do
+        log "trying $z"
+        if gcloud compute instances create "$NAME" --zone "$z" \
+            --machine-type "$MACHINE_TYPE" \
+            --provisioning-model SPOT --instance-termination-action DELETE \
+            --max-run-duration "$MAX_RUN" \
+            --maintenance-policy TERMINATE \
+            --image-family "$fam" --image-project "$IMAGE_PROJECT" \
+            --boot-disk-size "${DISK_GB}GB" --boot-disk-type pd-balanced \
+            --network-interface=network=default,nic-type=GVNIC \
+            --metadata install-nvidia-driver=True \
+            --labels purpose=fusion-lab; then
+            echo "$z" >"$STATE"
+            created=$z
+            break
+        fi
+        log "no capacity or no quota in $z"
+    done
+    [[ -n $created ]] || die "could not create the VM in any zone"
+    log "created $NAME in $created"
+
+    wait_ssh
+    setup
+}
+
+setup() {
+    log "setting up the VM"
+    # The Deep Learning VM may still be installing the driver on first boot.
+    rssh 'for i in $(seq 60); do nvidia-smi >/dev/null 2>&1 && break; sleep 10; done; nvidia-smi'
+    rssh 'command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh'
+    rssh 'command -v gcc >/dev/null || (sudo apt-get update -q && sudo apt-get install -yq build-essential)'
+
+    # Nsight Compute needs the GPU performance counters, which the driver restricts to root by
+    # default. Open them to all users; this needs a driver reload, or a reboot if that fails.
+    if ! rssh 'grep -q "RmProfilingAdminOnly: 0" /proc/driver/nvidia/params'; then
+        log "opening GPU performance counters to non-root users"
+        rssh 'echo "options nvidia NVreg_RestrictProfilingToAdminUsers=0" | sudo tee /etc/modprobe.d/nvidia-profiling.conf >/dev/null'
+        if ! rssh 'sudo systemctl stop nvidia-persistenced 2>/dev/null; sudo modprobe -r nvidia_uvm nvidia_drm nvidia_modeset nvidia && sudo modprobe nvidia && sudo modprobe nvidia_uvm'; then
+            log "driver reload failed, rebooting"
+            rssh 'sudo reboot' || true
+            sleep 30
+            wait_ssh
+        fi
+        rssh 'grep -q "RmProfilingAdminOnly: 0" /proc/driver/nvidia/params' \
+            || log "warning: performance counters still restricted; ncu_* trials will fail"
+    fi
+    rssh 'ncu=$(command -v ncu || ls /usr/local/cuda/bin/ncu 2>/dev/null || true);
+          [[ -n $ncu ]] && echo "ncu: $ncu" || echo "warning: ncu not found; ncu_* trials will fail";
+          nvcc --version 2>/dev/null | tail -1 || echo "warning: nvcc not found"'
+}
+
+machine_slug() {  # slug of the remote GPU, as the pipeline computes it
+    local slug
+    slug=$(rssh "cd $REMOTE_DIR && uv run --quiet python -c 'from fusion_lab import pipeline as P; print(P.machine_slug())'" | tail -1)
+    [[ $slug =~ ^[a-z0-9-]+$ ]] || die "could not determine the remote machine name (got '$slug')"
+    echo "$slug"
+}
+
+ship() {
+    [[ -z $(git -C "$ROOT" status --porcelain -- fusion_lab scripts pyproject.toml uv.lock) ]] \
+        || log "warning: uncommitted changes in fusion_lab/, scripts/ or the lock file are not shipped"
+    local tmp; tmp=$(mktemp -d)
+    local branch; branch=$(git -C "$ROOT" branch --show-current)
+    git -C "$ROOT" bundle create "$tmp/repo.bundle" HEAD ${branch:+"$branch"} >/dev/null 2>&1 \
+        || die "git bundle failed (a shallow clone? run: git fetch --unshallow)"
+    log "shipping $(git -C "$ROOT" rev-parse --short HEAD) and local results"
+    gcloud compute scp --zone "$(zone)" --quiet "$tmp/repo.bundle" "$NAME:repo.bundle"
+    rm -rf "$tmp"
+    rssh "set -e; rm -rf $REMOTE_DIR.new; git clone -q repo.bundle $REMOTE_DIR.new;
+          if [ -d $REMOTE_DIR/results ]; then cp -a $REMOTE_DIR/results/. $REMOTE_DIR.new/results/; fi;
+          rm -rf $REMOTE_DIR; mv $REMOTE_DIR.new $REMOTE_DIR;
+          cd $REMOTE_DIR && uv sync --quiet"
+    # Results collected here before (e.g. before a preemption) go back, so finished trials are skipped.
+    local slug; slug=$(machine_slug)
+    if [[ -d $ROOT/results/$slug ]]; then
+        tar -C "$ROOT" -czf - "results/$slug" \
+            | gcloud compute ssh "$NAME" --zone "$(zone)" --quiet --command "tar -C $REMOTE_DIR -xzf -"
+    fi
+    echo "$slug"
+}
+
+cmd_fetch() {
+    local slug=${1:-}
+    [[ -n $slug ]] || slug=$(machine_slug)
+    [[ $slug =~ ^[a-z0-9-]+$ ]] || die "bad machine name '$slug'"
+    log "fetching results/$slug and docs/report/$slug"
+    gcloud compute ssh "$NAME" --zone "$(zone)" --quiet \
+        --command "cd $REMOTE_DIR && d=\$(ls -d results/$slug docs/report/$slug 2>/dev/null); tar -czf - \${d:--T /dev/null}" \
+        | tar -C "$ROOT" -xzf -
+}
+
+remote_env() {  # environment for pipeline commands on the VM
+    echo 'export PATH=$PATH:/usr/local/cuda/bin; export NCU=$(command -v ncu || true); [ -n "$NCU" ] || unset NCU;'
+}
+
+cmd_run() {
+    local slug models quick=() failed=0
+    slug=$(ship | tail -1)
+    [[ -n $slug ]] || die "shipping the code failed"
+    [[ ${QUICK:-0} == 1 ]] && quick=(--quick)
+    models=${MODELS:-$(rssh "cd $REMOTE_DIR && uv run --quiet python -c 'from fusion_lab import pipeline as P; print(*P.MODELS)'" | tail -1)}
+    log "machine $slug, models: $models"
+    for model in $models; do
+        local impls
+        impls=$(rssh "cd $REMOTE_DIR && uv run --quiet python -c 'from fusion_lab import pipeline as P; print(*P.impls(\"$model\"))'" | tail -1)
+        for impl in $impls; do
+            log "collect: $model / $impl"
+            rssh "$(remote_env) cd $REMOTE_DIR && uv run scripts/3_pipeline/collect.py --model $model --impl $impl ${quick[*]}" \
+                || { failed=1; log "some $model/$impl trials failed (recorded in trials.json)"; }
+            cmd_fetch "$slug"
+        done
+    done
+    log "report"
+    rssh "cd $REMOTE_DIR && uv run scripts/3_pipeline/report.py --collect none" || failed=1
+    cmd_fetch "$slug"
+    log "done: results/$slug, docs/report/$slug"
+    return $failed
+}
+
+cmd_exec() {
+    [[ $# -gt 0 ]] || die "usage: $0 exec -- CMD..."
+    local slug; slug=$(ship | tail -1)
+    [[ -n $slug ]] || die "shipping the code failed"
+    rssh "$(remote_env) cd $REMOTE_DIR && $*"
+    cmd_fetch "$slug"
+}
+
+cmd_down() {
+    [[ -n ${ZONE:-} || -f $STATE ]] || { log "no VM to delete"; return 0; }
+    local z; z=$(zone)
+    log "deleting $NAME in $z"
+    gcloud compute instances delete "$NAME" --zone "$z" --quiet || true
+    rm -f "$STATE"
+}
+
+cmd_status() {
+    gcloud compute instances list --filter="name=$NAME" \
+        --format="table(name,zone.basename(),status,scheduling.provisioningModel,creationTimestamp)"
+}
+
+cmd_all() {
+    trap 'log "cleaning up"; cmd_down' EXIT
+    cmd_up
+    cmd_run
+}
+
+case ${1:-all} in
+    all) cmd_all ;;
+    up) cmd_up ;;
+    setup) setup ;;
+    run) cmd_run ;;
+    exec) shift; [[ ${1:-} == -- ]] && shift; cmd_exec "$@" ;;
+    fetch) cmd_fetch ;;
+    ssh) gcloud compute ssh "$NAME" --zone "$(zone)" ;;
+    down) cmd_down ;;
+    status) cmd_status ;;
+    *) die "unknown command '$1' (all, up, setup, run, exec, fetch, ssh, down, status)" ;;
+esac

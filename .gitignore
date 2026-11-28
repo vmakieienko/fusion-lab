@@ -15,3 +15,6 @@ dumps/
 # ad-hoc script runs (the pipeline writes to results/<machine>/), pipeline logs
 results/adhoc/
 results/*/*/raw/*/logs/
+
+# remote runs: zone of the current VM
+.remote-gcp

@@ -23,7 +23,7 @@ Trials per implementation (each one process; raw outputs and logs in `results/gt
 | PyTorch eager | 10/10 | — | 10e9e84, 4133671, e8fa5cf | 2026-11-28 – 2026-11-28 | [eager.md](../../results/gtx-1660-ti/eager.md) |
 | TorchInductor (torch.compile) | 15/15 | — | 4133671, e8fa5cf | 2026-11-28 – 2026-11-28 | [inductor.md](../../results/gtx-1660-ti/inductor.md) |
 | XLA (jax.jit) | 13/13 | — | 4133671, e8fa5cf | 2026-11-28 – 2026-11-28 | [xla.md](../../results/gtx-1660-ti/xla.md) |
-| own compiler (fusion_lab.compiler) | 12/12 | — | 4133671, 96839eb | 2026-11-28 – 2026-11-28 | [own.md](../../results/gtx-1660-ti/own.md) |
+| own compiler (fusion_lab.compiler) | 16/16 | — | 0bc0a39, 4133671, 8608c44, 88e6665, 96839eb | 2026-11-28 – 2026-11-28 | [own.md](../../results/gtx-1660-ti/own.md) |
 | XLA via torchax (unchanged PyTorch model) | 9/9 | — | 82641c8 | 2026-11-28 – 2026-11-28 | [torchax.md](../../results/gtx-1660-ti/torchax.md) |
 
 Reproduce:
@@ -32,7 +32,7 @@ Reproduce:
 uv run scripts/3_pipeline/collect.py --impl eager      # ~5 min
 uv run scripts/3_pipeline/collect.py --impl inductor   # ~15 min (--quick: skip forced autotuning, ~9 min)
 uv run scripts/3_pipeline/collect.py --impl xla        # ~5 min
-uv run scripts/3_pipeline/collect.py --impl own        # ~5 min
+uv run scripts/3_pipeline/collect.py --impl own        # ~45 min (--quick: skip the Stage 6 ablation, ~10 min)
 uv run scripts/3_pipeline/collect.py --impl torchax    # ~4 min
 uv run scripts/3_pipeline/report.py --collect none     # this file
 ```
@@ -48,7 +48,7 @@ uv run scripts/3_pipeline/report.py --collect none     # this file
 - MLP output projection (one block): Inductor default `volta_sgemm_64x64_tn` reads 659 MB in 6.23 ms; XLA `volta_sgemm_128x128_tn` reads 73 MB in 1.84 ms.
 - Timeline, full model: mean gap between kernels XLA 0.4 µs vs Inductor 2.1 µs; time outside kernels per call XLA 1.62 ms vs Inductor 0.94 ms.
 - JAX per-call cost of `x + 1`: 0.19–0.29 ms for outputs ≤ 2 MB, 1.45 ms for ≥ 8 MB (the step lies in between; see the table).
-- Own compiler (Stage 4), full model: **242.18 ms** default, **131.17 ms** with TunableOp (-2.9% vs XLA, +0.6% vs Inductor + TunableOp); kernels per call 146. Per block (ncu, TunableOp): generated kernels 7, 1.13 ms, 273 MB DRAM.
+- Own compiler (Stages 4 and 6: all optimizations, incl. fused attention and matmul epilogues), full model: **242.18 ms** default, **131.17 ms** with TunableOp (-2.9% vs XLA, +0.6% vs Inductor + TunableOp); kernels per call 146. Per block (ncu, TunableOp): generated kernels 7, 1.13 ms, 273 MB DRAM.
 - Unchanged PyTorch model through XLA (torchax, Stage 5) vs the JAX port, full model: **138.51 vs 135.12 ms** (+2.5%), kernels per call 319 vs 294; one block 9.33 vs 9.45 ms. Per block (ncu): generated kernels 17 vs 16, 1.42 vs 1.49 ms, 330 vs 361 MB DRAM; matmul library 7.33 vs 6.93 ms.
 - Cold compile, full model: XLA 1.8 s, Inductor 10.8 s, Inductor forced autotune 227 s, own compiler 3.0 s.
 
@@ -134,7 +134,7 @@ xychart-beta
 | torchax no-autotune | 254.44 | 256.91 | 1.0 | 319 | --xla_gpu_autotune_level=0: cuBLASLt, heuristic algorithm |
 | XLA no-autotune | 248.98 | 250.14 | 0.8 | 293 | --xla_gpu_autotune_level=0: cuBLASLt, heuristic algorithm |
 | Inductor | 242.40 | 243.21 | 10.8 | 170 | torch.compile defaults: cuBLAS, heuristic algorithm, no GEMM autotuning on <68 SMs |
-| own | 242.18 | 243.03 | 3.0 | 146 | Stage 4 compiler; matmuls through torch.mm/bmm with PyTorch's default library (cuBLAS) |
+| own | 242.18 | 243.03 | 3.0 | 146 | own compiler, all optimizations; matmuls through torch.mm/bmm/addmm with PyTorch's default library (cuBLAS, cuBLASLt for addmm) |
 | eager | 217.70 | 218.27 | 0.2 | 234 | no compiler; PyTorch's default matmul library (cuBLAS), heuristic algorithm |
 | Inductor autotune | 217.05 | 218.42 | 226.7 | 170 | max-autotune-no-cudagraphs with the 68-SM check bypassed: Triton templates vs cuBLAS |
 | eager cuBLASLt | 196.93 | 197.25 | 0.2 | 234 | matmuls through cuBLASLt, heuristic algorithm |
@@ -157,7 +157,7 @@ xychart-beta
 |---|--:|--:|--:|--:|---|
 | torchax no-autotune | 17.52 | 18.40 | 0.2 | 26 | --xla_gpu_autotune_level=0: cuBLASLt, heuristic algorithm |
 | XLA no-autotune | 17.06 | 17.15 | 0.2 | 24 | --xla_gpu_autotune_level=0: cuBLASLt, heuristic algorithm |
-| own | 15.73 | 16.04 | 0.5 | 13 | Stage 4 compiler; matmuls through torch.mm/bmm with PyTorch's default library (cuBLAS) |
+| own | 15.73 | 16.04 | 0.5 | 13 | own compiler, all optimizations; matmuls through torch.mm/bmm/addmm with PyTorch's default library (cuBLAS, cuBLASLt for addmm) |
 | Inductor | 15.51 | 15.80 | 2.1 | 15 | torch.compile defaults: cuBLAS, heuristic algorithm, no GEMM autotuning on <68 SMs |
 | eager cuBLASLt | 13.59 | 14.25 | 0.0 | 19 | matmuls through cuBLASLt, heuristic algorithm |
 | eager | 13.42 | 13.63 | 0.0 | 19 | no compiler; PyTorch's default matmul library (cuBLAS), heuristic algorithm |
@@ -472,6 +472,67 @@ CUPTI activity records (torch.profiler), median of 10 synchronized calls. busy =
 | model | own | 146 | 243.00 | 242.48 | 0.28 | 1.9 | 0.34 |
 | model | own TunableOp | 146 | 131.77 | 131.04 | 0.35 | 2.4 | 0.32 |
 | model | torchax | 319 | 138.55 | 136.92 | 0.12 | 0.4 | 1.43 |
+
+<a id="guided"></a>
+
+## Guided optimization: predicted vs measured gains (Stage 6)
+
+Own compiler, full model 4 × 512. 134 configurations (all 2^7 combinations of the toggles below, plus each `codegen` flag alone), 3 rounds of the median of 20 calls; median spread between rounds 0.54 ms. Predictions: the cost model in `fusion_lab/estimate.py`, calibrated on one ncu profile each of all toggles off and all on, fixed and committed before the ablation ran. See [the write-up](../6_guided_optimization/findings.md).
+
+All off: measured **249.9 ms**, predicted 251.2. All on: measured **118.4 ms**, predicted 116.3 (from the all-off calibration: 147.9).
+
+Gain in ms (positive = faster). *Add*: enabled alone, from all off (predicted from the all-off calibration). *Remove*: disabled alone, from all on (predicted from the all-on calibration). *Shapley*: averaged over every order of enabling the seven toggles (predicted: all-off calibration).
+
+| toggle | add, measured | add, predicted | remove, measured | remove, predicted | Shapley, measured | Shapley, predicted |
+|---|--:|--:|--:|--:|--:|--:|
+| `tunableop` | 109.90 | 80.17 | 74.25 | 0.00 | 92.40 | 62.18 |
+| `horizontal` | -0.25 | -3.59 | 0.11 | 0.00 | 0.06 | -0.74 |
+| `row_absorb` | 0.19 | 0.79 | 0.58 | 0.65 | 0.88 | 1.10 |
+| `transposed_copy` | -0.79 | 0.52 | 0.13 | 0.00 | 0.09 | 1.14 |
+| `codegen` | 5.59 | -2.97 | 1.26 | 0.06 | 3.87 | -0.25 |
+| `epilogue` | 35.79 | 34.11 | 1.77 | 0.99 | 18.83 | 22.07 |
+| `attention` | 16.94 | 15.07 | 13.70 | 4.98 | 15.34 | 17.78 |
+
+The three flags grouped as `codegen`, one at a time:
+
+| flag | add, measured | add, predicted | remove, measured | remove, predicted |
+|---|--:|--:|--:|--:|
+| `view_index` | -1.62 | -2.97 | -0.06 | 0.06 |
+| `register_carry` | -0.04 | 4.33 | 0.19 | 0.06 |
+| `row_block` | 6.18 | 4.33 | 1.36 | 0.06 |
+
+![cumulative time along orders](img/gtx-1660-ti_stage6_orders.png)
+
+Mean time over the 8 points of each curve (lower: the gain arrives earlier), and the time after the first two and three toggles:
+
+| order | toggles | mean ms | after 2 | after 3 |
+|---|---|--:|--:|--:|
+| greedy, measured gains (hindsight) | tunableop → attention → codegen → epilogue → row_absorb → transposed_copy → horizontal | 138.48 | 122.94 | 120.88 |
+| greedy, predicted gains | tunableop → attention → epilogue → row_absorb → horizontal → transposed_copy → codegen | 138.92 | 122.94 | 121.05 |
+| alphabetical | attention → codegen → epilogue → horizontal → row_absorb → transposed_copy → tunableop | 200.71 | 230.85 | 193.91 |
+| random orders (median, 5–95%) |  | 178.44 (141.50–212.19) | 214.36 | 195.40 |
+
+![Shapley values](img/gtx-1660-ti_stage6_shapley.png)
+
+Largest pairwise interactions, gain(A+B) − gain(A) − gain(B) from all off, ms (negative: the two overlap; positive: they help each other):
+
+| pair | measured | predicted |
+|---|--:|--:|
+| `tunableop` + `epilogue` | -35.70 | -36.22 |
+| `codegen` + `attention` | -3.51 | 1.41 |
+| `transposed_copy` + `codegen` | 2.65 | 3.01 |
+| `horizontal` + `codegen` | 1.78 | 3.64 |
+| `horizontal` + `attention` | -1.74 | 3.59 |
+| `epilogue` + `attention` | 1.74 | 8.73 |
+| `row_absorb` + `transposed_copy` | 1.72 | 0.00 |
+| `horizontal` + `row_absorb` | 1.60 | 0.00 |
+
+Calibration constants:
+
+| calibration | BW GB/s | launch µs | mm TFLOP/s median / best | attention TFLOP/s |
+|---|--:|--:|--:|--:|
+| none | 156 | 1.94 | 2.86 / 3.76 | 2.60 |
+| all | 289 | 1.94 | 5.03 / 5.10 | 2.40 |
 
 <a id="jax-overhead"></a>
 

@@ -97,7 +97,7 @@ CONFIGS: dict[str, list[Config]] = {
                xla_flags="--xla_gpu_enable_command_buffer=", timeline=True),
     ],
     "own": [
-        Config("default", "own", "own_compile", "Stage 4 compiler; matmuls through torch.mm/bmm with PyTorch's default library (cuBLAS)",
+        Config("default", "own", "own_compile", "own compiler, all optimizations; matmuls through torch.mm/bmm/addmm with PyTorch's default library (cuBLAS, cuBLASLt for addmm)",
                ncu=True, timeline=True),
         Config("cublaslt", "own cuBLASLt", "own_compile", "matmuls through cuBLASLt, heuristic algorithm",
                ["--torch-blas", "cublaslt"]),

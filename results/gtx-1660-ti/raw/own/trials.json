@@ -163,5 +163,16 @@
     },
     "command": ".venv/bin/python scripts/6_guided_optimization/estimate.py --calib-none results/gtx-1660-ti/raw/own/steps_none.csv --calib-all results/gtx-1660-ti/raw/own/steps_all.csv --timeline results/gtx-1660-ti/raw/own/timeline_default_model.json --shape 4x512 --out results/gtx-1660-ti/raw/own/estimate.json",
     "xla_flags": ""
+  },
+  "ablation": {
+    "status": "ok",
+    "seconds": 2110.8,
+    "finished": "2026-11-28T18:13:52+01:00",
+    "git": {
+      "commit": "88e6665",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/6_guided_optimization/ablation.py --shape 4x512 --out results/gtx-1660-ti/raw/own/ablation.json",
+    "xla_flags": ""
   }
 }

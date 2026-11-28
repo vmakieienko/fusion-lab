@@ -21,6 +21,9 @@ import sys
 from fusion_lab import pipeline as P
 from fusion_lab.pipeline import PROFILE_SHAPE, f, table
 
+sys.path.insert(0, str(P.SCRIPTS / "6_guided_optimization"))
+import guided_report  # noqa: E402
+
 ANCHORS = {}
 
 
@@ -143,7 +146,7 @@ def build(slug: str, S: dict) -> str:
           "uv run scripts/3_pipeline/collect.py --impl eager      # ~5 min",
           "uv run scripts/3_pipeline/collect.py --impl inductor   # ~15 min (--quick: skip forced autotuning, ~9 min)",
           "uv run scripts/3_pipeline/collect.py --impl xla        # ~5 min",
-          "uv run scripts/3_pipeline/collect.py --impl own        # ~5 min",
+          "uv run scripts/3_pipeline/collect.py --impl own        # ~45 min (--quick: skip the Stage 6 ablation, ~10 min)",
           "uv run scripts/3_pipeline/collect.py --impl torchax    # ~4 min",
           "uv run scripts/3_pipeline/report.py --collect none     # this file",
           "```", ""]
@@ -187,7 +190,7 @@ def build(slug: str, S: dict) -> str:
                       f"{rng(big)} ms for ≥ 8 MB (the step lies in between; see the table).")
     if row("own", "default"):
         ot = ms("own", "tunableop")
-        kn.append(f"Own compiler (Stage 4), full model: **{f(ms('own', 'default'))} ms** default, **{f(ot)} ms** with TunableOp "
+        kn.append(f"Own compiler (Stages 4 and 6: all optimizations, incl. fused attention and matmul epilogues), full model: **{f(ms('own', 'default'))} ms** default, **{f(ot)} ms** with TunableOp "
                   f"({f(pct(ot, x), '+.1f')}% vs XLA, {f(pct(ot, it), '+.1f')}% vs Inductor + TunableOp); "
                   f"kernels per call {f(row('own', 'default')['kernels'], 'd')}. Per block (ncu, TunableOp): generated kernels "
                   f"{f(tot('own', 'tunableop', 'generated', 'count'), 'd')}, {f(tot('own', 'tunableop', 'generated', 'time_ms'), '.2f')} ms, "
@@ -319,6 +322,11 @@ def build(slug: str, S: dict) -> str:
                     rs.append([scope, label(impl, cname), t["kernels_per_call"], f(t["wall_ms"]), f(t["busy_ms"]),
                                f(t["gaps_ms"]), f(t["mean_gap_us"], ".1f"), f(t["outside_ms"])])
     L += [table(["scope", "configuration", "kernels", "wall ms", "busy ms", "gaps ms", "mean gap µs", "outside ms"], rs, "llrrrrrr"), ""]
+
+    # --- Stage 6
+    if "own" in S:
+        L += section("guided", "Guided optimization: predicted vs measured gains (Stage 6)")
+        L += guided_report.section(S["own"], slug, P.REPORTS / "img")
 
     # --- jax overhead
     if o:

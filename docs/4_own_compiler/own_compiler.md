@@ -1,5 +1,10 @@
 # Stage 4: own fusing compiler
 
+> Stage 6 added optimization flags, matmul epilogues and a fused causal attention kernel on top of
+> the design below; with them the full model runs in 118 ms (98 kernels) instead of 131 ms. See
+> [guided optimization](../6_guided_optimization/findings.md). The tables here describe the Stage 4 plan
+> (`--options none,+horizontal,+row_absorb,+transposed_copy,+view_index,+register_carry,+row_block`).
+
 A small compiler, `fusion_lab.compiler`, about 1500 lines of Python. It takes the PyTorch
 GPT-2 (one block or the full model), fuses everything except the matmuls into hand-designed
 kernel templates, emits CUDA C, compiles it at runtime with NVRTC and launches it on PyTorch's

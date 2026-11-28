@@ -1,6 +1,8 @@
 # Stage 6 plan: guided optimization
 
-Status: planned, not started.
+Status: done; results in [findings.md](findings.md). The design below is what was planned;
+deviations: the three kernel-internal flags are grouped as one toggle (`codegen`), so the
+ablation has 7 toggles (128 combinations), and the estimator prices the full model.
 
 ## Question
 

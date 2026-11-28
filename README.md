@@ -94,14 +94,17 @@ Findings: [PyTorch through XLA](docs/5_pytorch_through_xla/findings.md).
 
 ### Stage 6 — Guided optimization: predict each optimization's gain, then check it
 
-Plan: [guided optimization](docs/6_guided_optimization/plan.md).
+Plan: [guided optimization](docs/6_guided_optimization/plan.md); results:
+[findings](docs/6_guided_optimization/findings.md). Scripts in `scripts/6_guided_optimization/`.
 
-- [ ] Make the own compiler's optimizations toggles; add matmul epilogues and attention fusion
-- [ ] A mechanical cost model that predicts each toggle's gain from the profile without it
-- [ ] Measure every combination of toggles in the pipeline
-- [ ] Report: predicted vs measured gain, cumulative-speedup curves per implementation order
+- [x] Make the own compiler's optimizations toggles; add matmul epilogues and attention fusion
+- [x] A mechanical cost model that predicts each toggle's gain from the profile without it
+- [x] Measure every combination of toggles in the pipeline
+- [x] Report: predicted vs measured gain, cumulative-speedup curves per implementation order
   (predicted, measured, alphabetical, random), Shapley credit per optimization, interactions
-- [ ] Write up where the estimates were wrong and why
+- [x] Write up where the estimates were wrong and why: the model ranks the big three
+  (TunableOp, epilogue, attention) correctly and its greedy order matches hindsight, but the
+  epilogue's gain was really a library switch, and kernel-internal flags are invisible to it
 
 ### Stage 7 — ThunderKittens backend: the own compiler on Hopper tensor cores
 
@@ -199,6 +202,10 @@ uv run scripts/2_fusion_analysis/jax_overhead.py                                
 
 # Stage 4, own compiler
 uv run scripts/4_own_compiler/check_own_compiler.py   # compile block and model, check vs eager, print the plan
+uv run scripts/4_own_compiler/check_own_compiler.py --all-options --shape 1x128   # every flag combination
+
+# Stage 6, guided optimization (calibration profiles, predictions, ablation of every combination)
+uv run scripts/3_pipeline/collect.py --impl own --only steps_none steps_all estimate ablation
 ```
 
 ## Layout
@@ -212,13 +219,17 @@ fusion_lab/
   jax_gpt2.py      the same model in pure JAX
   bench.py         benchmark harness (shared measurement for all contestants)
   pipeline.py      Stage 3: configurations, trials, intermediate reports
-  compiler/        Stage 4: capture, ir, passes, fusion, codegen, runtime
+  compiler/        Stage 4: capture, ir, passes, fusion, codegen, runtime;
+                   Stage 6: options (flags), patterns (epilogues, fused attention)
+  estimate.py      Stage 6: cost model predicting a configuration's time from one profile
+  ablation.py      Stage 6: toggles, combinations, Shapley values, order curves
   torchax_gpt2.py  Stage 5: the PyTorch model through XLA via torchax
 scripts/
   1_baseline/          check_torch_gpt2.py, check_jax_gpt2.py, check_compilers.py, bench.py
   2_fusion_analysis/   dump_kernels.py, profile_kernels.py, timeline.py, jax_overhead.py
   3_pipeline/          collect.py, report.py
   4_own_compiler/      check_own_compiler.py
+  6_guided_optimization/ profile_steps.py, estimate.py, ablation.py, guided_report.py
 results/
   <machine>/           one folder per GPU, e.g. gtx-1660-ti/
     machine.json       GPU, driver, OS, package versions
@@ -230,17 +241,19 @@ docs/
   3_pipeline/          pipeline.md: how to reproduce everything
   4_own_compiler/      own_compiler.md: design and results of the own compiler
   5_pytorch_through_xla/ findings.md: the unchanged PyTorch model through XLA
-  6_guided_optimization/ plan.md: plan for Stage 6
+  6_guided_optimization/ plan.md, findings.md: predicted vs measured optimization gains
   report/<machine>.md  generated comparison report
 ```
 
 ## Status
 
 Stages 1 (baseline), 2 (fusion analysis), 3 (reproducible pipeline), 4 (own fusing
-compiler) and 5 (PyTorch through XLA) done. Results: [comparison report](docs/report/gtx-1660-ti.md);
+compiler), 5 (PyTorch through XLA) and 6 (guided optimization) done. Results: [comparison report](docs/report/gtx-1660-ti.md);
 explanations: [findings](docs/2_fusion_analysis/findings.md),
 [own compiler](docs/4_own_compiler/own_compiler.md),
-[PyTorch through XLA](docs/5_pytorch_through_xla/findings.md). Next: Stage 6, guided optimization.
+[PyTorch through XLA](docs/5_pytorch_through_xla/findings.md),
+[guided optimization](docs/6_guided_optimization/findings.md). Next: Stage 7, ThunderKittens on
+H100 (needs the remote setup below).
 
 ### TODO
 

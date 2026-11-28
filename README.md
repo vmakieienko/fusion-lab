@@ -102,6 +102,27 @@ Plan: [guided optimization](docs/6_guided_optimization/plan.md).
   (predicted, measured, alphabetical, random), Shapley credit per optimization, interactions
 - [ ] Write up where the estimates were wrong and why
 
+### Stage 7 — ThunderKittens backend: the own compiler on Hopper tensor cores
+
+[ThunderKittens](https://github.com/HazyResearch/ThunderKittens) (TK) is a header-only C++ library
+for writing tile-based GPU kernels, sitting between raw CUDA and Triton. It is not a compiler: it
+replaces only the lowest layer, turning tile operations into tensor-core and async-copy
+instructions. The own compiler keeps deciding what to fuse; for the fused kernels it would emit TK
+C++ instead of plain CUDA C, compiled with `nvcc`. This mirrors how Inductor and XLA emit Triton,
+so the comparison stays like for like.
+
+TK targets Hopper and Blackwell (Ampere is legacy) and needs CUDA 12.8+ and C++20. It is built
+around tensor cores, which the GTX 1660 Ti lacks, so this stage runs on a rented H100 (see
+[TODO](#todo)).
+
+- [ ] TK code generation for the kernels where it pays off: matmuls with fused epilogues
+  (bias, GELU, residual) and attention; keep the CUDA C path for the rest
+- [ ] Switch the comparison to bf16 on Hopper (tensor cores), with tolerances adjusted and stated
+- [ ] Run every implementation (eager, Inductor, XLA, own with CUDA C, own with TK) on the H100
+  into `results/h100/`, and generate its report next to the GTX 1660 Ti one
+- [ ] Write up what TK changes: kernel time, achieved tensor-core utilization, and how much of the
+  gain is the library versus the fusion decisions
+
 ## Results
 
 All measurements are in the generated **[comparison report](docs/report/gtx-1660-ti.md)**
@@ -214,6 +235,18 @@ docs/
 Stages 1 (baseline), 2 (fusion analysis), 3 (reproducible pipeline) and 4 (own fusing
 compiler) done. Results: [comparison report](docs/report/gtx-1660-ti.md); explanations:
 [findings](docs/2_fusion_analysis/findings.md), [own compiler](docs/4_own_compiler/own_compiler.md).
+
+### TODO
+
+- **Remote runs on a rented H100.** Needed for Stage 7, and useful to repeat Stages 1–4 on a GPU
+  closer to what XLA GPU targets. Provider and instance type are not decided yet. Scripts to add:
+  - provision or connect to the instance, clone the repo, `uv sync`, check driver, CUDA version
+    and that `nvcc` is available (TK needs CUDA 12.8+)
+  - run `collect.py` for every implementation and `report.py`, then copy `results/<machine>/`
+    and `docs/report/<machine>.md` back
+  - check before renting: Nsight Compute needs access to GPU performance counters, which
+    container-based cloud instances often block; without it the per-kernel profile is missing
+  - stop the instance at the end, so an unattended run does not keep billing
 
 ### FIXME
 

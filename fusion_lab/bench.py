@@ -173,11 +173,23 @@ def measure(contestant: str, scope: str, batch: int, seq: int, run: Runner,
 # ---------------------------------------------------------------------------
 
 class Models:
-    """Loads both models once; the weights are identical (same state dict)."""
+    """Loads both models once; the weights are identical (same state dict). The JAX port's
+    parameters are loaded on first use, so processes that don't need them keep the GPU
+    memory (a torchax run already holds two copies of the weights)."""
 
     def __init__(self, attn_impl: str = "manual"):
         self.torch_model = GPT2.from_pretrained("gpt2", attn_impl=attn_impl).cuda()
-        self.jax_params = jax_gpt2.load_params()
+        self._jax_params = None
+
+    @property
+    def jax_params(self):
+        if self._jax_params is None:
+            self._jax_params = jax_gpt2.load_params()
+        return self._jax_params
+
+    @jax_params.setter
+    def jax_params(self, value):
+        self._jax_params = value
 
 
 def _inputs(scope: str, batch: int, seq: int, seed: int = 0) -> np.ndarray:

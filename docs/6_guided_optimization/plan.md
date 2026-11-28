@@ -36,7 +36,7 @@ Each becomes a flag of `fusion_lab.compiler.compile()`. All are on by default.
 | `view_index` | per-dimension view indexing instead of unravelling with `/` and `%` | exists |
 | `register_carry` | row-kernel values kept in registers across phases | exists |
 | `row_block` | row-kernel block sized for about 4 elements per thread | exists |
-| `epilogue` | bias (+GELU, +residual) as a cuBLASLt matmul epilogue | new |
+| `epilogue` | bias (+GELU, +residual) applied in the matmul: through cuBLASLt (a separate kernel on this GPU, see Stage 5) or an own GEMM template | new |
 | `attention` | q·kᵀ, causal softmax and att·v in one kernel, scores never stored | new |
 
 Measuring all 2ⁿ combinations is affordable for about 5 or 6 flags: 32–64 runs of about a
@@ -69,7 +69,12 @@ minute each (full model, one shape). With more flags, group the small ones, or s
 
 ## Rough estimates already made (one block, 4×512, TunableOp, from ncu)
 
-- `epilogue`: up to about 0.28 ms per block, about 2.5% of the full model.
+- `epilogue`: up to about 0.28 ms per block, about 2.5% of the full model, if the epilogue
+  runs inside the GEMM. Stage 5 showed that cuBLASLt's bias, residual and GELU epilogues run as
+  separate kernels in fp32 on this GPU, taking as long as the fusions they replace
+  ([PyTorch through XLA](../5_pytorch_through_xla/findings.md)). Through cuBLASLt the expected
+  gain is about zero; a real gain needs an own GEMM template that applies the epilogue in
+  registers.
 - `attention`: about 1.1–1.3 ms per block, about 10–12% of the full model (with the causal
   half skipped and 2.6–4 TFLOPS achieved in fp32).
 

@@ -80,16 +80,17 @@ Package `fusion_lab/compiler/`, design and results in [own compiler](docs/4_own_
 
 The JAX port is a separate implementation of the model, so a difference between XLA and Inductor
 could in principle come from the port rather than from the compilers. Running the *unchanged*
-PyTorch model through XLA on GPU would rule that out. There is no maintained PyTorch-to-XLA:GPU
-path anymore: PyTorch/XLA (`torch_xla`) dropped CUDA starting with release 2.8 and has been replaced
-by TorchTPU, which targets TPUs only. Two remaining options:
+PyTorch model through XLA rules that out. There is no maintained PyTorch-to-XLA:GPU path:
+PyTorch/XLA (`torch_xla`) dropped CUDA in release 2.8. This stage uses
+[torchax](https://github.com/google/torchax), which runs PyTorch code on top of JAX.
+Findings: [PyTorch through XLA](docs/5_pytorch_through_xla/findings.md).
 
-- **`torch.export` → StableHLO → XLA**: export the graph, convert it to StableHLO (XLA's input
-  format) and compile it through JAX/PJRT on the GPU. Manual, but every step is inspectable.
-- **torchax**: runs PyTorch code on top of JAX, and therefore through XLA. Least effort; experimental.
-
-If the resulting HLO matches the JAX port, it confirms the comparison is fair; if it differs, the
-difference is a finding for the fusion analysis.
+- [x] Trace the PyTorch model with torchax and `jax.jit` (`fusion_lab/torchax_gpt2.py`)
+- [x] Add it to the pipeline as implementation `torchax`: accuracy, benchmark, per-kernel profile,
+  timeline, kernel map
+- [x] Compare its HLO and kernels with the JAX port: XLA builds nearly the same program; the
+  differences come from how the PyTorch model is written (mask computed per call, qkv split,
+  attention matmul layout), so the XLA vs Inductor comparison stands
 
 ### Stage 6 — Guided optimization: predict each optimization's gain, then check it
 
@@ -177,6 +178,7 @@ uv run scripts/3_pipeline/collect.py --impl eager
 uv run scripts/3_pipeline/collect.py --impl inductor
 uv run scripts/3_pipeline/collect.py --impl xla
 uv run scripts/3_pipeline/collect.py --impl own
+uv run scripts/3_pipeline/collect.py --impl torchax
 uv run scripts/3_pipeline/report.py              # docs/report/<machine>.md
 ```
 
@@ -211,6 +213,7 @@ fusion_lab/
   bench.py         benchmark harness (shared measurement for all contestants)
   pipeline.py      Stage 3: configurations, trials, intermediate reports
   compiler/        Stage 4: capture, ir, passes, fusion, codegen, runtime
+  torchax_gpt2.py  Stage 5: the PyTorch model through XLA via torchax
 scripts/
   1_baseline/          check_torch_gpt2.py, check_jax_gpt2.py, check_compilers.py, bench.py
   2_fusion_analysis/   dump_kernels.py, profile_kernels.py, timeline.py, jax_overhead.py
@@ -219,22 +222,25 @@ scripts/
 results/
   <machine>/           one folder per GPU, e.g. gtx-1660-ti/
     machine.json       GPU, driver, OS, package versions
-    <impl>.json/.md    intermediate report per implementation (eager, inductor, xla, own)
+    <impl>.json/.md    intermediate report per implementation (eager, inductor, xla, own, torchax)
     raw/<impl>/        raw output of every trial; dumps/ and logs/ are git-ignored
   adhoc/               output of scripts run by hand (git-ignored)
 docs/
   2_fusion_analysis/   findings.md, kernel_map.md, kernel_profile.md, timeline.md
   3_pipeline/          pipeline.md: how to reproduce everything
   4_own_compiler/      own_compiler.md: design and results of the own compiler
+  5_pytorch_through_xla/ findings.md: the unchanged PyTorch model through XLA
   6_guided_optimization/ plan.md: plan for Stage 6
   report/<machine>.md  generated comparison report
 ```
 
 ## Status
 
-Stages 1 (baseline), 2 (fusion analysis), 3 (reproducible pipeline) and 4 (own fusing
-compiler) done. Results: [comparison report](docs/report/gtx-1660-ti.md); explanations:
-[findings](docs/2_fusion_analysis/findings.md), [own compiler](docs/4_own_compiler/own_compiler.md).
+Stages 1 (baseline), 2 (fusion analysis), 3 (reproducible pipeline), 4 (own fusing
+compiler) and 5 (PyTorch through XLA) done. Results: [comparison report](docs/report/gtx-1660-ti.md);
+explanations: [findings](docs/2_fusion_analysis/findings.md),
+[own compiler](docs/4_own_compiler/own_compiler.md),
+[PyTorch through XLA](docs/5_pytorch_through_xla/findings.md). Next: Stage 6, guided optimization.
 
 ### TODO
 

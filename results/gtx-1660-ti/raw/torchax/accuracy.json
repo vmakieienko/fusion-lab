@@ -1,0 +1,15 @@
+{
+  "reference": "transformers GPT2LMHeadModel (eager attention, fp32)",
+  "batch": 4,
+  "seq": 128,
+  "tol": 0.001,
+  "results": [
+    {
+      "variant": "torchax + jax.jit",
+      "max_abs_diff": 0.00089263916015625,
+      "argmax_agree": 1.0,
+      "ok": true,
+      "first_call_s": 1.6261544939989108
+    }
+  ]
+}

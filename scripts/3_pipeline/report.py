@@ -1,6 +1,6 @@
 """Build the comparison report docs/report/<machine>.md from the intermediate reports.
 
-Reads results/<machine>/<impl>.json for eager, inductor, xla and own. By default, an
+Reads results/<machine>/<impl>.json for eager, inductor, xla, own and torchax. By default, an
 implementation whose intermediate report is missing is collected first (collect.py, which
 itself resumes: only missing trials run). Every table and number in the report comes from
 those files; the Stage 2 docs link to its sections.
@@ -144,6 +144,7 @@ def build(slug: str, S: dict) -> str:
           "uv run scripts/3_pipeline/collect.py --impl inductor   # ~15 min (--quick: skip forced autotuning, ~9 min)",
           "uv run scripts/3_pipeline/collect.py --impl xla        # ~5 min",
           "uv run scripts/3_pipeline/collect.py --impl own        # ~5 min",
+          "uv run scripts/3_pipeline/collect.py --impl torchax    # ~4 min",
           "uv run scripts/3_pipeline/report.py --collect none     # this file",
           "```", ""]
 
@@ -192,6 +193,18 @@ def build(slug: str, S: dict) -> str:
                   f"{f(tot('own', 'tunableop', 'generated', 'count'), 'd')}, {f(tot('own', 'tunableop', 'generated', 'time_ms'), '.2f')} ms, "
                   f"{f(tot('own', 'tunableop', 'generated', 'dram_MB'), '.0f')} MB DRAM.")
     cx, ci, ca = (row(*a) for a in (("xla", "default"), ("inductor", "default"), ("inductor", "autotune")))
+    if row("torchax", "default"):
+        tr, xr = row("torchax", "default"), row("xla", "default")
+        tb, xb = row("torchax", "default", "block"), row("xla", "default", "block")
+        kn.append(f"Unchanged PyTorch model through XLA (torchax, Stage 5) vs the JAX port, full model: "
+                  f"**{f(tr['latency_ms_median'])} vs {f(xr and xr['latency_ms_median'])} ms** "
+                  f"({f(pct(tr['latency_ms_median'], xr and xr['latency_ms_median']), '+.1f')}%), kernels per call {tr['kernels']} vs "
+                  f"{xr and xr['kernels']}; one block {f(tb and tb['latency_ms_median'])} vs {f(xb and xb['latency_ms_median'])} ms. "
+                  f"Per block (ncu): generated kernels {f(tot('torchax', 'default', 'generated', 'count'), 'd')} vs "
+                  f"{f(tot('xla', 'default', 'generated', 'count'), 'd')}, {f(tot('torchax', 'default', 'generated', 'time_ms'), '.2f')} vs "
+                  f"{f(tot('xla', 'default', 'generated', 'time_ms'), '.2f')} ms, {f(tot('torchax', 'default', 'generated', 'dram_MB'), '.0f')} vs "
+                  f"{f(tot('xla', 'default', 'generated', 'dram_MB'), '.0f')} MB DRAM; matmul library "
+                  f"{f(tot('torchax', 'default', 'matmul_library', 'time_ms'), '.2f')} vs {f(tot('xla', 'default', 'matmul_library', 'time_ms'), '.2f')} ms.")
     co = row("own", "default")
     kn.append(f"Cold compile, full model: XLA {f(cx and cx['compile_s'], '.1f')} s, Inductor {f(ci and ci['compile_s'], '.1f')} s, "
               f"Inductor forced autotune {f(ca and ca['compile_s'], '.0f')} s"

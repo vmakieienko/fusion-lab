@@ -1,0 +1,27 @@
+contestant,idx,kernel,grid,block,time_us,read_MB,write_MB
+torchax_jit,0,loop_not_fusion,"(512, 1, 1)","(128, 1, 1)",4.576,0.266464,0.0
+torchax_jit,1,input_reduce_fusion_5,"(512, 1, 1)","(256, 1, 1)",29.664,6.402464,0.603008
+torchax_jit,2,loop_multiply_fusion,"(16, 1, 1)","(128, 1, 1)",2.368,0.010912,0.000128
+torchax_jit,3,input_reduce_fusion_4,"(512, 1, 1)","(256, 1, 1)",26.272,6.499744,0.010784
+torchax_jit,4,loop_rsqrt_fusion_1,"(16, 1, 1)","(128, 1, 1)",2.432,0.036256,0.002432
+torchax_jit,5,loop_add_fusion_1,"(3072, 1, 1)","(128, 1, 1)",52.64,6.329728,6.127392
+torchax_jit,6,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(36, 32, 1)","(8, 16, 1)",2542.688,246.54912,18.427584
+torchax_jit,7,input_transpose_fusion_1,"(1536, 1, 1)","(128, 1, 1)",54.88,6.43344,6.083712
+torchax_jit,8,input_transpose_fusion,"(1536, 1, 1)","(128, 1, 1)",193.76,15.932832,12.402304
+torchax_jit,9,volta_sgemm_32x128_nn,"(16, 4, 48)","(256, 1, 1)",634.304,14.21024,50.1512
+torchax_jit,10,input_reduce_fusion_1,"(3072, 1, 1)","(256, 1, 1)",203.424,52.851872,0.689152
+torchax_jit,11,input_reduce_fusion_2,"(3072, 1, 1)","(256, 1, 1)",205.28,53.320192,0.693632
+torchax_jit,12,loop_divide_fusion,"(24576, 1, 1)","(128, 1, 1)",457.664,62.94816,50.160288
+torchax_jit,13,volta_sgemm_32x128_nn,"(2, 4, 48)","(256, 1, 1)",597.28,79.443712,6.476448
+torchax_jit,14,loop_transpose_fusion,"(3072, 1, 1)","(128, 1, 1)",48.48,6.302624,5.520032
+torchax_jit,15,volta_sgemm_64x64_tn,"(12, 32, 1)","(64, 1, 1)",676.96,60.854848,5.891776
+torchax_jit,16,"void cublasLt::globalKernel<8, 32, float, float, float, 1, 1, 1>(int, int, long, T3 *, cublasLtEpilogue_t, int, T4 *, long, void *, long, long, long, T5 *, long, int *)","(96, 6, 1)","(8, 32, 1)",82.56,6.309696,6.203328
+torchax_jit,17,input_reduce_fusion,"(512, 1, 1)","(256, 1, 1)",29.6,6.299552,0.602624
+torchax_jit,18,loop_multiply_fusion,"(16, 1, 1)","(128, 1, 1)",2.4,0.010656,0.000128
+torchax_jit,19,input_reduce_fusion_3,"(512, 1, 1)","(256, 1, 1)",29.28,6.359712,0.605056
+torchax_jit,20,loop_rsqrt_fusion_1,"(16, 1, 1)","(128, 1, 1)",2.496,0.010656,0.001792
+torchax_jit,21,loop_add_fusion,"(3072, 1, 1)","(128, 1, 1)",56.672,6.32896,6.12624
+torchax_jit,22,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(48, 32, 1)","(8, 16, 1)",3394.304,328.089344,25.346336
+torchax_jit,23,"void cublasLt::globalKernel<8, 32, float, float, float, 1, 0, 4>(int, int, long, T3 *, cublasLtEpilogue_t, int, T4 *, long, void *, long, long, long, T5 *, long, int *)","(384, 2, 1)","(8, 32, 1)",203.072,25.249088,24.413696
+torchax_jit,24,volta_sgemm_64x64_tn,"(12, 32, 1)","(64, 1, 1)",6256.928,654.705536,6.744992
+torchax_jit,25,"void cublasLt::globalKernel<8, 32, float, float, float, 1, 1, 1>(int, int, long, T3 *, cublasLtEpilogue_t, int, T4 *, long, void *, long, long, long, T5 *, long, int *)","(96, 6, 1)","(8, 32, 1)",86.432,6.467136,6.202208

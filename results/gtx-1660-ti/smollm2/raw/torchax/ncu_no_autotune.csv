@@ -1,0 +1,25 @@
+contestant,idx,kernel,grid,block,time_us,read_MB,write_MB
+torchax_jit,0,input_reduce_fusion_2,"(512, 1, 1)","(256, 1, 1)",20.832,4.766688,0.0936
+torchax_jit,1,loop_rsqrt_fusion_1,"(16, 1, 1)","(128, 1, 1)",1.6,0.014496,0.0
+torchax_jit,2,loop_multiply_fusion_2,"(2304, 1, 1)","(128, 1, 1)",36.704,4.807424,3.915808
+torchax_jit,3,wrapped_concatenate,"(648, 1, 1)","(128, 1, 1)",15.488,2.253952,1.430752
+torchax_jit,4,volta_sgemm_128x32_tn,"(8, 64, 1)","(256, 1, 1)",830.272,34.365632,7.342528
+torchax_jit,5,input_concatenate_fusion_1,"(384, 1, 1)","(128, 1, 1)",11.808,1.877888,0.797088
+torchax_jit,6,wrapped_broadcast,"(2304, 1, 1)","(128, 1, 1)",24.32,1.630624,3.88144
+torchax_jit,7,input_concatenate_fusion,"(1152, 1, 1)","(128, 1, 1)",37.856,5.235968,3.941152
+torchax_jit,8,volta_sgemm_32x128_tn,"(16, 4, 36)","(256, 1, 1)",496.416,11.583936,36.968256
+torchax_jit,9,loop_not_fusion,"(512, 1, 1)","(128, 1, 1)",3.168,0.2664,0.0
+torchax_jit,10,input_reduce_fusion,"(2304, 1, 1)","(256, 1, 1)",151.68,39.896096,0.076704
+torchax_jit,11,input_reduce_fusion_1,"(2304, 1, 1)","(256, 1, 1)",157.536,41.458176,0.074784
+torchax_jit,12,loop_divide_fusion,"(18432, 1, 1)","(128, 1, 1)",342.016,47.656512,36.979776
+torchax_jit,13,loop_broadcast_fusion,"(2304, 1, 1)","(128, 1, 1)",25.824,1.674528,3.923616
+torchax_jit,14,volta_sgemm_32x128_nn,"(2, 4, 36)","(256, 1, 1)",459.008,65.225216,4.298176
+torchax_jit,15,loop_transpose_fusion,"(2304, 1, 1)","(128, 1, 1)",39.968,5.409696,3.944864
+torchax_jit,16,volta_sgemm_128x32_tn,"(5, 64, 1)","(256, 1, 1)",526.528,24.528576,4.337088
+torchax_jit,17,input_reduce_fusion_3,"(512, 1, 1)","(256, 1, 1)",19.584,4.723104,0.0104
+torchax_jit,18,loop_rsqrt_fusion_1,"(16, 1, 1)","(128, 1, 1)",1.568,0.010656,0.0
+torchax_jit,19,loop_multiply_fusion_1,"(2304, 1, 1)","(128, 1, 1)",36.128,4.751488,3.95344
+torchax_jit,20,wrapped_concatenate_1,"(1728, 1, 1)","(128, 1, 1)",54.912,7.139488,6.248672
+torchax_jit,21,volta_sgemm_32x128_tn,"(96, 16, 1)","(256, 1, 1)",2458.976,99.545024,24.5136
+torchax_jit,22,loop_multiply_fusion,"(6144, 1, 1)","(128, 1, 1)",148.224,25.319328,11.864096
+torchax_jit,23,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",1456.32,146.238464,4.408512

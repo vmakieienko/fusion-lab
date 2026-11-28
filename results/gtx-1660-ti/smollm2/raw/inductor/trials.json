@@ -1,0 +1,167 @@
+{
+  "accuracy": {
+    "status": "ok",
+    "seconds": 58.7,
+    "finished": "2026-11-28T19:10:49+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --model smollm2 --impl inductor --out results/gtx-1660-ti/smollm2/raw/inductor/accuracy.json",
+    "xla_flags": ""
+  },
+  "bench_default": {
+    "status": "ok",
+    "seconds": 174.2,
+    "finished": "2026-11-28T19:13:43+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/bench.py --model smollm2 --scope both --shapes 1x128 8x128 1x512 4x512 --contestants torch_compile --out results/gtx-1660-ti/smollm2/raw/inductor/bench_default.json",
+    "xla_flags": ""
+  },
+  "ncu_default": {
+    "status": "ok",
+    "seconds": 21.4,
+    "finished": "2026-11-28T19:14:05+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --model smollm2 --scope block --shape 4x512 --contestants torch_compile --out results/gtx-1660-ti/smollm2/raw/inductor/ncu_default.csv",
+    "xla_flags": ""
+  },
+  "timeline_default_block": {
+    "status": "ok",
+    "seconds": 15.2,
+    "finished": "2026-11-28T19:14:20+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model smollm2 --scope block --shape 4x512 --contestants torch_compile --out results/gtx-1660-ti/smollm2/raw/inductor/timeline_default_block.json",
+    "xla_flags": ""
+  },
+  "timeline_default_model": {
+    "status": "ok",
+    "seconds": 44.9,
+    "finished": "2026-11-28T19:15:05+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model smollm2 --scope model --shape 4x512 --contestants torch_compile --out results/gtx-1660-ti/smollm2/raw/inductor/timeline_default_model.json",
+    "xla_flags": ""
+  },
+  "bench_cublaslt": {
+    "status": "ok",
+    "seconds": 171.6,
+    "finished": "2026-11-28T19:17:56+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/bench.py --model smollm2 --scope both --shapes 1x128 8x128 1x512 4x512 --contestants torch_compile --torch-blas cublaslt --out results/gtx-1660-ti/smollm2/raw/inductor/bench_cublaslt.json",
+    "xla_flags": ""
+  },
+  "bench_tunableop": {
+    "status": "ok",
+    "seconds": 168.4,
+    "finished": "2026-11-28T19:20:45+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/bench.py --model smollm2 --scope both --shapes 1x128 8x128 1x512 4x512 --contestants torch_compile --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/smollm2/raw/inductor/bench_tunableop.json",
+    "xla_flags": ""
+  },
+  "ncu_tunableop": {
+    "status": "ok",
+    "seconds": 22.3,
+    "finished": "2026-11-28T19:21:07+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --model smollm2 --scope block --shape 4x512 --contestants torch_compile --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/smollm2/raw/inductor/ncu_tunableop.csv",
+    "xla_flags": ""
+  },
+  "timeline_tunableop_block": {
+    "status": "ok",
+    "seconds": 16.0,
+    "finished": "2026-11-28T19:21:23+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model smollm2 --scope block --shape 4x512 --contestants torch_compile --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/smollm2/raw/inductor/timeline_tunableop_block.json",
+    "xla_flags": ""
+  },
+  "timeline_tunableop_model": {
+    "status": "ok",
+    "seconds": 46.0,
+    "finished": "2026-11-28T19:22:09+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model smollm2 --scope model --shape 4x512 --contestants torch_compile --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/smollm2/raw/inductor/timeline_tunableop_model.json",
+    "xla_flags": ""
+  },
+  "bench_tunableop64": {
+    "status": "ok",
+    "seconds": 63.3,
+    "finished": "2026-11-28T19:23:12+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/bench.py --model smollm2 --scope model --shapes 4x512 --contestants torch_compile --torch-blas cublaslt --torch-tunableop 64 --out results/gtx-1660-ti/smollm2/raw/inductor/bench_tunableop64.json",
+    "xla_flags": ""
+  },
+  "bench_autotune": {
+    "status": "ok",
+    "seconds": 286.2,
+    "finished": "2026-11-28T19:27:59+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/bench.py --model smollm2 --scope model --shapes 4x512 --contestants torch_compile_autotune --out results/gtx-1660-ti/smollm2/raw/inductor/bench_autotune.json",
+    "xla_flags": ""
+  },
+  "bench_autotune_cublaslt": {
+    "status": "ok",
+    "seconds": 291.4,
+    "finished": "2026-11-28T19:32:50+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/bench.py --model smollm2 --scope model --shapes 4x512 --contestants torch_compile_autotune --torch-blas cublaslt --out results/gtx-1660-ti/smollm2/raw/inductor/bench_autotune_cublaslt.json",
+    "xla_flags": ""
+  },
+  "kernels_block_1x128": {
+    "status": "ok",
+    "seconds": 15.3,
+    "finished": "2026-11-28T19:33:05+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/dump_kernels.py --model smollm2 --compiler inductor --scope block --shape 1x128 --out results/gtx-1660-ti/smollm2/raw/inductor/dumps --json results/gtx-1660-ti/smollm2/raw/inductor/kernels_block_1x128.json",
+    "xla_flags": ""
+  },
+  "kernels_block_4x512": {
+    "status": "ok",
+    "seconds": 14.2,
+    "finished": "2026-11-28T19:33:19+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/dump_kernels.py --model smollm2 --compiler inductor --scope block --shape 4x512 --out results/gtx-1660-ti/smollm2/raw/inductor/dumps --json results/gtx-1660-ti/smollm2/raw/inductor/kernels_block_4x512.json",
+    "xla_flags": ""
+  }
+}

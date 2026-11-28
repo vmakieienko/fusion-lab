@@ -1,0 +1,17 @@
+contestant,idx,kernel,grid,block,time_us,read_MB,write_MB
+torch_compile,0,volta_sgemm_128x128_tn,"(6, 16, 1)","(256, 1, 1)",484.896,19.801472,5.45952
+torch_compile,1,volta_sgemm_128x128_tn,"(6, 16, 1)","(256, 1, 1)",480.736,17.377152,5.482336
+torch_compile,2,triton_poi_fused_addmm_clone_transpose_view_0,"(3072, 1, 1)","(256, 1, 1)",53.184,6.829056,5.582368
+torch_compile,3,triton_poi_fused_addmm_clone_transpose_view_1,"(1, 1536, 1)","(128, 1, 1)",67.872,6.586368,5.60272
+torch_compile,4,volta_sgemm_32x128_nn,"(16, 4, 48)","(256, 1, 1)",634.336,13.337792,49.625888
+torch_compile,5,triton_per_fused__softmax_abs_all_amax_eq_mul_ne_sub_view_2,"(12288, 1, 1)","(32, 1, 1)",408.512,50.752128,49.614336
+torch_compile,6,volta_sgemm_128x128_tn,"(6, 16, 1)","(256, 1, 1)",481.952,19.025344,5.529888
+torch_compile,7,triton_poi_fused_addmm_clone_transpose_view_0,"(3072, 1, 1)","(256, 1, 1)",50.432,6.305664,5.593504
+torch_compile,8,volta_sgemm_32x128_nn,"(2, 4, 48)","(256, 1, 1)",600.224,77.70144,5.94192
+torch_compile,9,triton_poi_fused_clone_transpose_view_3,"(3072, 1, 1)","(256, 1, 1)",51.008,6.370368,5.630624
+torch_compile,10,volta_sgemm_128x128_tn,"(6, 16, 1)","(256, 1, 1)",529.248,17.543808,5.509152
+torch_compile,11,triton_per_fused_add_addmm_native_layer_norm_view_4,"(2048, 1, 1)","(32, 1, 1)",74.848,12.757952,5.572864
+torch_compile,12,volta_sgemm_128x128_tn,"(24, 16, 1)","(256, 1, 1)",2091.584,66.4736,24.465568
+torch_compile,13,triton_poi_fused_addmm_gelu_view_5,"(6144, 1, 1)","(128, 1, 1)",231.456,25.4112,24.459168
+torch_compile,14,volta_sgemm_128x128_tn,"(6, 16, 3)","(256, 1, 1)",2057.664,92.681728,18.22832
+torch_compile,15,triton_per_fused_add_addmm_native_layer_norm_view_6,"(2048, 1, 1)","(32, 1, 1)",74.208,12.622816,5.5552

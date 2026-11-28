@@ -1,0 +1,35 @@
+{
+  "config": {
+    "model": "bert",
+    "scope": "model",
+    "shape": "4x512",
+    "contestants": [
+      "torch_eager"
+    ],
+    "iters": 10,
+    "warmup": 25,
+    "torch_blas": "default",
+    "torch_tunableop": 0,
+    "xla_flags": "",
+    "tag": "",
+    "trace": "None",
+    "out": "results/gtx-1660-ti/bert/raw/eager/timeline_default_model.json",
+    "XLA_FLAGS": ""
+  },
+  "results": {
+    "torch_eager": {
+      "kernels_per_call": 238,
+      "wall_ms": 175.3722055000253,
+      "span_ms": 175.09798750000004,
+      "busy_ms": 174.22873800000036,
+      "gaps_ms": 0.8703045000002021,
+      "outside_ms": 0.28546100533490915,
+      "largest_gap_ms": 0.20896400000003632,
+      "largest_gap_between": [
+        "void (anonymous namespace)::elementwise_kernel_with_index<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}>(int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}, function_traits<at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}>::result_type*)",
+        "void at::native::vectorized_gather_kernel<16, long>(char*, char*, long*, int, long, long, long, long, bool)"
+      ],
+      "mean_gap_us": 3.672170886076802
+    }
+  }
+}

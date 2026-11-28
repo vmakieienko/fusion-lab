@@ -1,0 +1,35 @@
+{
+  "config": {
+    "model": "smollm2",
+    "scope": "block",
+    "shape": "4x512",
+    "contestants": [
+      "own_compile"
+    ],
+    "iters": 10,
+    "warmup": 25,
+    "torch_blas": "default",
+    "torch_tunableop": 0,
+    "xla_flags": "",
+    "tag": "",
+    "trace": "None",
+    "out": "results/gtx-1660-ti/smollm2/raw/own/timeline_default_block.json",
+    "XLA_FLAGS": ""
+  },
+  "results": {
+    "own_compile": {
+      "kernels_per_call": 14,
+      "wall_ms": 6.369620998157188,
+      "span_ms": 6.189121499999999,
+      "busy_ms": 6.09661450000001,
+      "gaps_ms": 0.09605800000000864,
+      "outside_ms": 0.17427600202058224,
+      "largest_gap_ms": 0.08469900000000052,
+      "largest_gap_between": [
+        "own_row_input_layernorm_0",
+        "volta_sgemm_128x32_tn"
+      ],
+      "mean_gap_us": 7.389076923077587
+    }
+  }
+}

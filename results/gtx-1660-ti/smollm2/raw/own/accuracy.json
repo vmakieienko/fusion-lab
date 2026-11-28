@@ -1,0 +1,16 @@
+{
+  "model": "smollm2",
+  "reference": "transformers HuggingFaceTB/SmolLM2-135M (eager attention, fp32)",
+  "batch": 4,
+  "seq": 128,
+  "tol": 0.001,
+  "results": [
+    {
+      "variant": "own compiler",
+      "max_abs_diff": 0.000152587890625,
+      "argmax_agree": 1.0,
+      "ok": true,
+      "first_call_s": 11.322648380999453
+    }
+  ]
+}

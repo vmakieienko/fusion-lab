@@ -1,0 +1,17 @@
+contestant,idx,kernel,grid,block,time_us,read_MB,write_MB
+torch_compile,0,volta_sgemm_64x64_tn,"(12, 32, 1)","(64, 1, 1)",645.312,45.1744,5.878176
+torch_compile,1,volta_sgemm_64x64_tn,"(12, 32, 1)","(64, 1, 1)",645.824,46.488512,5.88048
+torch_compile,2,triton_poi_fused_addmm_clone_transpose_view_0,"(1536, 1, 1)","(128, 1, 1)",51.264,6.49088,5.569376
+torch_compile,3,triton_poi_fused_addmm_clone_transpose_view_1,"(1, 1536, 1)","(128, 1, 1)",68.0,6.554816,5.6136
+torch_compile,4,volta_sgemm_32x128_nn,"(16, 4, 48)","(256, 1, 1)",635.872,14.654016,49.594016
+torch_compile,5,triton_per_fused__softmax_abs_all_amax_eq_mul_ne_sub_view_2,"(12288, 1, 1)","(32, 1, 1)",418.4,52.164736,49.638784
+torch_compile,6,volta_sgemm_64x64_tn,"(12, 32, 1)","(64, 1, 1)",670.08,47.79264,6.000608
+torch_compile,7,triton_poi_fused_addmm_clone_transpose_view_0,"(1536, 1, 1)","(128, 1, 1)",50.592,6.338816,5.577344
+torch_compile,8,volta_sgemm_32x128_nn,"(2, 4, 48)","(256, 1, 1)",639.104,79.653056,5.986848
+torch_compile,9,triton_poi_fused_clone_transpose_view_3,"(3072, 1, 1)","(256, 1, 1)",51.232,6.326144,5.65168
+torch_compile,10,volta_sgemm_64x64_tn,"(12, 32, 1)","(64, 1, 1)",679.168,57.003136,6.006048
+torch_compile,11,triton_per_fused_add_addmm_native_layer_norm_view_4,"(2048, 1, 1)","(32, 1, 1)",74.752,12.780128,5.572032
+torch_compile,12,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(48, 32, 1)","(8, 16, 1)",3502.944,323.442368,24.892256
+torch_compile,13,triton_poi_fused_addmm_gelu_view_5,"(12288, 1, 1)","(256, 1, 1)",202.144,25.189888,24.503104
+torch_compile,14,volta_sgemm_64x64_tn,"(12, 32, 1)","(64, 1, 1)",6226.816,653.921408,6.251488
+torch_compile,15,triton_per_fused_add_addmm_native_layer_norm_view_6,"(2048, 1, 1)","(32, 1, 1)",85.76,14.823136,5.600608

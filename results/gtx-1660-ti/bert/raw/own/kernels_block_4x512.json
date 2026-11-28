@@ -1,0 +1,150 @@
+{
+  "scope": "block",
+  "batch": 4,
+  "seq": 512,
+  "own": [
+    {
+      "name": "mm_self_query",
+      "kind": "library mm",
+      "function": "torch.addmm",
+      "shape": [
+        2048,
+        768
+      ],
+      "ops": [
+        "attention.self.query: addmm.default"
+      ]
+    },
+    {
+      "name": "mm_self_key",
+      "kind": "library mm",
+      "function": "torch.addmm",
+      "shape": [
+        2048,
+        768
+      ],
+      "ops": [
+        "attention.self.key: addmm.default"
+      ]
+    },
+    {
+      "name": "mm_self_value",
+      "kind": "library mm",
+      "function": "torch.addmm",
+      "shape": [
+        2048,
+        768
+      ],
+      "ops": [
+        "attention.self.value: addmm.default"
+      ]
+    },
+    {
+      "name": "own_attention",
+      "kind": "attention kernel",
+      "function": "own_attention_0",
+      "shape": [
+        4,
+        512,
+        12,
+        64
+      ],
+      "outputs": 1,
+      "reductions": 0,
+      "grid": 8,
+      "block": 256,
+      "ops": [
+        "attention.self: bmm.default"
+      ]
+    },
+    {
+      "name": "mm_output_dense",
+      "kind": "library mm",
+      "function": "torch.addmm",
+      "shape": [
+        2048,
+        768
+      ],
+      "ops": [
+        "attention.output.dense: addmm.default"
+      ]
+    },
+    {
+      "name": "own_row_add_output_LayerNorm",
+      "kind": "row kernel",
+      "function": "own_row_add_output_LayerNorm_1",
+      "shape": [
+        4,
+        512,
+        768
+      ],
+      "outputs": 2,
+      "reductions": 2,
+      "grid": 2048,
+      "block": 256,
+      "ops": [
+        ": add.Tensor",
+        "attention.output.LayerNorm: native_layer_norm.default"
+      ]
+    },
+    {
+      "name": "mm_intermediate_dense",
+      "kind": "library mm",
+      "function": "torch.addmm",
+      "shape": [
+        2048,
+        3072
+      ],
+      "ops": [
+        "intermediate.dense: addmm.default"
+      ]
+    },
+    {
+      "name": "own_pointwise_gelu",
+      "kind": "pointwise kernel",
+      "function": "own_pointwise_gelu_2",
+      "shape": [
+        4,
+        512,
+        3072
+      ],
+      "outputs": 1,
+      "reductions": 0,
+      "grid": 24576,
+      "block": 256,
+      "ops": [
+        ": gelu.default"
+      ]
+    },
+    {
+      "name": "mm_output_dense",
+      "kind": "library mm",
+      "function": "torch.addmm",
+      "shape": [
+        2048,
+        768
+      ],
+      "ops": [
+        "output.dense: addmm.default"
+      ]
+    },
+    {
+      "name": "own_row_add_output_LayerNorm",
+      "kind": "row kernel",
+      "function": "own_row_add_output_LayerNorm_1",
+      "shape": [
+        4,
+        512,
+        768
+      ],
+      "outputs": 2,
+      "reductions": 2,
+      "grid": 2048,
+      "block": 256,
+      "ops": [
+        ": add.Tensor",
+        "output.LayerNorm: native_layer_norm.default"
+      ]
+    }
+  ]
+}

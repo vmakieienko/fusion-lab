@@ -1,0 +1,16 @@
+{
+  "model": "bert",
+  "reference": "transformers google-bert/bert-base-uncased (eager attention, fp32)",
+  "batch": 4,
+  "seq": 128,
+  "tol": 0.001,
+  "results": [
+    {
+      "variant": "own compiler",
+      "max_abs_diff": 3.337860107421875e-05,
+      "argmax_agree": 1.0,
+      "ok": true,
+      "first_call_s": 3.771348987997044
+    }
+  ]
+}

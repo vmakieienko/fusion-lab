@@ -1,0 +1,15 @@
+contestant,idx,kernel,grid,block,time_us,read_MB,write_MB
+own_compile,0,own_row_input_layernorm_0,"(2048, 1, 1)","(256, 1, 1)",37.888,4.730016,4.004096
+own_compile,1,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",355.872,17.464064,4.048032
+own_compile,2,own_pointwise_self_attn_1,"(4608, 1, 1)","(256, 1, 1)",44.512,6.022912,4.00736
+own_compile,3,volta_sgemm_32x32_sliced1x4_tn,"(6, 64, 1)","(128, 1, 1)",198.048,5.661056,1.190688
+own_compile,4,own_pointwise_self_attn_2,"(1536, 1, 1)","(256, 1, 1)",13.696,1.838848,0.86848
+own_compile,5,volta_sgemm_32x32_sliced1x4_tn,"(6, 64, 1)","(128, 1, 1)",195.008,5.333504,1.18736
+own_compile,6,own_attention_3,"(8, 36, 1)","(256, 1, 1)",568.064,22.626816,4.07232
+own_compile,7,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",356.736,17.354944,4.113568
+own_compile,8,own_row_add_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.88,9.564352,8.664096
+own_compile,9,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",748.16,32.3824,11.745312
+own_compile,10,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",748.768,36.238656,11.74192
+own_compile,11,own_pointwise_mlp_5,"(12288, 1, 1)","(256, 1, 1)",164.736,28.33424,11.931136
+own_compile,12,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(9, 32, 1)","(8, 16, 1)",1185.632,58.488064,4.330272
+own_compile,13,own_pointwise_add_6,"(4608, 1, 1)","(256, 1, 1)",53.728,9.446048,3.953536

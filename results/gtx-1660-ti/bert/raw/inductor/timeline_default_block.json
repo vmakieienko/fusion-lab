@@ -1,0 +1,35 @@
+{
+  "config": {
+    "model": "bert",
+    "scope": "block",
+    "shape": "4x512",
+    "contestants": [
+      "torch_compile"
+    ],
+    "iters": 10,
+    "warmup": 25,
+    "torch_blas": "default",
+    "torch_tunableop": 0,
+    "xla_flags": "",
+    "tag": "",
+    "trace": "None",
+    "out": "results/gtx-1660-ti/bert/raw/inductor/timeline_default_block.json",
+    "XLA_FLAGS": ""
+  },
+  "results": {
+    "torch_compile": {
+      "kernels_per_call": 16,
+      "wall_ms": 14.982689499447588,
+      "span_ms": 14.565742499999999,
+      "busy_ms": 14.541153999999988,
+      "gaps_ms": 0.021773999999997073,
+      "outside_ms": 0.3460435028111748,
+      "largest_gap_ms": 0.001504000000000815,
+      "largest_gap_between": [
+        "triton_per_fused__softmax_abs_all_amax_eq_mul_ne_sub_view_2",
+        "volta_sgemm_64x64_tn"
+      ],
+      "mean_gap_us": 1.4515999999998048
+    }
+  }
+}

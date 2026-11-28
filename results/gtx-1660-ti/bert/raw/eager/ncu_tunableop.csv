@@ -1,0 +1,20 @@
+contestant,idx,kernel,grid,block,time_us,read_MB,write_MB
+torch_eager,0,volta_sgemm_128x128_tn,"(6, 16, 1)","(256, 1, 1)",484.8,19.021568,5.556832
+torch_eager,1,volta_sgemm_128x128_tn,"(6, 16, 1)","(256, 1, 1)",485.632,25.419776,5.478624
+torch_eager,2,volta_sgemm_128x128_tn,"(6, 16, 1)","(256, 1, 1)",480.352,16.351936,5.497504
+torch_eager,3,"void at::elementwise_kernel<128, 2, void at::gpu_kernel_impl_nocast<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)]>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)","(6144, 1, 1)","(128, 1, 1)",51.392,6.303104,5.521792
+torch_eager,4,"void at::elementwise_kernel<128, 2, void at::gpu_kernel_impl_nocast<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)]>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)","(6144, 1, 1)","(128, 1, 1)",96.064,6.301312,5.580032
+torch_eager,5,volta_sgemm_32x128_nn,"(16, 4, 48)","(256, 1, 1)",632.096,15.9952,49.546784
+torch_eager,6,"void at::vectorized_elementwise_kernel<4, at::AUnaryFunctor<float, float, float, binary_internal::MulFunctor<float>>, std::array<char *, 2>, 0>(int, T2, T3)","(12288, 1, 1)","(128, 1, 1)",432.064,54.431296,49.509056
+torch_eager,7,"void <unnamed>::softmax_warp_forward<float, float, float, 9, 0, 0, 32>(T2 *, const T1 *, int, int, int, const bool *, int, bool)","(6144, 1, 1)","(32, 4, 1)",407.072,50.611968,49.504416
+torch_eager,8,"void at::elementwise_kernel<128, 2, void at::gpu_kernel_impl_nocast<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)]>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)","(6144, 1, 1)","(128, 1, 1)",51.232,6.305152,5.51936
+torch_eager,9,volta_sgemm_32x128_nn,"(2, 4, 48)","(256, 1, 1)",602.528,80.578944,5.885088
+torch_eager,10,"void at::elementwise_kernel<128, 2, void at::gpu_kernel_impl_nocast<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)]>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)","(6144, 1, 1)","(128, 1, 1)",51.264,6.301312,5.537664
+torch_eager,11,volta_sgemm_128x128_tn,"(6, 16, 1)","(256, 1, 1)",480.672,17.167872,5.488928
+torch_eager,12,"void at::vectorized_elementwise_kernel<4, at::CUDAFunctor_add<float>, std::array<char *, 3>, 0>(int, T2, T3)","(1536, 1, 1)","(128, 1, 1)",80.544,14.10048,5.54688
+torch_eager,13,"void at::<unnamed>::vectorized_layer_norm_kernel<float, float, 0>(int, T2, const T1 *, const T1 *, const T1 *, T2 *, T2 *, T1 *)","(2048, 1, 1)","(32, 4, 1)",60.576,6.927488,5.551968
+torch_eager,14,volta_sgemm_128x128_tn,"(24, 16, 1)","(256, 1, 1)",1914.336,81.462592,24.372
+torch_eager,15,"void at::vectorized_elementwise_kernel<4, at::GeluCUDAKernelImpl(at::TensorIteratorBase &, at::GeluType)::[lambda() (instance 2)]::operator ()() const::[lambda() (instance 2)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, 2>, 0>(int, T2, T3)","(6144, 1, 1)","(128, 1, 1)",203.872,25.59696,24.352832
+torch_eager,16,volta_sgemm_128x128_tn,"(6, 16, 3)","(256, 1, 1)",1904.672,88.713152,18.12
+torch_eager,17,"void at::vectorized_elementwise_kernel<4, at::CUDAFunctor_add<float>, std::array<char *, 3>, 0>(int, T2, T3)","(1536, 1, 1)","(128, 1, 1)",73.28,12.758912,5.5616
+torch_eager,18,"void at::<unnamed>::vectorized_layer_norm_kernel<float, float, 0>(int, T2, const T1 *, const T1 *, const T1 *, T2 *, T2 *, T1 *)","(2048, 1, 1)","(32, 4, 1)",60.256,7.018112,5.548224

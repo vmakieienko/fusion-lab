@@ -308,8 +308,23 @@ def classify(kernel: str) -> str:
     return "generated"
 
 
-def ncu_summary(rows: list[dict], model: str = "gpt2") -> dict:
-    BLOCK_MATMULS = block_matmuls(model)
+def matmul_names(model: str, impl: str, n_mm: int) -> list[str] | None:
+    """Names of a block's matmuls in launch order, or None when the order is not known.
+
+    Names are assigned by position, which holds where the launch order follows the module:
+    eager, the own compiler (topological order; no q·kᵀ / att·v when attention is fused) and
+    every implementation of GPT-2 (checked by hand in Stage 2). Inductor and XLA reorder
+    the separate q, k, v projections of SmolLM2 and BERT."""
+    names = block_matmuls(model)
+    if impl == "own" and n_mm == len(names) - 2:
+        names = [n for n in names if n not in ("q·kᵀ", "att·v")]
+    trusted = model == "gpt2" or impl in ("eager", "own")
+    return names if trusted and n_mm == len(names) else None
+
+
+def ncu_summary(rows: list[dict], model: str = "gpt2", impl: str = "") -> dict:
+    n_mm = sum(classify(r["kernel"]) == "matmul" for r in rows)
+    BLOCK_MATMULS = matmul_names(model, impl, n_mm) or [f"matmul {i + 1}" for i in range(n_mm)]
     kernels, mm = [], 0
     for r in rows:
         cat = classify(r["kernel"])
@@ -359,7 +374,7 @@ def summarize(impl: str, mdir: Path, model: str = "gpt2") -> dict:
         p = raw / f"ncu_{c.name}.csv"
         if p.exists():
             with p.open() as f:
-                s["ncu"][c.name] = ncu_summary(list(csv.DictReader(f)), model)
+                s["ncu"][c.name] = ncu_summary(list(csv.DictReader(f)), model, impl)
         for scope in ("block", "model"):
             if (t := load(f"timeline_{c.name}_{scope}.json")):
                 s["timeline"].setdefault(c.name, {})[scope] = t["results"][c.contestant]

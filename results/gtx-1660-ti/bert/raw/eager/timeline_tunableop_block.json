@@ -1,0 +1,35 @@
+{
+  "config": {
+    "model": "bert",
+    "scope": "block",
+    "shape": "4x512",
+    "contestants": [
+      "torch_eager"
+    ],
+    "iters": 10,
+    "warmup": 25,
+    "torch_blas": "cublaslt",
+    "torch_tunableop": 8,
+    "xla_flags": "",
+    "tag": "",
+    "trace": "None",
+    "out": "results/gtx-1660-ti/bert/raw/eager/timeline_tunableop_block.json",
+    "XLA_FLAGS": ""
+  },
+  "results": {
+    "torch_eager": {
+      "kernels_per_call": 19,
+      "wall_ms": 8.836173001327552,
+      "span_ms": 8.603437999999997,
+      "busy_ms": 8.572775499999999,
+      "gaps_ms": 0.021977500000018857,
+      "outside_ms": 0.23273500132755398,
+      "largest_gap_ms": 0.005341999999996915,
+      "largest_gap_between": [
+        "void (anonymous namespace)::softmax_warp_forward<float, float, float, 9, false, false, 32>(float*, float const*, int, int, int, bool const*, int, bool)",
+        "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1} const&)::{lambda(int)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1} const&)::{lambda(int)#1})"
+      ],
+      "mean_gap_us": 1.2209722222232697
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "env": {
+    "model": "bert",
+    "gpu": "NVIDIA GeForce GTX 1660 Ti",
+    "torch": "2.14.1+cu126",
+    "jax": "0.12.1",
+    "python": "3.14.4",
+    "attn_impl": "manual",
+    "torch_blas": "_BlasBackend.Cublaslt",
+    "torch_tunableop_algos": 64,
+    "xla_flags": "",
+    "inductor_caches_disabled": true,
+    "warmup": 25,
+    "iters": 100
+  },
+  "results": [
+    {
+      "contestant": "torch_compile",
+      "scope": "model",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 15.523169437001343,
+      "latency_ms_median": 117.08915400959086,
+      "latency_ms_p90": 117.33540499699302,
+      "tokens_per_s": 17490.945402443056,
+      "kernels": 196,
+      "mem_ops": 12,
+      "kernel_names": {
+        "triton_per_fused_add_arange_embedding_native_layer_norm_select_0": 1,
+        "volta_sgemm_128x128_tn": 74,
+        "triton_poi_fused_addmm_clone_transpose_view_1": 24,
+        "triton_poi_fused_addmm_clone_transpose_view_2": 12,
+        "volta_sgemm_32x128_nn": 24,
+        "triton_per_fused__softmax_abs_all_amax_eq_mul_ne_sub_view_3": 12,
+        "triton_poi_fused_clone_transpose_view_4": 12,
+        "triton_per_fused_add_addmm_native_layer_norm_view_5": 24,
+        "triton_poi_fused_addmm_gelu_view_6": 12,
+        "triton_per_fused_addmm_gelu_native_layer_norm_view_7": 1
+      }
+    }
+  ]
+}

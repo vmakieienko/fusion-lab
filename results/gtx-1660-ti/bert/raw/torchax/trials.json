@@ -1,0 +1,101 @@
+{
+  "accuracy": {
+    "status": "ok",
+    "seconds": 10.4,
+    "finished": "2026-11-28T21:34:52+01:00",
+    "git": {
+      "commit": "c7f9a34",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --model bert --impl torchax --out results/gtx-1660-ti/bert/raw/torchax/accuracy.json",
+    "xla_flags": ""
+  },
+  "bench_default": {
+    "status": "ok",
+    "seconds": 50.6,
+    "finished": "2026-11-28T21:35:42+01:00",
+    "git": {
+      "commit": "c7f9a34",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/bench.py --model bert --scope both --shapes 1x128 8x128 1x512 4x512 --contestants torchax_jit --out results/gtx-1660-ti/bert/raw/torchax/bench_default.json",
+    "xla_flags": ""
+  },
+  "ncu_default": {
+    "status": "ok",
+    "seconds": 13.8,
+    "finished": "2026-11-28T21:35:56+01:00",
+    "git": {
+      "commit": "c7f9a34",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --model bert --scope block --shape 4x512 --contestants torchax_jit --out results/gtx-1660-ti/bert/raw/torchax/ncu_default.csv",
+    "xla_flags": ""
+  },
+  "timeline_default_block": {
+    "status": "ok",
+    "seconds": 7.8,
+    "finished": "2026-11-28T21:36:04+01:00",
+    "git": {
+      "commit": "c7f9a34",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model bert --scope block --shape 4x512 --contestants torchax_jit --out results/gtx-1660-ti/bert/raw/torchax/timeline_default_block.json",
+    "xla_flags": ""
+  },
+  "timeline_default_model": {
+    "status": "ok",
+    "seconds": 14.2,
+    "finished": "2026-11-28T21:36:18+01:00",
+    "git": {
+      "commit": "c7f9a34",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model bert --scope model --shape 4x512 --contestants torchax_jit --out results/gtx-1660-ti/bert/raw/torchax/timeline_default_model.json",
+    "xla_flags": ""
+  },
+  "bench_no_autotune": {
+    "status": "ok",
+    "seconds": 66.5,
+    "finished": "2026-11-28T21:37:25+01:00",
+    "git": {
+      "commit": "c7f9a34",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/bench.py --model bert --scope both --shapes 1x128 8x128 1x512 4x512 --contestants torchax_jit --out results/gtx-1660-ti/bert/raw/torchax/bench_no_autotune.json",
+    "xla_flags": "--xla_gpu_autotune_level=0"
+  },
+  "ncu_no_autotune": {
+    "status": "ok",
+    "seconds": 13.2,
+    "finished": "2026-11-28T21:37:38+01:00",
+    "git": {
+      "commit": "c7f9a34",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --model bert --scope block --shape 4x512 --contestants torchax_jit --out results/gtx-1660-ti/bert/raw/torchax/ncu_no_autotune.csv",
+    "xla_flags": "--xla_gpu_autotune_level=0"
+  },
+  "kernels_block_1x128": {
+    "status": "ok",
+    "seconds": 7.4,
+    "finished": "2026-11-28T21:37:45+01:00",
+    "git": {
+      "commit": "c7f9a34",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/dump_kernels.py --model bert --compiler torchax --scope block --shape 1x128 --out results/gtx-1660-ti/bert/raw/torchax/dumps --json results/gtx-1660-ti/bert/raw/torchax/kernels_block_1x128.json",
+    "xla_flags": ""
+  },
+  "kernels_block_4x512": {
+    "status": "ok",
+    "seconds": 7.5,
+    "finished": "2026-11-28T21:37:53+01:00",
+    "git": {
+      "commit": "c7f9a34",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/dump_kernels.py --model bert --compiler torchax --scope block --shape 4x512 --out results/gtx-1660-ti/bert/raw/torchax/dumps --json results/gtx-1660-ti/bert/raw/torchax/kernels_block_4x512.json",
+    "xla_flags": ""
+  }
+}

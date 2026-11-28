@@ -2,7 +2,7 @@
   "impl": "torchax",
   "model": "gpt2",
   "label": "XLA via torchax (unchanged PyTorch model)",
-  "generated_at": "2026-11-28T18:51:31+01:00",
+  "generated_at": "2026-11-28T21:39:17+01:00",
   "machine": {
     "slug": "gtx-1660-ti",
     "gpu": "NVIDIA GeForce GTX 1660 Ti",

@@ -2,11 +2,12 @@
 
 How do ML compilers decide what to fuse — and what does it cost when they get it wrong?
 
-`fusion-lab` takes one well-known model, **GPT-2 small (124M)**, compiles the same forward pass with
+`fusion-lab` takes a well-known model, **GPT-2 small (124M)**, compiles the same forward pass with
 **XLA** (via JAX) and **TorchInductor** (via `torch.compile`), and compares the kernels they produce:
 which operations end up fused together, how many kernels are launched, how much intermediate data
 goes through global memory, and how fast the result runs. In the last stage, a small hand-written
-fusing compiler joins the comparison.
+fusing compiler joins the comparison. Two more models of the same size, **SmolLM2-135M** (Llama
+architecture) and **BERT-base**, form a second axis: every measurement runs on all three.
 
 ## Why
 
@@ -106,6 +107,20 @@ Plan: [guided optimization](docs/6_guided_optimization/plan.md); results:
   (TunableOp, epilogue, attention) correctly and its greedy order matches hindsight, but the
   epilogue's gain was really a library switch, and kernel-internal flags are invisible to it
 
+### Model axis — SmolLM2-135M and BERT-base beside GPT-2
+
+Models in `fusion_lab/models/`; results: [all models side by side](docs/report/gtx-1660-ti/summary.md),
+[conclusions](docs/conclusions.md).
+
+- [x] SmolLM2-135M (RMSNorm, SwiGLU, rotary, grouped-query attention) and BERT-base (bidirectional,
+  post-LN, MLM head) in PyTorch, matching Hugging Face within 1e-4
+- [x] `--model` for every script; results in `results/<machine>/<model>/`, reports in
+  `docs/report/<machine>/<model>.md`
+- [x] Own compiler: new lowerings (pow, mean, rsqrt, neg, sigmoid, cat), fused attention with
+  grouped-query heads and without a causal mask
+- [x] Run the full pipeline, including the Stage 6 ablation, on both models
+- [x] Cross-model summary with charts (`scripts/3_pipeline/summary.py`) and a written conclusion
+
 ### Stage 7 — ThunderKittens backend: the own compiler on Hopper tensor cores
 
 [ThunderKittens](https://github.com/HazyResearch/ThunderKittens) (TK) is a header-only C++ library
@@ -129,8 +144,9 @@ around tensor cores, which the GTX 1660 Ti lacks, so this stage runs on a rented
 
 ## Results
 
-All measurements are in the generated **[comparison report](docs/report/gtx-1660-ti/gpt2.md)**
-(GTX 1660 Ti, fp32). It covers accuracy, the baseline benchmark at four shapes, every
+**[Conclusions across all three models](docs/conclusions.md)**, from the generated
+[summary](docs/report/gtx-1660-ti/summary.md). The GPT-2 measurements are in the
+**[comparison report](docs/report/gtx-1660-ti/gpt2.md)** (GTX 1660 Ti, fp32). It covers accuracy, the baseline benchmark at four shapes, every
 configuration, per-kernel profiles, the kernel map, the timeline and JAX's per-call overhead.
 The [fusion-analysis findings](docs/2_fusion_analysis/findings.md) explain the numbers.
 
@@ -151,6 +167,10 @@ In short:
   epilogues bring the full model to 117.5 ms with TunableOp, 13% faster than XLA and 10% faster
   than Inductor. A cost model calibrated on one profile ranked the big optimizations correctly,
   but mistook a matmul-library switch for an epilogue gain and can't see kernel-internal changes.
+- **The ranking holds on SmolLM2 and BERT.** XLA wins out of the box, Inductor wins with equal
+  matmuls, and the own compiler wins overall: 12% faster than the best other on SmolLM2, 5% on
+  BERT. Attention fusion matters most for the narrow, grouped-query SmolLM2 and least for
+  bidirectional BERT.
 
 To reproduce everything, see [docs/3_pipeline/pipeline.md](docs/3_pipeline/pipeline.md).
 
@@ -181,12 +201,9 @@ pulled from the CUDA 12.6 wheel index (configured in `pyproject.toml`).
 uv sync   # creates .venv and installs everything from uv.lock
 
 # Everything, reproducibly: all checks and measurements per implementation, then the report
-uv run scripts/3_pipeline/collect.py --impl eager
-uv run scripts/3_pipeline/collect.py --impl inductor
-uv run scripts/3_pipeline/collect.py --impl xla
-uv run scripts/3_pipeline/collect.py --impl own
-uv run scripts/3_pipeline/collect.py --impl torchax
-uv run scripts/3_pipeline/report.py              # docs/report/<machine>/<model>.md, summary.md
+uv run scripts/3_pipeline/report.py              # collects every model × implementation, then
+                                                 # docs/report/<machine>/<model>.md, summary.md
+uv run scripts/3_pipeline/collect.py --model smollm2 --impl own   # or one model and implementation
 ```
 
 The individual scripts also run on their own and write to `results/adhoc/` (git-ignored):
@@ -254,7 +271,9 @@ docs/
 ## Status
 
 Stages 1 (baseline), 2 (fusion analysis), 3 (reproducible pipeline), 4 (own fusing
-compiler), 5 (PyTorch through XLA) and 6 (guided optimization) done. Results: [comparison report](docs/report/gtx-1660-ti/gpt2.md);
+compiler), 5 (PyTorch through XLA) and 6 (guided optimization) done, on GPT-2, SmolLM2 and BERT.
+Results: [conclusions](docs/conclusions.md), [all models](docs/report/gtx-1660-ti/summary.md),
+[GPT-2 report](docs/report/gtx-1660-ti/gpt2.md);
 explanations: [findings](docs/2_fusion_analysis/findings.md),
 [own compiler](docs/4_own_compiler/own_compiler.md),
 [PyTorch through XLA](docs/5_pytorch_through_xla/findings.md),

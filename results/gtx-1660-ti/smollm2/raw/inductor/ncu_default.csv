@@ -1,0 +1,19 @@
+contestant,idx,kernel,grid,block,time_us,read_MB,write_MB
+torch_compile,0,triton_per_fused_add_mean_mul_pow_rsqrt_0,"(2048, 1, 1)","(32, 1, 1)",44.576,5.875904,3.99952
+torch_compile,1,volta_sgemm_128x32_tn,"(5, 64, 1)","(256, 1, 1)",523.424,23.054656,4.397984
+torch_compile,2,volta_sgemm_32x128_tn,"(6, 16, 1)","(256, 1, 1)",159.616,7.263168,0.925728
+torch_compile,3,triton_poi_fused__unsafe_view_add_cat_clone_mul_neg_slice_transpose_view_1,"(1152, 1, 1)","(128, 1, 1)",42.176,5.877248,4.010144
+torch_compile,4,triton_poi_fused__unsafe_view_add_cat_clone_expand_mul_neg_slice_transpose_unsqueeze_view_2,"(1152, 1, 1)","(128, 1, 1)",35.776,2.33472,4.064864
+torch_compile,5,volta_sgemm_32x128_tn,"(16, 4, 36)","(256, 1, 1)",562.592,9.620416,37.60928
+torch_compile,6,triton_per_fused__softmax_bitwise_not_masked_fill_mul_prepare_softmax_online_slice_view_3,"(9216, 1, 1)","(32, 1, 1)",325.472,43.792768,37.010208
+torch_compile,7,volta_sgemm_32x128_tn,"(6, 16, 1)","(256, 1, 1)",165.504,7.316416,0.963616
+torch_compile,8,triton_poi_fused__unsafe_view_clone_expand_transpose_unsqueeze_view_4,"(1152, 1, 1)","(128, 1, 1)",25.888,1.611392,4.018272
+torch_compile,9,volta_sgemm_32x128_nn,"(2, 4, 36)","(256, 1, 1)",479.104,65.91808,4.419648
+torch_compile,10,triton_poi_fused_clone_transpose_view_5,"(2304, 1, 1)","(256, 1, 1)",37.76,4.724096,4.011808
+torch_compile,11,volta_sgemm_128x32_tn,"(5, 64, 1)","(256, 1, 1)",640.416,19.918656,4.399744
+torch_compile,12,triton_per_fused__unsafe_view_add_mean_mul_pow_rsqrt_6,"(2048, 1, 1)","(32, 1, 1)",54.048,9.46112,4.021984
+torch_compile,13,volta_sgemm_32x128_tn,"(48, 16, 1)","(256, 1, 1)",1302.88,45.91936,12.057504
+torch_compile,14,volta_sgemm_32x128_tn,"(48, 16, 1)","(256, 1, 1)",1357.888,47.842816,12.054688
+torch_compile,15,triton_poi_fused__unsafe_view_mul_silu_7,"(6144, 1, 1)","(256, 1, 1)",159.648,27.361536,11.96464
+torch_compile,16,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",1369.568,133.559488,4.599712
+torch_compile,17,triton_poi_fused__unsafe_view_add_8,"(1152, 1, 1)","(128, 1, 1)",73.632,14.294912,4.134176

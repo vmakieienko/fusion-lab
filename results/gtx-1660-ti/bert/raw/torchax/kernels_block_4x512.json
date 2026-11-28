@@ -1,0 +1,237 @@
+{
+  "scope": "block",
+  "batch": 4,
+  "seq": 512,
+  "torchax": [
+    {
+      "name": "wrapped_concatenate",
+      "kind": "kLoop",
+      "shape": "f32[2304,768]",
+      "ops": [
+        "x"
+      ]
+    },
+    {
+      "name": "custom-call.9",
+      "kind": "cuBLASLt matmul",
+      "shape": "f32[2048,2304]",
+      "ops": [
+        "linear/...a,ba->...b: dot_general"
+      ]
+    },
+    {
+      "name": "input_transpose_fusion.1",
+      "kind": "kInput",
+      "shape": "f32[4,768,512]",
+      "ops": [
+        "linear/...a,ba->...b: dot_general",
+        "linear: add"
+      ]
+    },
+    {
+      "name": "input_transpose_fusion",
+      "kind": "kInput",
+      "shape": "f32[4,12,512,64]",
+      "ops": [
+        "linear/...a,ba->...b: dot_general",
+        "linear: add"
+      ]
+    },
+    {
+      "name": "custom-call.10",
+      "kind": "cuBLASLt matmul",
+      "shape": "f32[48,512,512]",
+      "ops": [
+        "aten::bmm: dot_general"
+      ]
+    },
+    {
+      "name": "input_reduce_fusion.5",
+      "kind": "kInput",
+      "shape": "f32[48,512]",
+      "ops": [
+        "aten::_softmax: reduce_max"
+      ]
+    },
+    {
+      "name": "input_reduce_fusion.2",
+      "kind": "kInput",
+      "shape": "f32[4,12,512]",
+      "ops": [
+        "aten::mul.Tensor: mul",
+        "aten::_softmax: reduce_max",
+        "aten::_softmax: sub",
+        "aten::_softmax: exp",
+        "aten::_softmax: reduce_sum"
+      ]
+    },
+    {
+      "name": "loop_divide_fusion",
+      "kind": "kLoop",
+      "shape": "f32[4,12,512,512]",
+      "ops": [
+        "aten::mul.Tensor: mul",
+        "aten::_softmax: reduce_max",
+        "aten::_softmax: sub",
+        "aten::_softmax: exp",
+        "aten::_softmax: div"
+      ]
+    },
+    {
+      "name": "custom-call.11",
+      "kind": "cuBLASLt matmul",
+      "shape": "f32[48,512,64]",
+      "ops": [
+        "aten::bmm: dot_general"
+      ]
+    },
+    {
+      "name": "loop_transpose_fusion",
+      "kind": "kLoop",
+      "shape": "f32[4,512,12,64]",
+      "ops": [
+        "aten::bmm: dot_general"
+      ]
+    },
+    {
+      "name": "cublas-lt-matmul.7",
+      "kind": "cuBLASLt matmul",
+      "shape": "f32[2048,768]",
+      "ops": [
+        "linear/...a,ba->...b: dot_general"
+      ]
+    },
+    {
+      "name": "input_reduce_fusion.1",
+      "kind": "kInput",
+      "shape": "f32[4,512]",
+      "ops": [
+        "aten::add.Tensor: add",
+        "aten::native_layer_norm: reduce_sum"
+      ]
+    },
+    {
+      "name": "loop_multiply_fusion.1",
+      "kind": "kLoop",
+      "shape": "f32[4,512]",
+      "ops": [
+        "aten::native_layer_norm: div"
+      ]
+    },
+    {
+      "name": "input_reduce_fusion.4",
+      "kind": "kInput",
+      "shape": "f32[4,512]",
+      "ops": [
+        "aten::add.Tensor: add",
+        "aten::native_layer_norm: sub",
+        "aten::native_layer_norm: square",
+        "aten::native_layer_norm: reduce_sum"
+      ]
+    },
+    {
+      "name": "loop_rsqrt_fusion.1",
+      "kind": "kLoop",
+      "shape": "f32[4,512]",
+      "ops": [
+        "aten::native_layer_norm: div",
+        "aten::native_layer_norm: add",
+        "aten::native_layer_norm: rsqrt"
+      ]
+    },
+    {
+      "name": "loop_add_fusion.1",
+      "kind": "kLoop",
+      "shape": "f32[4,512,768]",
+      "ops": [
+        "aten::add.Tensor: add",
+        "aten::native_layer_norm: sub",
+        "aten::native_layer_norm: mul",
+        "aten::native_layer_norm: add"
+      ]
+    },
+    {
+      "name": "cublas-lt-matmul.8",
+      "kind": "cuBLASLt matmul",
+      "shape": "f32[2048,3072]",
+      "ops": [
+        "linear/...a,ba->...b: dot_general"
+      ]
+    },
+    {
+      "name": "loop_multiply_fusion",
+      "kind": "kLoop",
+      "shape": "f32[4,512,3072]",
+      "ops": [
+        "aten::gelu: mul",
+        "aten::gelu: neg",
+        "aten::gelu: lt",
+        "aten::gelu: abs",
+        "aten::gelu: min",
+        "aten::gelu: add",
+        "aten::gelu: sub",
+        "aten::gelu: exp2",
+        "aten::gelu: integer_pow",
+        "aten::gelu: fmuladd",
+        "aten::gelu: select_n"
+      ]
+    },
+    {
+      "name": "cublas-lt-matmul.9",
+      "kind": "cuBLASLt matmul",
+      "shape": "f32[2048,768]",
+      "ops": [
+        "linear/...a,ba->...b: dot_general"
+      ]
+    },
+    {
+      "name": "input_reduce_fusion",
+      "kind": "kInput",
+      "shape": "f32[4,512]",
+      "ops": [
+        "aten::add.Tensor: add",
+        "aten::native_layer_norm: reduce_sum"
+      ]
+    },
+    {
+      "name": "loop_multiply_fusion.2",
+      "kind": "kLoop",
+      "shape": "f32[4,512]",
+      "ops": [
+        "aten::native_layer_norm: div"
+      ]
+    },
+    {
+      "name": "input_reduce_fusion.3",
+      "kind": "kInput",
+      "shape": "f32[4,512]",
+      "ops": [
+        "aten::add.Tensor: add",
+        "aten::native_layer_norm: sub",
+        "aten::native_layer_norm: square",
+        "aten::native_layer_norm: reduce_sum"
+      ]
+    },
+    {
+      "name": "loop_rsqrt_fusion",
+      "kind": "kLoop",
+      "shape": "f32[4,512]",
+      "ops": [
+        "aten::native_layer_norm: div",
+        "aten::native_layer_norm: add",
+        "aten::native_layer_norm: rsqrt"
+      ]
+    },
+    {
+      "name": "loop_add_fusion",
+      "kind": "kLoop",
+      "shape": "f32[4,512,768]",
+      "ops": [
+        "aten::add.Tensor: add",
+        "aten::native_layer_norm: sub",
+        "aten::native_layer_norm: mul",
+        "aten::native_layer_norm: add"
+      ]
+    }
+  ]
+}

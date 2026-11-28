@@ -1,0 +1,246 @@
+{
+  "scope": "block",
+  "batch": 1,
+  "seq": 128,
+  "torchax": [
+    {
+      "name": "loop_not_fusion",
+      "kind": "kLoop",
+      "shape": "pred[1,1,128,128]",
+      "ops": [
+        "aten::bitwise_not: slice",
+        "aten::bitwise_not: not"
+      ]
+    },
+    {
+      "name": "input_transpose_fusion.2",
+      "kind": "kInput",
+      "shape": "f32[64,128]",
+      "ops": [
+        "aten::mul.Tensor: slice"
+      ]
+    },
+    {
+      "name": "input_transpose_fusion.1",
+      "kind": "kInput",
+      "shape": "f32[64,128]",
+      "ops": [
+        "aten::mul.Tensor: slice"
+      ]
+    },
+    {
+      "name": "input_reduce_fusion.1",
+      "kind": "kInput",
+      "shape": "f32[128]",
+      "ops": [
+        "aten::pow.Tensor_Scalar: pow",
+        "aten::mean.dim: reduce_sum"
+      ]
+    },
+    {
+      "name": "loop_multiply_fusion.1",
+      "kind": "kLoop",
+      "shape": "f32[1,128,576]",
+      "ops": [
+        "aten::mul.Tensor: mul",
+        "aten::mean.dim: reduce_sum",
+        "aten::mean.dim: div",
+        "aten::add.Tensor: add",
+        "aten::rsqrt: rsqrt"
+      ]
+    },
+    {
+      "name": "wrapped_concatenate",
+      "kind": "kLoop",
+      "shape": "f32[960,576]",
+      "ops": []
+    },
+    {
+      "name": "custom-call.6",
+      "kind": "cuBLASLt matmul",
+      "shape": "f32[128,960]",
+      "ops": [
+        "linear/...a,ba->...b: dot_general"
+      ]
+    },
+    {
+      "name": "input_transpose_fusion",
+      "kind": "kInput",
+      "shape": "f32[3,128,64]",
+      "ops": [
+        "linear/...a,ba->...b: dot_general"
+      ]
+    },
+    {
+      "name": "input_broadcast_transpose_fusion",
+      "kind": "kInput",
+      "shape": "f32[9,128,64]",
+      "ops": [
+        "linear/...a,ba->...b: dot_general",
+        "aten::mul.Tensor: mul",
+        "aten::neg: slice",
+        "aten::neg: mul",
+        "aten::cat: slice",
+        "aten::cat: concatenate",
+        "aten::add.Tensor: add",
+        "aten::expand: broadcast_in_dim"
+      ]
+    },
+    {
+      "name": "input_concatenate_fusion",
+      "kind": "kInput",
+      "shape": "f32[9,1,128,64]",
+      "ops": [
+        "aten::mul.Tensor: slice",
+        "aten::mul.Tensor: mul",
+        "aten::neg: slice",
+        "aten::neg: mul",
+        "aten::cat: slice",
+        "aten::cat: concatenate",
+        "aten::add.Tensor: add"
+      ]
+    },
+    {
+      "name": "wrapped_broadcast",
+      "kind": "kLoop",
+      "shape": "f32[1,3,3,128,64]",
+      "ops": [
+        "aten::expand: broadcast_in_dim"
+      ]
+    },
+    {
+      "name": "custom-call.7",
+      "kind": "cuBLASLt matmul",
+      "shape": "f32[9,128,128]",
+      "ops": [
+        "aten::bmm: dot_general"
+      ]
+    },
+    {
+      "name": "input_reduce_fusion.3",
+      "kind": "kInput",
+      "shape": "f32[9,128]",
+      "ops": [
+        "aten::bitwise_not: not",
+        "aten::masked_fill.Scalar/aten::where.ScalarSelf: broadcast_in_dim",
+        "aten::masked_fill.Scalar/aten::where.ScalarSelf: select_n",
+        "aten::_softmax: reduce_max"
+      ]
+    },
+    {
+      "name": "input_reduce_fusion.2",
+      "kind": "kInput",
+      "shape": "f32[9,128]",
+      "ops": [
+        "aten::bitwise_not: not",
+        "aten::masked_fill.Scalar/aten::where.ScalarSelf: broadcast_in_dim",
+        "aten::masked_fill.Scalar/aten::where.ScalarSelf: select_n",
+        "aten::_softmax: sub",
+        "aten::_softmax: exp",
+        "aten::_softmax: reduce_sum"
+      ]
+    },
+    {
+      "name": "loop_divide_fusion",
+      "kind": "kLoop",
+      "shape": "f32[9,128,128]",
+      "ops": [
+        "aten::bitwise_not: not",
+        "aten::masked_fill.Scalar/aten::where.ScalarSelf: broadcast_in_dim",
+        "aten::masked_fill.Scalar/aten::where.ScalarSelf: select_n",
+        "aten::_softmax: sub",
+        "aten::_softmax: exp",
+        "aten::_softmax: div"
+      ]
+    },
+    {
+      "name": "custom-call.8",
+      "kind": "cuBLASLt matmul",
+      "shape": "f32[9,128,64]",
+      "ops": [
+        "aten::bmm: dot_general"
+      ]
+    },
+    {
+      "name": "loop_transpose_fusion",
+      "kind": "kLoop",
+      "shape": "f32[1,128,9,64]",
+      "ops": [
+        "aten::bmm: dot_general",
+        "aten::transpose.int: transpose"
+      ]
+    },
+    {
+      "name": "cublas-lt-matmul.4",
+      "kind": "cuBLASLt matmul",
+      "shape": "f32[128,576]",
+      "ops": [
+        "linear/...a,ba->...b: dot_general"
+      ]
+    },
+    {
+      "name": "input_reduce_fusion",
+      "kind": "kInput",
+      "shape": "f32[128]",
+      "ops": [
+        "aten::add.Tensor: add",
+        "aten::pow.Tensor_Scalar: pow",
+        "aten::mean.dim: reduce_sum"
+      ]
+    },
+    {
+      "name": "loop_multiply_fusion.2",
+      "kind": "kLoop",
+      "shape": "f32[1,128,576]",
+      "ops": [
+        "aten::mul.Tensor: mul",
+        "aten::add.Tensor: add",
+        "aten::mean.dim: reduce_sum",
+        "aten::mean.dim: div",
+        "aten::rsqrt: rsqrt"
+      ]
+    },
+    {
+      "name": "wrapped_concatenate.1",
+      "kind": "kLoop",
+      "shape": "f32[3072,576]",
+      "ops": []
+    },
+    {
+      "name": "custom-call.9",
+      "kind": "cuBLASLt matmul",
+      "shape": "f32[128,3072]",
+      "ops": [
+        "linear/...a,ba->...b: dot_general"
+      ]
+    },
+    {
+      "name": "loop_multiply_fusion",
+      "kind": "kLoop",
+      "shape": "f32[128,1536]",
+      "ops": [
+        "linear/...a,ba->...b: dot_general",
+        "aten::silu: ge",
+        "aten::silu",
+        "aten::silu: broadcast_in_dim",
+        "aten::silu: abs",
+        "aten::silu: neg",
+        "aten::silu: exp",
+        "aten::silu: select_n",
+        "aten::silu: add",
+        "broadcast_in_dim",
+        "aten::silu: div",
+        "aten::silu: mul",
+        "aten::mul.Tensor: mul"
+      ]
+    },
+    {
+      "name": "cublas-lt-matmul.5",
+      "kind": "cuBLASLt matmul",
+      "shape": "f32[128,576]",
+      "ops": [
+        "linear/...a,ba->...b: dot_general"
+      ]
+    }
+  ]
+}

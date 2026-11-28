@@ -1,0 +1,112 @@
+{
+  "accuracy": {
+    "status": "ok",
+    "seconds": 8.6,
+    "finished": "2026-11-28T20:35:36+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --model bert --impl eager --out results/gtx-1660-ti/bert/raw/eager/accuracy.json",
+    "xla_flags": ""
+  },
+  "bench_default": {
+    "status": "ok",
+    "seconds": 50.6,
+    "finished": "2026-11-28T20:36:27+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/bench.py --model bert --scope both --shapes 1x128 8x128 1x512 4x512 --contestants torch_eager --out results/gtx-1660-ti/bert/raw/eager/bench_default.json",
+    "xla_flags": ""
+  },
+  "ncu_default": {
+    "status": "ok",
+    "seconds": 11.7,
+    "finished": "2026-11-28T20:36:38+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --model bert --scope block --shape 4x512 --contestants torch_eager --out results/gtx-1660-ti/bert/raw/eager/ncu_default.csv",
+    "xla_flags": ""
+  },
+  "timeline_default_block": {
+    "status": "ok",
+    "seconds": 7.0,
+    "finished": "2026-11-28T20:36:45+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model bert --scope block --shape 4x512 --contestants torch_eager --out results/gtx-1660-ti/bert/raw/eager/timeline_default_block.json",
+    "xla_flags": ""
+  },
+  "timeline_default_model": {
+    "status": "ok",
+    "seconds": 12.8,
+    "finished": "2026-11-28T20:36:58+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model bert --scope model --shape 4x512 --contestants torch_eager --out results/gtx-1660-ti/bert/raw/eager/timeline_default_model.json",
+    "xla_flags": ""
+  },
+  "bench_cublaslt": {
+    "status": "ok",
+    "seconds": 50.5,
+    "finished": "2026-11-28T20:37:49+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/bench.py --model bert --scope both --shapes 1x128 8x128 1x512 4x512 --contestants torch_eager --torch-blas cublaslt --out results/gtx-1660-ti/bert/raw/eager/bench_cublaslt.json",
+    "xla_flags": ""
+  },
+  "bench_tunableop": {
+    "status": "ok",
+    "seconds": 45.3,
+    "finished": "2026-11-28T20:38:34+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/bench.py --model bert --scope both --shapes 1x128 8x128 1x512 4x512 --contestants torch_eager --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/bert/raw/eager/bench_tunableop.json",
+    "xla_flags": ""
+  },
+  "ncu_tunableop": {
+    "status": "ok",
+    "seconds": 13.4,
+    "finished": "2026-11-28T20:38:47+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --model bert --scope block --shape 4x512 --contestants torch_eager --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/bert/raw/eager/ncu_tunableop.csv",
+    "xla_flags": ""
+  },
+  "timeline_tunableop_block": {
+    "status": "ok",
+    "seconds": 8.3,
+    "finished": "2026-11-28T20:38:56+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model bert --scope block --shape 4x512 --contestants torch_eager --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/bert/raw/eager/timeline_tunableop_block.json",
+    "xla_flags": ""
+  },
+  "timeline_tunableop_model": {
+    "status": "ok",
+    "seconds": 14.1,
+    "finished": "2026-11-28T20:39:10+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model bert --scope model --shape 4x512 --contestants torch_eager --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/bert/raw/eager/timeline_tunableop_model.json",
+    "xla_flags": ""
+  }
+}

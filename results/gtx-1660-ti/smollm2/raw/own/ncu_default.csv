@@ -1,0 +1,15 @@
+contestant,idx,kernel,grid,block,time_us,read_MB,write_MB
+own_compile,0,own_row_input_layernorm_0,"(2048, 1, 1)","(256, 1, 1)",37.92,4.751776,3.998208
+own_compile,1,volta_sgemm_128x32_tn,"(5, 64, 1)","(256, 1, 1)",522.336,21.252608,4.306336
+own_compile,2,own_pointwise_self_attn_1,"(4608, 1, 1)","(256, 1, 1)",39.744,5.003776,3.986432
+own_compile,3,volta_sgemm_32x128_tn,"(6, 16, 1)","(256, 1, 1)",158.816,7.815232,0.825248
+own_compile,4,own_pointwise_self_attn_2,"(1536, 1, 1)","(256, 1, 1)",13.824,1.843072,0.85568
+own_compile,5,volta_sgemm_32x128_tn,"(6, 16, 1)","(256, 1, 1)",158.944,7.749248,0.84144
+own_compile,6,own_attention_3,"(8, 36, 1)","(256, 1, 1)",571.904,10.04352,4.059392
+own_compile,7,volta_sgemm_128x32_tn,"(5, 64, 1)","(256, 1, 1)",526.336,25.050176,4.31184
+own_compile,8,own_row_add_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.528,9.532416,8.664096
+own_compile,9,volta_sgemm_32x128_tn,"(48, 16, 1)","(256, 1, 1)",1228.8,41.960896,11.926048
+own_compile,10,volta_sgemm_32x128_tn,"(48, 16, 1)","(256, 1, 1)",1230.464,49.614848,11.920928
+own_compile,11,own_pointwise_mlp_5,"(12288, 1, 1)","(256, 1, 1)",150.656,25.240992,11.986816
+own_compile,12,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",1493.472,147.460032,4.501408
+own_compile,13,own_pointwise_add_6,"(4608, 1, 1)","(256, 1, 1)",60.992,10.762016,3.982208

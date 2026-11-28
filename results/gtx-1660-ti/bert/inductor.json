@@ -1,0 +1,1443 @@
+{
+  "impl": "inductor",
+  "model": "bert",
+  "label": "TorchInductor (torch.compile)",
+  "generated_at": "2026-11-28T21:39:19+01:00",
+  "machine": {
+    "slug": "gtx-1660-ti",
+    "gpu": "NVIDIA GeForce GTX 1660 Ti",
+    "driver": "610.88",
+    "gpu_memory": "6144 MiB",
+    "compute_capability": "7.5",
+    "cpu": "Intel(R) Core(TM) i7-4790K CPU @ 4.00GHz",
+    "os": "Linux-6.6.114.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+    "wsl": true,
+    "python": "3.14.4",
+    "packages": {
+      "torch": "2.14.1+cu126",
+      "triton": "3.8.0",
+      "jax": "0.12.1",
+      "jaxlib": "0.12.1",
+      "jax-cuda12-plugin": "0.12.1",
+      "transformers": "5.24.1",
+      "numpy": "2.5.5"
+    }
+  },
+  "configs": [
+    {
+      "name": "default",
+      "label": "Inductor",
+      "contestant": "torch_compile",
+      "what": "torch.compile defaults: cuBLAS, heuristic algorithm, no GEMM autotuning on <68 SMs",
+      "torch_args": [],
+      "xla_flags": "",
+      "bench": "all",
+      "ncu": true,
+      "timeline": true,
+      "slow": false
+    },
+    {
+      "name": "cublaslt",
+      "label": "Inductor cuBLASLt",
+      "contestant": "torch_compile",
+      "what": "matmuls through cuBLASLt, heuristic algorithm",
+      "torch_args": [
+        "--torch-blas",
+        "cublaslt"
+      ],
+      "xla_flags": "",
+      "bench": "all",
+      "ncu": false,
+      "timeline": false,
+      "slow": false
+    },
+    {
+      "name": "tunableop",
+      "label": "Inductor TunableOp",
+      "contestant": "torch_compile",
+      "what": "cuBLASLt with TunableOp: 8 candidates timed per matmul shape",
+      "torch_args": [
+        "--torch-blas",
+        "cublaslt",
+        "--torch-tunableop",
+        "8"
+      ],
+      "xla_flags": "",
+      "bench": "all",
+      "ncu": true,
+      "timeline": true,
+      "slow": false
+    },
+    {
+      "name": "tunableop64",
+      "label": "Inductor TunableOp-64",
+      "contestant": "torch_compile",
+      "what": "TunableOp with 64 candidates per shape",
+      "torch_args": [
+        "--torch-blas",
+        "cublaslt",
+        "--torch-tunableop",
+        "64"
+      ],
+      "xla_flags": "",
+      "bench": "model",
+      "ncu": false,
+      "timeline": false,
+      "slow": false
+    },
+    {
+      "name": "autotune",
+      "label": "Inductor autotune",
+      "contestant": "torch_compile_autotune",
+      "what": "max-autotune-no-cudagraphs with the 68-SM check bypassed: Triton templates vs cuBLAS",
+      "torch_args": [],
+      "xla_flags": "",
+      "bench": "model",
+      "ncu": false,
+      "timeline": false,
+      "slow": true
+    },
+    {
+      "name": "autotune_cublaslt",
+      "label": "Inductor autotune cuBLASLt",
+      "contestant": "torch_compile_autotune",
+      "what": "forced max-autotune, extern matmul through cuBLASLt",
+      "torch_args": [
+        "--torch-blas",
+        "cublaslt"
+      ],
+      "xla_flags": "",
+      "bench": "model",
+      "ncu": false,
+      "timeline": false,
+      "slow": true
+    }
+  ],
+  "trials": {
+    "accuracy": {
+      "status": "ok",
+      "seconds": 30.0,
+      "finished": "2026-11-28T20:39:40+01:00",
+      "git": {
+        "commit": "1638f0e",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --model bert --impl inductor --out results/gtx-1660-ti/bert/raw/inductor/accuracy.json",
+      "xla_flags": ""
+    },
+    "bench_default": {
+      "status": "ok",
+      "seconds": 106.9,
+      "finished": "2026-11-28T20:41:27+01:00",
+      "git": {
+        "commit": "1638f0e",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/1_baseline/bench.py --model bert --scope both --shapes 1x128 8x128 1x512 4x512 --contestants torch_compile --out results/gtx-1660-ti/bert/raw/inductor/bench_default.json",
+      "xla_flags": ""
+    },
+    "ncu_default": {
+      "status": "ok",
+      "seconds": 20.2,
+      "finished": "2026-11-28T20:41:47+01:00",
+      "git": {
+        "commit": "1638f0e",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --model bert --scope block --shape 4x512 --contestants torch_compile --out results/gtx-1660-ti/bert/raw/inductor/ncu_default.csv",
+      "xla_flags": ""
+    },
+    "timeline_default_block": {
+      "status": "ok",
+      "seconds": 14.4,
+      "finished": "2026-11-28T20:42:01+01:00",
+      "git": {
+        "commit": "1638f0e",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model bert --scope block --shape 4x512 --contestants torch_compile --out results/gtx-1660-ti/bert/raw/inductor/timeline_default_block.json",
+      "xla_flags": ""
+    },
+    "timeline_default_model": {
+      "status": "ok",
+      "seconds": 27.9,
+      "finished": "2026-11-28T20:42:29+01:00",
+      "git": {
+        "commit": "1638f0e",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model bert --scope model --shape 4x512 --contestants torch_compile --out results/gtx-1660-ti/bert/raw/inductor/timeline_default_model.json",
+      "xla_flags": ""
+    },
+    "bench_cublaslt": {
+      "status": "ok",
+      "seconds": 99.7,
+      "finished": "2026-11-28T20:44:09+01:00",
+      "git": {
+        "commit": "1638f0e",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/1_baseline/bench.py --model bert --scope both --shapes 1x128 8x128 1x512 4x512 --contestants torch_compile --torch-blas cublaslt --out results/gtx-1660-ti/bert/raw/inductor/bench_cublaslt.json",
+      "xla_flags": ""
+    },
+    "bench_tunableop": {
+      "status": "ok",
+      "seconds": 95.2,
+      "finished": "2026-11-28T20:45:44+01:00",
+      "git": {
+        "commit": "1638f0e",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/1_baseline/bench.py --model bert --scope both --shapes 1x128 8x128 1x512 4x512 --contestants torch_compile --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/bert/raw/inductor/bench_tunableop.json",
+      "xla_flags": ""
+    },
+    "ncu_tunableop": {
+      "status": "ok",
+      "seconds": 22.1,
+      "finished": "2026-11-28T20:46:06+01:00",
+      "git": {
+        "commit": "1638f0e",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --model bert --scope block --shape 4x512 --contestants torch_compile --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/bert/raw/inductor/ncu_tunableop.csv",
+      "xla_flags": ""
+    },
+    "timeline_tunableop_block": {
+      "status": "ok",
+      "seconds": 15.7,
+      "finished": "2026-11-28T20:46:22+01:00",
+      "git": {
+        "commit": "1638f0e",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model bert --scope block --shape 4x512 --contestants torch_compile --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/bert/raw/inductor/timeline_tunableop_block.json",
+      "xla_flags": ""
+    },
+    "timeline_tunableop_model": {
+      "status": "ok",
+      "seconds": 28.1,
+      "finished": "2026-11-28T20:46:50+01:00",
+      "git": {
+        "commit": "1638f0e",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model bert --scope model --shape 4x512 --contestants torch_compile --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/bert/raw/inductor/timeline_tunableop_model.json",
+      "xla_flags": ""
+    },
+    "bench_tunableop64": {
+      "status": "ok",
+      "seconds": 39.0,
+      "finished": "2026-11-28T20:47:29+01:00",
+      "git": {
+        "commit": "1638f0e",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/1_baseline/bench.py --model bert --scope model --shapes 4x512 --contestants torch_compile --torch-blas cublaslt --torch-tunableop 64 --out results/gtx-1660-ti/bert/raw/inductor/bench_tunableop64.json",
+      "xla_flags": ""
+    },
+    "bench_autotune": {
+      "status": "ok",
+      "seconds": 228.4,
+      "finished": "2026-11-28T20:51:18+01:00",
+      "git": {
+        "commit": "1638f0e",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/1_baseline/bench.py --model bert --scope model --shapes 4x512 --contestants torch_compile_autotune --out results/gtx-1660-ti/bert/raw/inductor/bench_autotune.json",
+      "xla_flags": ""
+    },
+    "bench_autotune_cublaslt": {
+      "status": "ok",
+      "seconds": 215.8,
+      "finished": "2026-11-28T20:54:54+01:00",
+      "git": {
+        "commit": "1638f0e",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/1_baseline/bench.py --model bert --scope model --shapes 4x512 --contestants torch_compile_autotune --torch-blas cublaslt --out results/gtx-1660-ti/bert/raw/inductor/bench_autotune_cublaslt.json",
+      "xla_flags": ""
+    },
+    "kernels_block_1x128": {
+      "status": "ok",
+      "seconds": 14.5,
+      "finished": "2026-11-28T20:55:08+01:00",
+      "git": {
+        "commit": "1638f0e",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/2_fusion_analysis/dump_kernels.py --model bert --compiler inductor --scope block --shape 1x128 --out results/gtx-1660-ti/bert/raw/inductor/dumps --json results/gtx-1660-ti/bert/raw/inductor/kernels_block_1x128.json",
+      "xla_flags": ""
+    },
+    "kernels_block_4x512": {
+      "status": "ok",
+      "seconds": 14.0,
+      "finished": "2026-11-28T20:55:22+01:00",
+      "git": {
+        "commit": "1638f0e",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/2_fusion_analysis/dump_kernels.py --model bert --compiler inductor --scope block --shape 4x512 --out results/gtx-1660-ti/bert/raw/inductor/dumps --json results/gtx-1660-ti/bert/raw/inductor/kernels_block_4x512.json",
+      "xla_flags": ""
+    }
+  },
+  "accuracy": {
+    "model": "bert",
+    "reference": "transformers google-bert/bert-base-uncased (eager attention, fp32)",
+    "batch": 4,
+    "seq": 128,
+    "tol": 0.001,
+    "results": [
+      {
+        "variant": "torch.compile (manual)",
+        "max_abs_diff": 3.4809112548828125e-05,
+        "argmax_agree": 1.0,
+        "ok": true,
+        "first_call_s": 13.912631894010701
+      },
+      {
+        "variant": "torch.compile (sdpa)",
+        "max_abs_diff": 3.62396240234375e-05,
+        "argmax_agree": 1.0,
+        "ok": true,
+        "first_call_s": 6.120592959006899
+      }
+    ]
+  },
+  "bench": [
+    {
+      "impl": "inductor",
+      "config": "default",
+      "contestant": "torch_compile",
+      "scope": "block",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 5.856322808002005,
+      "latency_ms_median": 1.2567040030262433,
+      "latency_ms_p90": 3.476908997981809,
+      "tokens_per_s": 101853.73778691387,
+      "kernels": 13,
+      "mem_ops": 6
+    },
+    {
+      "impl": "inductor",
+      "config": "default",
+      "contestant": "torch_compile",
+      "scope": "block",
+      "batch": 8,
+      "seq": 128,
+      "compile_s": 3.163899715000298,
+      "latency_ms_median": 6.012065503455233,
+      "latency_ms_p90": 6.080115999793634,
+      "tokens_per_s": 170324.15887875645,
+      "kernels": 16,
+      "mem_ops": 5
+    },
+    {
+      "impl": "inductor",
+      "config": "default",
+      "contestant": "torch_compile",
+      "scope": "block",
+      "batch": 1,
+      "seq": 512,
+      "compile_s": 1.3358524680079427,
+      "latency_ms_median": 3.004858001077082,
+      "latency_ms_p90": 3.055908004171215,
+      "tokens_per_s": 170390.7471888772,
+      "kernels": 13,
+      "mem_ops": 4
+    },
+    {
+      "impl": "inductor",
+      "config": "default",
+      "contestant": "torch_compile",
+      "scope": "block",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 1.8879904019995593,
+      "latency_ms_median": 14.910639001755044,
+      "latency_ms_p90": 15.203638991806656,
+      "tokens_per_s": 137351.59168959438,
+      "kernels": 16,
+      "mem_ops": 0
+    },
+    {
+      "impl": "inductor",
+      "config": "default",
+      "contestant": "torch_compile",
+      "scope": "model",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 8.748511409998173,
+      "latency_ms_median": 12.109181996493135,
+      "latency_ms_p90": 13.485835996107198,
+      "tokens_per_s": 10570.491056874798,
+      "kernels": 160,
+      "mem_ops": 73
+    },
+    {
+      "impl": "inductor",
+      "config": "default",
+      "contestant": "torch_compile",
+      "scope": "model",
+      "batch": 8,
+      "seq": 128,
+      "compile_s": 10.926736300010816,
+      "latency_ms_median": 81.16246249846881,
+      "latency_ms_p90": 81.40761299000587,
+      "tokens_per_s": 12616.669929394004,
+      "kernels": 196,
+      "mem_ops": 61
+    },
+    {
+      "impl": "inductor",
+      "config": "default",
+      "contestant": "torch_compile",
+      "scope": "model",
+      "batch": 1,
+      "seq": 512,
+      "compile_s": 8.083330713998294,
+      "latency_ms_median": 39.38930249569239,
+      "latency_ms_p90": 39.66380401107017,
+      "tokens_per_s": 12998.453071261982,
+      "kernels": 160,
+      "mem_ops": 48
+    },
+    {
+      "impl": "inductor",
+      "config": "default",
+      "contestant": "torch_compile",
+      "scope": "model",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 10.971539545003907,
+      "latency_ms_median": 198.87557050242322,
+      "latency_ms_p90": 199.82052300474606,
+      "tokens_per_s": 10297.896291767249,
+      "kernels": 196,
+      "mem_ops": 0
+    },
+    {
+      "impl": "inductor",
+      "config": "cublaslt",
+      "contestant": "torch_compile",
+      "scope": "block",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 5.6658502540085465,
+      "latency_ms_median": 1.207253495522309,
+      "latency_ms_p90": 2.7201070042792708,
+      "tokens_per_s": 106025.78536715834,
+      "kernels": 13,
+      "mem_ops": 6
+    },
+    {
+      "impl": "inductor",
+      "config": "cublaslt",
+      "contestant": "torch_compile",
+      "scope": "block",
+      "batch": 8,
+      "seq": 128,
+      "compile_s": 3.1254133339971304,
+      "latency_ms_median": 5.745365007896908,
+      "latency_ms_p90": 5.797114994493313,
+      "tokens_per_s": 178230.6256595585,
+      "kernels": 16,
+      "mem_ops": 5
+    },
+    {
+      "impl": "inductor",
+      "config": "cublaslt",
+      "contestant": "torch_compile",
+      "scope": "block",
+      "batch": 1,
+      "seq": 512,
+      "compile_s": 1.339174685999751,
+      "latency_ms_median": 2.9473079994204454,
+      "latency_ms_p90": 3.0505080067086965,
+      "tokens_per_s": 173717.84696430742,
+      "kernels": 13,
+      "mem_ops": 5
+    },
+    {
+      "impl": "inductor",
+      "config": "cublaslt",
+      "contestant": "torch_compile",
+      "scope": "block",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 1.869617164004012,
+      "latency_ms_median": 12.22313199104974,
+      "latency_ms_p90": 12.367932999040931,
+      "tokens_per_s": 167551.1645869182,
+      "kernels": 16,
+      "mem_ops": 1
+    },
+    {
+      "impl": "inductor",
+      "config": "cublaslt",
+      "contestant": "torch_compile",
+      "scope": "model",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 8.450210231007077,
+      "latency_ms_median": 12.515882503066678,
+      "latency_ms_p90": 13.816235004924238,
+      "tokens_per_s": 10227.005564221066,
+      "kernels": 160,
+      "mem_ops": 73
+    },
+    {
+      "impl": "inductor",
+      "config": "cublaslt",
+      "contestant": "torch_compile",
+      "scope": "model",
+      "batch": 8,
+      "seq": 128,
+      "compile_s": 10.275202815013472,
+      "latency_ms_median": 78.0282029954833,
+      "latency_ms_p90": 78.44550399750005,
+      "tokens_per_s": 13123.45998868223,
+      "kernels": 196,
+      "mem_ops": 61
+    },
+    {
+      "impl": "inductor",
+      "config": "cublaslt",
+      "contestant": "torch_compile",
+      "scope": "model",
+      "batch": 1,
+      "seq": 512,
+      "compile_s": 7.916951492006774,
+      "latency_ms_median": 38.89900099602528,
+      "latency_ms_p90": 39.155902006314136,
+      "tokens_per_s": 13162.29175274492,
+      "kernels": 160,
+      "mem_ops": 61
+    },
+    {
+      "impl": "inductor",
+      "config": "cublaslt",
+      "contestant": "torch_compile",
+      "scope": "model",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 10.353250838001259,
+      "latency_ms_median": 167.53062999487156,
+      "latency_ms_p90": 168.0589349998627,
+      "tokens_per_s": 12224.63020680274,
+      "kernels": 196,
+      "mem_ops": 12
+    },
+    {
+      "impl": "inductor",
+      "config": "tunableop",
+      "contestant": "torch_compile",
+      "scope": "block",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 6.581242314990959,
+      "latency_ms_median": 0.9556524964864366,
+      "latency_ms_p90": 1.2225029931869358,
+      "tokens_per_s": 133939.90019448107,
+      "kernels": 13,
+      "mem_ops": 1
+    },
+    {
+      "impl": "inductor",
+      "config": "tunableop",
+      "contestant": "torch_compile",
+      "scope": "block",
+      "batch": 8,
+      "seq": 128,
+      "compile_s": 4.335641477999161,
+      "latency_ms_median": 3.8144100035424344,
+      "latency_ms_p90": 3.959609995945357,
+      "tokens_per_s": 268455.6717943308,
+      "kernels": 16,
+      "mem_ops": 5
+    },
+    {
+      "impl": "inductor",
+      "config": "tunableop",
+      "contestant": "torch_compile",
+      "scope": "block",
+      "batch": 1,
+      "seq": 512,
+      "compile_s": 2.0608416619943455,
+      "latency_ms_median": 2.258105501823593,
+      "latency_ms_p90": 2.495906999683939,
+      "tokens_per_s": 226738.74165158396,
+      "kernels": 13,
+      "mem_ops": 1
+    },
+    {
+      "impl": "inductor",
+      "config": "tunableop",
+      "contestant": "torch_compile",
+      "scope": "block",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 3.3846555069903843,
+      "latency_ms_median": 8.252371502749156,
+      "latency_ms_p90": 8.33922199672088,
+      "tokens_per_s": 248171.08625293215,
+      "kernels": 16,
+      "mem_ops": 1
+    },
+    {
+      "impl": "inductor",
+      "config": "tunableop",
+      "contestant": "torch_compile",
+      "scope": "model",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 8.869905070008826,
+      "latency_ms_median": 9.173373997327872,
+      "latency_ms_p90": 17.403744990588166,
+      "tokens_per_s": 13953.426518670813,
+      "kernels": 160,
+      "mem_ops": 12
+    },
+    {
+      "impl": "inductor",
+      "config": "tunableop",
+      "contestant": "torch_compile",
+      "scope": "model",
+      "batch": 8,
+      "seq": 128,
+      "compile_s": 11.044202854987816,
+      "latency_ms_median": 54.021490504965186,
+      "latency_ms_p90": 54.253240989055485,
+      "tokens_per_s": 18955.419230905576,
+      "kernels": 196,
+      "mem_ops": 61
+    },
+    {
+      "impl": "inductor",
+      "config": "tunableop",
+      "contestant": "torch_compile",
+      "scope": "model",
+      "batch": 1,
+      "seq": 512,
+      "compile_s": 8.424366418999853,
+      "latency_ms_median": 30.45207900868263,
+      "latency_ms_p90": 30.691780004417524,
+      "tokens_per_s": 16813.301970417728,
+      "kernels": 160,
+      "mem_ops": 12
+    },
+    {
+      "impl": "inductor",
+      "config": "tunableop",
+      "contestant": "torch_compile",
+      "scope": "model",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 11.854561701999046,
+      "latency_ms_median": 117.52880349376937,
+      "latency_ms_p90": 117.84640498808585,
+      "tokens_per_s": 17425.515610805753,
+      "kernels": 196,
+      "mem_ops": 12
+    },
+    {
+      "impl": "inductor",
+      "config": "tunableop64",
+      "contestant": "torch_compile",
+      "scope": "model",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 15.523169437001343,
+      "latency_ms_median": 117.08915400959086,
+      "latency_ms_p90": 117.33540499699302,
+      "tokens_per_s": 17490.945402443056,
+      "kernels": 196,
+      "mem_ops": 12
+    },
+    {
+      "impl": "inductor",
+      "config": "autotune",
+      "contestant": "torch_compile_autotune",
+      "scope": "model",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 193.5220607049996,
+      "latency_ms_median": 199.95802250195993,
+      "latency_ms_p90": 202.53512900671922,
+      "tokens_per_s": 10242.1496990946,
+      "kernels": 196,
+      "mem_ops": 0
+    },
+    {
+      "impl": "inductor",
+      "config": "autotune_cublaslt",
+      "contestant": "torch_compile_autotune",
+      "scope": "model",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 184.14579462600523,
+      "latency_ms_median": 172.85793699556962,
+      "latency_ms_p90": 173.86654700385407,
+      "tokens_per_s": 11847.879452897154,
+      "kernels": 196,
+      "mem_ops": 12
+    }
+  ],
+  "bench_env": {
+    "default": {
+      "model": "bert",
+      "gpu": "NVIDIA GeForce GTX 1660 Ti",
+      "torch": "2.14.1+cu126",
+      "jax": "0.12.1",
+      "python": "3.14.4",
+      "attn_impl": "manual",
+      "torch_blas": "_BlasBackend.Cublas",
+      "torch_tunableop_algos": 0,
+      "xla_flags": "",
+      "inductor_caches_disabled": true,
+      "warmup": 25,
+      "iters": 100
+    },
+    "cublaslt": {
+      "model": "bert",
+      "gpu": "NVIDIA GeForce GTX 1660 Ti",
+      "torch": "2.14.1+cu126",
+      "jax": "0.12.1",
+      "python": "3.14.4",
+      "attn_impl": "manual",
+      "torch_blas": "_BlasBackend.Cublaslt",
+      "torch_tunableop_algos": 0,
+      "xla_flags": "",
+      "inductor_caches_disabled": true,
+      "warmup": 25,
+      "iters": 100
+    },
+    "tunableop": {
+      "model": "bert",
+      "gpu": "NVIDIA GeForce GTX 1660 Ti",
+      "torch": "2.14.1+cu126",
+      "jax": "0.12.1",
+      "python": "3.14.4",
+      "attn_impl": "manual",
+      "torch_blas": "_BlasBackend.Cublaslt",
+      "torch_tunableop_algos": 8,
+      "xla_flags": "",
+      "inductor_caches_disabled": true,
+      "warmup": 25,
+      "iters": 100
+    },
+    "tunableop64": {
+      "model": "bert",
+      "gpu": "NVIDIA GeForce GTX 1660 Ti",
+      "torch": "2.14.1+cu126",
+      "jax": "0.12.1",
+      "python": "3.14.4",
+      "attn_impl": "manual",
+      "torch_blas": "_BlasBackend.Cublaslt",
+      "torch_tunableop_algos": 64,
+      "xla_flags": "",
+      "inductor_caches_disabled": true,
+      "warmup": 25,
+      "iters": 100
+    },
+    "autotune": {
+      "model": "bert",
+      "gpu": "NVIDIA GeForce GTX 1660 Ti",
+      "torch": "2.14.1+cu126",
+      "jax": "0.12.1",
+      "python": "3.14.4",
+      "attn_impl": "manual",
+      "torch_blas": "_BlasBackend.Cublas",
+      "torch_tunableop_algos": 0,
+      "xla_flags": "",
+      "inductor_caches_disabled": true,
+      "warmup": 25,
+      "iters": 100
+    },
+    "autotune_cublaslt": {
+      "model": "bert",
+      "gpu": "NVIDIA GeForce GTX 1660 Ti",
+      "torch": "2.14.1+cu126",
+      "jax": "0.12.1",
+      "python": "3.14.4",
+      "attn_impl": "manual",
+      "torch_blas": "_BlasBackend.Cublaslt",
+      "torch_tunableop_algos": 0,
+      "xla_flags": "",
+      "inductor_caches_disabled": true,
+      "warmup": 25,
+      "iters": 100
+    }
+  },
+  "ncu": {
+    "default": {
+      "scope": "block",
+      "shape": "4x512",
+      "kernels": [
+        {
+          "idx": 0,
+          "kernel": "volta_sgemm_64x64_tn",
+          "category": "matmul",
+          "op": "matmul 1",
+          "grid": "(12, 32, 1)",
+          "block": "(64, 1, 1)",
+          "time_us": 645.312,
+          "read_MB": 45.1744,
+          "write_MB": 5.878176
+        },
+        {
+          "idx": 1,
+          "kernel": "volta_sgemm_64x64_tn",
+          "category": "matmul",
+          "op": "matmul 2",
+          "grid": "(12, 32, 1)",
+          "block": "(64, 1, 1)",
+          "time_us": 645.824,
+          "read_MB": 46.488512,
+          "write_MB": 5.88048
+        },
+        {
+          "idx": 2,
+          "kernel": "triton_poi_fused_addmm_clone_transpose_view_0",
+          "category": "generated",
+          "op": "",
+          "grid": "(1536, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 51.264,
+          "read_MB": 6.49088,
+          "write_MB": 5.569376
+        },
+        {
+          "idx": 3,
+          "kernel": "triton_poi_fused_addmm_clone_transpose_view_1",
+          "category": "generated",
+          "op": "",
+          "grid": "(1, 1536, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 68.0,
+          "read_MB": 6.554816,
+          "write_MB": 5.6136
+        },
+        {
+          "idx": 4,
+          "kernel": "volta_sgemm_32x128_nn",
+          "category": "matmul",
+          "op": "matmul 3",
+          "grid": "(16, 4, 48)",
+          "block": "(256, 1, 1)",
+          "time_us": 635.872,
+          "read_MB": 14.654016,
+          "write_MB": 49.594016
+        },
+        {
+          "idx": 5,
+          "kernel": "triton_per_fused__softmax_abs_all_amax_eq_mul_ne_sub_view_2",
+          "category": "generated",
+          "op": "",
+          "grid": "(12288, 1, 1)",
+          "block": "(32, 1, 1)",
+          "time_us": 418.4,
+          "read_MB": 52.164736,
+          "write_MB": 49.638784
+        },
+        {
+          "idx": 6,
+          "kernel": "volta_sgemm_64x64_tn",
+          "category": "matmul",
+          "op": "matmul 4",
+          "grid": "(12, 32, 1)",
+          "block": "(64, 1, 1)",
+          "time_us": 670.08,
+          "read_MB": 47.79264,
+          "write_MB": 6.000608
+        },
+        {
+          "idx": 7,
+          "kernel": "triton_poi_fused_addmm_clone_transpose_view_0",
+          "category": "generated",
+          "op": "",
+          "grid": "(1536, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 50.592,
+          "read_MB": 6.338816,
+          "write_MB": 5.577344
+        },
+        {
+          "idx": 8,
+          "kernel": "volta_sgemm_32x128_nn",
+          "category": "matmul",
+          "op": "matmul 5",
+          "grid": "(2, 4, 48)",
+          "block": "(256, 1, 1)",
+          "time_us": 639.104,
+          "read_MB": 79.653056,
+          "write_MB": 5.986848
+        },
+        {
+          "idx": 9,
+          "kernel": "triton_poi_fused_clone_transpose_view_3",
+          "category": "generated",
+          "op": "",
+          "grid": "(3072, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 51.232,
+          "read_MB": 6.326144,
+          "write_MB": 5.65168
+        },
+        {
+          "idx": 10,
+          "kernel": "volta_sgemm_64x64_tn",
+          "category": "matmul",
+          "op": "matmul 6",
+          "grid": "(12, 32, 1)",
+          "block": "(64, 1, 1)",
+          "time_us": 679.168,
+          "read_MB": 57.003136,
+          "write_MB": 6.006048
+        },
+        {
+          "idx": 11,
+          "kernel": "triton_per_fused_add_addmm_native_layer_norm_view_4",
+          "category": "generated",
+          "op": "",
+          "grid": "(2048, 1, 1)",
+          "block": "(32, 1, 1)",
+          "time_us": 74.752,
+          "read_MB": 12.780128,
+          "write_MB": 5.572032
+        },
+        {
+          "idx": 12,
+          "kernel": "void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)",
+          "category": "matmul",
+          "op": "matmul 7",
+          "grid": "(48, 32, 1)",
+          "block": "(8, 16, 1)",
+          "time_us": 3502.944,
+          "read_MB": 323.442368,
+          "write_MB": 24.892256
+        },
+        {
+          "idx": 13,
+          "kernel": "triton_poi_fused_addmm_gelu_view_5",
+          "category": "generated",
+          "op": "",
+          "grid": "(12288, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 202.144,
+          "read_MB": 25.189888,
+          "write_MB": 24.503104
+        },
+        {
+          "idx": 14,
+          "kernel": "volta_sgemm_64x64_tn",
+          "category": "matmul",
+          "op": "matmul 8",
+          "grid": "(12, 32, 1)",
+          "block": "(64, 1, 1)",
+          "time_us": 6226.816,
+          "read_MB": 653.921408,
+          "write_MB": 6.251488
+        },
+        {
+          "idx": 15,
+          "kernel": "triton_per_fused_add_addmm_native_layer_norm_view_6",
+          "category": "generated",
+          "op": "",
+          "grid": "(2048, 1, 1)",
+          "block": "(32, 1, 1)",
+          "time_us": 85.76,
+          "read_MB": 14.823136,
+          "write_MB": 5.600608
+        }
+      ],
+      "totals": {
+        "matmul_library": {
+          "count": 8,
+          "time_ms": 13.645119999999999,
+          "read_MB": 1268.1295360000001,
+          "write_MB": 110.48992,
+          "dram_MB": 1378.619456
+        },
+        "matmul_epilogue": {
+          "count": 0,
+          "time_ms": 0.0,
+          "read_MB": 0,
+          "write_MB": 0,
+          "dram_MB": 0
+        },
+        "generated": {
+          "count": 8,
+          "time_ms": 1.002144,
+          "read_MB": 130.668544,
+          "write_MB": 107.726528,
+          "dram_MB": 238.395072
+        },
+        "all": {
+          "count": 16,
+          "time_ms": 14.647264,
+          "read_MB": 1398.79808,
+          "write_MB": 218.216448,
+          "dram_MB": 1617.014528
+        }
+      }
+    },
+    "tunableop": {
+      "scope": "block",
+      "shape": "4x512",
+      "kernels": [
+        {
+          "idx": 0,
+          "kernel": "volta_sgemm_128x128_tn",
+          "category": "matmul",
+          "op": "matmul 1",
+          "grid": "(6, 16, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 484.896,
+          "read_MB": 19.801472,
+          "write_MB": 5.45952
+        },
+        {
+          "idx": 1,
+          "kernel": "volta_sgemm_128x128_tn",
+          "category": "matmul",
+          "op": "matmul 2",
+          "grid": "(6, 16, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 480.736,
+          "read_MB": 17.377152,
+          "write_MB": 5.482336
+        },
+        {
+          "idx": 2,
+          "kernel": "triton_poi_fused_addmm_clone_transpose_view_0",
+          "category": "generated",
+          "op": "",
+          "grid": "(3072, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 53.184,
+          "read_MB": 6.829056,
+          "write_MB": 5.582368
+        },
+        {
+          "idx": 3,
+          "kernel": "triton_poi_fused_addmm_clone_transpose_view_1",
+          "category": "generated",
+          "op": "",
+          "grid": "(1, 1536, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 67.872,
+          "read_MB": 6.586368,
+          "write_MB": 5.60272
+        },
+        {
+          "idx": 4,
+          "kernel": "volta_sgemm_32x128_nn",
+          "category": "matmul",
+          "op": "matmul 3",
+          "grid": "(16, 4, 48)",
+          "block": "(256, 1, 1)",
+          "time_us": 634.336,
+          "read_MB": 13.337792,
+          "write_MB": 49.625888
+        },
+        {
+          "idx": 5,
+          "kernel": "triton_per_fused__softmax_abs_all_amax_eq_mul_ne_sub_view_2",
+          "category": "generated",
+          "op": "",
+          "grid": "(12288, 1, 1)",
+          "block": "(32, 1, 1)",
+          "time_us": 408.512,
+          "read_MB": 50.752128,
+          "write_MB": 49.614336
+        },
+        {
+          "idx": 6,
+          "kernel": "volta_sgemm_128x128_tn",
+          "category": "matmul",
+          "op": "matmul 4",
+          "grid": "(6, 16, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 481.952,
+          "read_MB": 19.025344,
+          "write_MB": 5.529888
+        },
+        {
+          "idx": 7,
+          "kernel": "triton_poi_fused_addmm_clone_transpose_view_0",
+          "category": "generated",
+          "op": "",
+          "grid": "(3072, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 50.432,
+          "read_MB": 6.305664,
+          "write_MB": 5.593504
+        },
+        {
+          "idx": 8,
+          "kernel": "volta_sgemm_32x128_nn",
+          "category": "matmul",
+          "op": "matmul 5",
+          "grid": "(2, 4, 48)",
+          "block": "(256, 1, 1)",
+          "time_us": 600.224,
+          "read_MB": 77.70144,
+          "write_MB": 5.94192
+        },
+        {
+          "idx": 9,
+          "kernel": "triton_poi_fused_clone_transpose_view_3",
+          "category": "generated",
+          "op": "",
+          "grid": "(3072, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 51.008,
+          "read_MB": 6.370368,
+          "write_MB": 5.630624
+        },
+        {
+          "idx": 10,
+          "kernel": "volta_sgemm_128x128_tn",
+          "category": "matmul",
+          "op": "matmul 6",
+          "grid": "(6, 16, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 529.248,
+          "read_MB": 17.543808,
+          "write_MB": 5.509152
+        },
+        {
+          "idx": 11,
+          "kernel": "triton_per_fused_add_addmm_native_layer_norm_view_4",
+          "category": "generated",
+          "op": "",
+          "grid": "(2048, 1, 1)",
+          "block": "(32, 1, 1)",
+          "time_us": 74.848,
+          "read_MB": 12.757952,
+          "write_MB": 5.572864
+        },
+        {
+          "idx": 12,
+          "kernel": "volta_sgemm_128x128_tn",
+          "category": "matmul",
+          "op": "matmul 7",
+          "grid": "(24, 16, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 2091.584,
+          "read_MB": 66.4736,
+          "write_MB": 24.465568
+        },
+        {
+          "idx": 13,
+          "kernel": "triton_poi_fused_addmm_gelu_view_5",
+          "category": "generated",
+          "op": "",
+          "grid": "(6144, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 231.456,
+          "read_MB": 25.4112,
+          "write_MB": 24.459168
+        },
+        {
+          "idx": 14,
+          "kernel": "volta_sgemm_128x128_tn",
+          "category": "matmul",
+          "op": "matmul 8",
+          "grid": "(6, 16, 3)",
+          "block": "(256, 1, 1)",
+          "time_us": 2057.664,
+          "read_MB": 92.681728,
+          "write_MB": 18.22832
+        },
+        {
+          "idx": 15,
+          "kernel": "triton_per_fused_add_addmm_native_layer_norm_view_6",
+          "category": "generated",
+          "op": "",
+          "grid": "(2048, 1, 1)",
+          "block": "(32, 1, 1)",
+          "time_us": 74.208,
+          "read_MB": 12.622816,
+          "write_MB": 5.5552
+        }
+      ],
+      "totals": {
+        "matmul_library": {
+          "count": 8,
+          "time_ms": 7.36064,
+          "read_MB": 323.942336,
+          "write_MB": 120.242592,
+          "dram_MB": 444.184928
+        },
+        "matmul_epilogue": {
+          "count": 0,
+          "time_ms": 0.0,
+          "read_MB": 0,
+          "write_MB": 0,
+          "dram_MB": 0
+        },
+        "generated": {
+          "count": 8,
+          "time_ms": 1.01152,
+          "read_MB": 127.635552,
+          "write_MB": 107.610784,
+          "dram_MB": 235.246336
+        },
+        "all": {
+          "count": 16,
+          "time_ms": 8.37216,
+          "read_MB": 451.57788800000003,
+          "write_MB": 227.853376,
+          "dram_MB": 679.431264
+        }
+      }
+    }
+  },
+  "timeline": {
+    "default": {
+      "block": {
+        "kernels_per_call": 16,
+        "wall_ms": 14.982689499447588,
+        "span_ms": 14.565742499999999,
+        "busy_ms": 14.541153999999988,
+        "gaps_ms": 0.021773999999997073,
+        "outside_ms": 0.3460435028111748,
+        "largest_gap_ms": 0.001504000000000815,
+        "largest_gap_between": [
+          "triton_per_fused__softmax_abs_all_amax_eq_mul_ne_sub_view_2",
+          "volta_sgemm_64x64_tn"
+        ],
+        "mean_gap_us": 1.4515999999998048
+      },
+      "model": {
+        "kernels_per_call": 196,
+        "wall_ms": 198.39731750107603,
+        "span_ms": 197.3126865,
+        "busy_ms": 196.9316675000012,
+        "gaps_ms": 0.3926534999994402,
+        "outside_ms": 1.0604275048199838,
+        "largest_gap_ms": 0.08361900000006427,
+        "largest_gap_between": [
+          "triton_per_fused_add_arange_embedding_native_layer_norm_select_0",
+          "volta_sgemm_64x64_tn"
+        ],
+        "mean_gap_us": 2.0136076923048214
+      }
+    },
+    "tunableop": {
+      "block": {
+        "kernels_per_call": 16,
+        "wall_ms": 8.289771503768861,
+        "span_ms": 7.7663425,
+        "busy_ms": 7.747834500000002,
+        "gaps_ms": 0.020811499999997984,
+        "outside_ms": 0.37234550262770805,
+        "largest_gap_ms": 0.002463999999999942,
+        "largest_gap_between": [
+          "triton_poi_fused_addmm_gelu_view_5",
+          "volta_sgemm_128x128_tn"
+        ],
+        "mean_gap_us": 1.387433333333199
+      },
+      "model": {
+        "kernels_per_call": 196,
+        "wall_ms": 117.05845349933952,
+        "span_ms": 116.06007199999999,
+        "busy_ms": 115.66844300000014,
+        "gaps_ms": 0.4237390000000474,
+        "outside_ms": 1.0176790005970702,
+        "largest_gap_ms": 0.10467500000004656,
+        "largest_gap_between": [
+          "triton_per_fused_add_arange_embedding_native_layer_norm_select_0",
+          "volta_sgemm_128x128_tn"
+        ],
+        "mean_gap_us": 2.173020512820756
+      }
+    }
+  },
+  "kernel_map": {
+    "block_1x128": [
+      {
+        "name": "extern_kernels.addmm",
+        "kind": "library call",
+        "nodes": "linear",
+        "aten": "aten.view, aten.t, aten.addmm"
+      },
+      {
+        "name": "extern_kernels.addmm",
+        "kind": "library call",
+        "nodes": "linear_1",
+        "aten": "aten.view, aten.t, aten.addmm"
+      },
+      {
+        "name": "extern_kernels.bmm",
+        "kind": "library call",
+        "nodes": "linear, view, q, matmul, linear_1, view_1, k, transpose_3",
+        "aten": "aten.view, aten.transpose, aten.bmm"
+      },
+      {
+        "name": "triton_per_fused__softmax_abs_all_amax_eq_mul_ne_sub_view_0",
+        "kind": "Triton",
+        "nodes": "matmul, softmax",
+        "aten": "aten.view, aten.mul, aten.eq, aten.abs, aten.ne, aten.all, aten.amax, aten.sub, aten._softmax"
+      },
+      {
+        "name": "extern_kernels.addmm",
+        "kind": "library call",
+        "nodes": "linear_2",
+        "aten": "aten.view, aten.t, aten.addmm"
+      },
+      {
+        "name": "extern_kernels.bmm",
+        "kind": "library call",
+        "nodes": "matmul, softmax, y, linear_2, view_2, v",
+        "aten": "aten.view, aten.mul, aten.all, aten.sub, aten._softmax, aten.transpose, aten.bmm"
+      },
+      {
+        "name": "triton_poi_fused_clone_transpose_view_1",
+        "kind": "Triton",
+        "nodes": "y, transpose_4, reshape",
+        "aten": "aten.view, aten.transpose, aten.clone"
+      },
+      {
+        "name": "extern_kernels.mm",
+        "kind": "library call",
+        "nodes": "y, transpose_4, reshape, linear_3",
+        "aten": "aten.view, aten.transpose, aten.clone, aten._unsafe_view, aten.t, aten.addmm"
+      },
+      {
+        "name": "triton_per_fused_add_addmm_native_layer_norm_view_2",
+        "kind": "Triton",
+        "nodes": "linear_3, add, x",
+        "aten": "aten.addmm, aten.view, aten.add, aten.native_layer_norm"
+      },
+      {
+        "name": "extern_kernels.mm",
+        "kind": "library call",
+        "nodes": "linear_4",
+        "aten": "aten.view, aten.t, aten.addmm"
+      },
+      {
+        "name": "triton_poi_fused_addmm_gelu_view_3",
+        "kind": "Triton",
+        "nodes": "linear_4, h",
+        "aten": "aten.addmm, aten.view, aten.gelu"
+      },
+      {
+        "name": "extern_kernels.mm",
+        "kind": "library call",
+        "nodes": "linear_4, h, linear_5",
+        "aten": "aten.addmm, aten.view, aten.gelu, aten.t"
+      },
+      {
+        "name": "triton_per_fused_add_addmm_native_layer_norm_view_4",
+        "kind": "Triton",
+        "nodes": "linear_5, add_1, layer_norm_1",
+        "aten": "aten.addmm, aten.view, aten.add, aten.native_layer_norm"
+      }
+    ],
+    "block_4x512": [
+      {
+        "name": "extern_kernels.mm",
+        "kind": "library call",
+        "nodes": "linear",
+        "aten": "aten.view, aten.t, aten.addmm"
+      },
+      {
+        "name": "extern_kernels.mm",
+        "kind": "library call",
+        "nodes": "linear_1",
+        "aten": "aten.view, aten.t, aten.addmm"
+      },
+      {
+        "name": "triton_poi_fused_addmm_clone_transpose_view_0",
+        "kind": "Triton",
+        "nodes": "linear, view, q, matmul",
+        "aten": "aten.addmm, aten.view, aten.transpose, aten.clone"
+      },
+      {
+        "name": "triton_poi_fused_addmm_clone_transpose_view_1",
+        "kind": "Triton",
+        "nodes": "linear_1, view_1, k, transpose_3, matmul",
+        "aten": "aten.addmm, aten.view, aten.transpose, aten.clone"
+      },
+      {
+        "name": "extern_kernels.bmm",
+        "kind": "library call",
+        "nodes": "linear, view, q, matmul, linear_1, view_1, k, transpose_3",
+        "aten": "aten.addmm, aten.view, aten.transpose, aten.clone, aten._unsafe_view, aten.bmm"
+      },
+      {
+        "name": "triton_per_fused__softmax_abs_all_amax_eq_mul_ne_sub_view_2",
+        "kind": "Triton",
+        "nodes": "matmul, softmax",
+        "aten": "aten.view, aten.mul, aten.eq, aten.abs, aten.ne, aten.all, aten.amax, aten.sub, aten._softmax"
+      },
+      {
+        "name": "extern_kernels.mm",
+        "kind": "library call",
+        "nodes": "linear_2",
+        "aten": "aten.view, aten.t, aten.addmm"
+      },
+      {
+        "name": "triton_poi_fused_addmm_clone_transpose_view_0",
+        "kind": "Triton",
+        "nodes": "linear_2, view_2, v, y",
+        "aten": "aten.addmm, aten.view, aten.transpose, aten.clone"
+      },
+      {
+        "name": "extern_kernels.bmm",
+        "kind": "library call",
+        "nodes": "matmul, softmax, y, linear_2, view_2, v",
+        "aten": "aten.view, aten.mul, aten.all, aten.sub, aten._softmax, aten.addmm, aten.transpose, aten.clone, aten._unsafe_view, aten.bmm"
+      },
+      {
+        "name": "triton_poi_fused_clone_transpose_view_3",
+        "kind": "Triton",
+        "nodes": "y, transpose_4, reshape",
+        "aten": "aten.view, aten.transpose, aten.clone"
+      },
+      {
+        "name": "extern_kernels.mm",
+        "kind": "library call",
+        "nodes": "y, transpose_4, reshape, linear_3",
+        "aten": "aten.view, aten.transpose, aten.clone, aten._unsafe_view, aten.t, aten.addmm"
+      },
+      {
+        "name": "triton_per_fused_add_addmm_native_layer_norm_view_4",
+        "kind": "Triton",
+        "nodes": "linear_3, add, x",
+        "aten": "aten.addmm, aten.view, aten.add, aten.native_layer_norm"
+      },
+      {
+        "name": "extern_kernels.mm",
+        "kind": "library call",
+        "nodes": "linear_4",
+        "aten": "aten.view, aten.t, aten.addmm"
+      },
+      {
+        "name": "triton_poi_fused_addmm_gelu_view_5",
+        "kind": "Triton",
+        "nodes": "linear_4, h",
+        "aten": "aten.addmm, aten.view, aten.gelu"
+      },
+      {
+        "name": "extern_kernels.mm",
+        "kind": "library call",
+        "nodes": "linear_4, h, linear_5",
+        "aten": "aten.addmm, aten.view, aten.gelu, aten.t"
+      },
+      {
+        "name": "triton_per_fused_add_addmm_native_layer_norm_view_6",
+        "kind": "Triton",
+        "nodes": "linear_5, add_1, layer_norm_1",
+        "aten": "aten.addmm, aten.view, aten.add, aten.native_layer_norm"
+      }
+    ]
+  },
+  "jax_overhead": null,
+  "estimate": null,
+  "ablation": null
+}

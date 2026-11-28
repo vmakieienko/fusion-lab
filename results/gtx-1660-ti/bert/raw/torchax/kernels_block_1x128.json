@@ -1,0 +1,187 @@
+{
+  "scope": "block",
+  "batch": 1,
+  "seq": 128,
+  "torchax": [
+    {
+      "name": "wrapped_concatenate",
+      "kind": "kLoop",
+      "shape": "f32[2304,768]",
+      "ops": []
+    },
+    {
+      "name": "custom-call.9",
+      "kind": "cuBLASLt matmul",
+      "shape": "f32[128,2304]",
+      "ops": [
+        "linear/...a,ba->...b: dot_general"
+      ]
+    },
+    {
+      "name": "input_add_transpose_fusion",
+      "kind": "kInput",
+      "shape": "f32[12,1,128,64]",
+      "ops": [
+        "linear/...a,ba->...b: dot_general",
+        "linear: add"
+      ]
+    },
+    {
+      "name": "custom-call.10",
+      "kind": "cuBLASLt matmul",
+      "shape": "f32[12,128,128]",
+      "ops": [
+        "aten::bmm: dot_general"
+      ]
+    },
+    {
+      "name": "input_reduce_fusion.3",
+      "kind": "kInput",
+      "shape": "f32[12,128]",
+      "ops": [
+        "aten::_softmax: reduce_max"
+      ]
+    },
+    {
+      "name": "input_reduce_fusion",
+      "kind": "kInput",
+      "shape": "f32[12,128]",
+      "ops": [
+        "aten::_softmax: sub",
+        "aten::_softmax: exp",
+        "aten::_softmax: reduce_sum"
+      ]
+    },
+    {
+      "name": "loop_divide_fusion",
+      "kind": "kLoop",
+      "shape": "f32[12,128,128]",
+      "ops": [
+        "aten::_softmax: sub",
+        "aten::_softmax: exp",
+        "aten::_softmax: div"
+      ]
+    },
+    {
+      "name": "custom-call.11",
+      "kind": "cuBLASLt matmul",
+      "shape": "f32[12,128,64]",
+      "ops": [
+        "aten::bmm: dot_general"
+      ]
+    },
+    {
+      "name": "loop_transpose_fusion",
+      "kind": "kLoop",
+      "shape": "f32[1,128,12,64]",
+      "ops": [
+        "aten::bmm: dot_general",
+        "aten::transpose.int: transpose"
+      ]
+    },
+    {
+      "name": "cublas-lt-matmul.7",
+      "kind": "cuBLASLt matmul",
+      "shape": "f32[128,768]",
+      "ops": [
+        "linear/...a,ba->...b: dot_general"
+      ]
+    },
+    {
+      "name": "input_reduce_fusion.4",
+      "kind": "kInput",
+      "shape": "f32[128]",
+      "ops": [
+        "aten::native_layer_norm: reduce_sum"
+      ]
+    },
+    {
+      "name": "input_reduce_fusion.2",
+      "kind": "kInput",
+      "shape": "f32[128]",
+      "ops": [
+        "aten::native_layer_norm: div",
+        "aten::native_layer_norm: sub",
+        "aten::native_layer_norm: square",
+        "aten::native_layer_norm: reduce_sum"
+      ]
+    },
+    {
+      "name": "loop_add_fusion.1",
+      "kind": "kLoop",
+      "shape": "f32[128,768]",
+      "ops": [
+        "aten::native_layer_norm: div",
+        "aten::native_layer_norm: sub",
+        "aten::native_layer_norm: add",
+        "aten::native_layer_norm: rsqrt",
+        "aten::native_layer_norm: mul"
+      ]
+    },
+    {
+      "name": "cublas-lt-matmul.8",
+      "kind": "cuBLASLt matmul",
+      "shape": "f32[128,3072]",
+      "ops": [
+        "linear/...a,ba->...b: dot_general"
+      ]
+    },
+    {
+      "name": "loop_multiply_fusion",
+      "kind": "kLoop",
+      "shape": "f32[128,3072]",
+      "ops": [
+        "aten::gelu: mul",
+        "aten::gelu: neg",
+        "aten::gelu: lt",
+        "aten::gelu: abs",
+        "aten::gelu: min",
+        "aten::gelu: add",
+        "aten::gelu: sub",
+        "aten::gelu: exp2",
+        "aten::gelu: integer_pow",
+        "aten::gelu: fmuladd",
+        "aten::gelu: select_n"
+      ]
+    },
+    {
+      "name": "cublas-lt-matmul.9",
+      "kind": "cuBLASLt matmul",
+      "shape": "f32[128,768]",
+      "ops": [
+        "linear/...a,ba->...b: dot_general"
+      ]
+    },
+    {
+      "name": "input_reduce_fusion.5",
+      "kind": "kInput",
+      "shape": "f32[128]",
+      "ops": [
+        "aten::native_layer_norm: reduce_sum"
+      ]
+    },
+    {
+      "name": "input_reduce_fusion.1",
+      "kind": "kInput",
+      "shape": "f32[128]",
+      "ops": [
+        "aten::native_layer_norm: div",
+        "aten::native_layer_norm: sub",
+        "aten::native_layer_norm: square",
+        "aten::native_layer_norm: reduce_sum"
+      ]
+    },
+    {
+      "name": "loop_add_fusion",
+      "kind": "kLoop",
+      "shape": "f32[128,768]",
+      "ops": [
+        "aten::native_layer_norm: div",
+        "aten::native_layer_norm: sub",
+        "aten::native_layer_norm: add",
+        "aten::native_layer_norm: rsqrt",
+        "aten::native_layer_norm: mul"
+      ]
+    }
+  ]
+}

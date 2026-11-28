@@ -1,0 +1,27 @@
+contestant,idx,kernel,grid,block,time_us,read_MB,write_MB
+torchax_jit,0,wrapped_concatenate,"(1152, 1, 1)","(128, 1, 1)",59.744,7.172992,6.97456
+torchax_jit,1,volta_sgemm_128x128_tn,"(18, 16, 1)","(256, 1, 1)",1428.512,51.496896,18.660512
+torchax_jit,2,input_transpose_fusion_1,"(1536, 1, 1)","(128, 1, 1)",52.128,6.397216,5.512864
+torchax_jit,3,input_transpose_fusion,"(1536, 1, 1)","(128, 1, 1)",176.672,14.495872,11.80448
+torchax_jit,4,volta_sgemm_32x128_nn,"(16, 4, 48)","(256, 1, 1)",633.248,15.220032,49.550656
+torchax_jit,5,input_reduce_fusion_5,"(3072, 1, 1)","(256, 1, 1)",209.024,54.533472,0.690176
+torchax_jit,6,input_reduce_fusion_2,"(3072, 1, 1)","(256, 1, 1)",190.816,50.505376,0.099104
+torchax_jit,7,loop_divide_fusion,"(24576, 1, 1)","(128, 1, 1)",407.84,50.963584,49.536096
+torchax_jit,8,volta_sgemm_32x128_nn,"(2, 4, 48)","(256, 1, 1)",599.584,79.171008,5.885632
+torchax_jit,9,loop_transpose_fusion,"(3072, 1, 1)","(128, 1, 1)",48.64,6.294176,5.522464
+torchax_jit,10,volta_sgemm_128x128_tn,"(6, 16, 1)","(256, 1, 1)",492.416,22.7424,6.111136
+torchax_jit,11,"void cublasLt::globalKernel<8, 32, float, float, float, 1, 1, 1>(int, int, long, T3 *, cublasLtEpilogue_t, int, T4 *, long, void *, long, long, long, T5 *, long, int *)","(96, 6, 1)","(8, 32, 1)",86.752,6.775104,5.61024
+torchax_jit,12,input_reduce_fusion_1,"(512, 1, 1)","(256, 1, 1)",25.376,6.295712,0.01104
+torchax_jit,13,loop_multiply_fusion_1,"(16, 1, 1)","(128, 1, 1)",1.728,0.055136,0.0
+torchax_jit,14,input_reduce_fusion_4,"(512, 1, 1)","(256, 1, 1)",32.32,7.139488,0.582432
+torchax_jit,15,loop_rsqrt_fusion_1,"(16, 1, 1)","(128, 1, 1)",2.4,0.010656,0.000384
+torchax_jit,16,loop_add_fusion_1,"(3072, 1, 1)","(128, 1, 1)",48.512,6.329216,5.534656
+torchax_jit,17,volta_sgemm_128x128_tn,"(24, 16, 1)","(256, 1, 1)",1900.0,71.117824,24.384192
+torchax_jit,18,loop_multiply_fusion,"(12288, 1, 1)","(128, 1, 1)",203.552,25.351584,24.38992
+torchax_jit,19,volta_sgemm_128x128_tn,"(6, 16, 1)","(256, 1, 1)",1850.944,73.430016,6.106272
+torchax_jit,20,"void cublasLt::globalKernel<8, 32, float, float, float, 1, 1, 1>(int, int, long, T3 *, cublasLtEpilogue_t, int, T4 *, long, void *, long, long, long, T5 *, long, int *)","(96, 6, 1)","(8, 32, 1)",90.24,8.621376,5.607392
+torchax_jit,21,input_reduce_fusion_1,"(512, 1, 1)","(256, 1, 1)",25.44,6.305184,0.01104
+torchax_jit,22,loop_multiply_fusion_1,"(16, 1, 1)","(128, 1, 1)",1.664,0.019808,0.0
+torchax_jit,23,input_reduce_fusion_4,"(512, 1, 1)","(256, 1, 1)",29.28,6.307232,0.67344
+torchax_jit,24,loop_rsqrt_fusion_1,"(16, 1, 1)","(128, 1, 1)",2.496,0.016288,0.000128
+torchax_jit,25,loop_add_fusion_1,"(3072, 1, 1)","(128, 1, 1)",48.64,6.32704,5.543872

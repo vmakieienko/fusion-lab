@@ -301,14 +301,18 @@ def build(slug: str, S: dict, model: str = "gpt2") -> str:
 
     L += section("matmuls", f"Matmuls one by one, one block, {PROFILE_SHAPE.replace('x', ' × ')}", 3)
     profiled = [(impl, c) for impl, s in S.items() for c in s["ncu"]]
-    L += ["Time (ms) / DRAM read (MB) of each matmul kernel, epilogue launches excluded.", "",
+    found = {k["op"] for i, c in profiled for k in ncu(i, c)["kernels"] if k["category"] == "matmul"}
+    mm_rows = P.block_matmuls(model) + sorted((o for o in found if o.startswith("matmul ")), key=lambda o: int(o.split()[1]))
+    L += ["Time (ms) / DRAM read (MB) of each matmul kernel, epilogue launches excluded. Matmuls are named by "
+          "launch position where that order is known (eager, own compiler, and every GPT-2 implementation); "
+          "elsewhere they appear as `matmul k` in launch order.", "",
           table(["matmul", *[label(i, c) for i, c in profiled]],
                 [[op, *[(lambda k: f"{k['time_us'] / 1e3:.2f} / {k['read_MB']:.0f}" if k else "")(matmul(i, c, op))
-                        for i, c in profiled]] for op in P.block_matmuls(model)]), ""]
+                        for i, c in profiled]] for op in mm_rows]), ""]
     L += ["Kernel chosen for each matmul:", "",
           table(["matmul", *[label(i, c) for i, c in profiled]],
                 [[op, *[(lambda k: f"`{short(k['kernel'])}`" if k else "")(matmul(i, c, op)) for i, c in profiled]]
-                 for op in P.block_matmuls(model)], "l" * (len(profiled) + 1)), ""]
+                 for op in mm_rows], "l" * (len(profiled) + 1)), ""]
 
     # --- kernel map
     L += section("kernel-map", "Kernel map: what each compiler launches for one block")

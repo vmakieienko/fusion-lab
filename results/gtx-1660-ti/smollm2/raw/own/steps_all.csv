@@ -1,0 +1,785 @@
+idx,kernel,grid,block,time_us,read_MB,write_MB
+0,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.28,0.005536,0.0
+1,own_row_model_embed_tokens_layers_input_layernorm_0,"(2048, 1, 1)","(256, 1, 1)",60.736,4.769664,8.655392
+2,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.00272,0.0
+3,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",356.16,17.447296,4.07184
+4,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+5,own_pointwise_layers_self_attn_1,"(4608, 1, 1)","(256, 1, 1)",41.824,5.542464,3.988096
+6,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+7,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.136,5.58688,0.84304
+8,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.009376,0.0
+9,own_pointwise_layers_self_attn_2,"(1536, 1, 1)","(256, 1, 1)",13.92,1.840768,0.8768
+10,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.008096,0.0
+11,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.328,6.268864,0.853152
+12,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.032672,0.0
+13,own_attention_3,"(8, 36, 1)","(256, 1, 1)",568.64,7.992448,4.058752
+14,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.010784,0.0
+15,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",355.008,18.5472,4.092704
+16,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.003232,0.0
+17,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.464,9.4528,8.675232
+18,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.00272,0.0
+19,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",748.576,35.228608,11.743328
+20,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+21,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",748.128,37.35136,11.744544
+22,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.248,0.002976,0.0
+23,own_pointwise_layers_mlp_5,"(12288, 1, 1)","(256, 1, 1)",156.672,26.54992,11.927424
+24,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.005792,0.0
+25,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(9, 32, 1)","(8, 16, 1)",1182.144,58.737728,4.321312
+26,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+27,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.272,9.454208,8.659232
+28,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.00272,0.0
+29,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",354.88,17.484352,4.086688
+30,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.029472,0.0
+31,own_pointwise_layers_self_attn_1,"(4608, 1, 1)","(256, 1, 1)",39.488,5.026304,3.982848
+32,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.00784,0.0
+33,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",154.976,5.657984,0.849056
+34,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+35,own_pointwise_layers_self_attn_2,"(1536, 1, 1)","(256, 1, 1)",13.856,1.84128,0.871424
+36,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+37,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.712,5.781568,0.860192
+38,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+39,own_attention_3,"(8, 36, 1)","(256, 1, 1)",564.0,11.69344,4.06848
+40,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.00304,0.0
+41,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",354.208,18.017152,4.130336
+42,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.003232,0.0
+43,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",89.536,11.76256,8.643936
+44,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.00272,0.0
+45,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",747.616,32.47232,11.736864
+46,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.00528,0.0
+47,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",747.616,32.385728,11.741856
+48,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.013088,0.0
+49,own_pointwise_layers_mlp_5,"(12288, 1, 1)","(256, 1, 1)",152.064,25.816224,11.928192
+50,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.033184,0.0
+51,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(9, 32, 1)","(8, 16, 1)",1184.8,62.882048,4.327328
+52,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.00272,0.0
+53,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",73.888,9.449472,8.659744
+54,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.006048,0.0
+55,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",352.544,17.3488,4.080416
+56,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.00272,0.0
+57,own_pointwise_layers_self_attn_1,"(4608, 1, 1)","(256, 1, 1)",39.84,5.020672,3.99168
+58,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+59,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.36,5.626688,0.847136
+60,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.00528,0.0
+61,own_pointwise_layers_self_attn_2,"(1536, 1, 1)","(256, 1, 1)",13.856,1.852544,0.868352
+62,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+63,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.136,5.637632,0.843168
+64,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002976,0.0
+65,own_attention_3,"(8, 36, 1)","(256, 1, 1)",567.52,8.0096,4.06272
+66,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+67,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",354.656,16.777792,4.02384
+68,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.008096,0.0
+69,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.176,9.469824,8.664864
+70,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.00272,0.0
+71,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",746.944,35.436352,11.742432
+72,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+73,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",746.784,33.06208,11.751584
+74,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+75,own_pointwise_layers_mlp_5,"(12288, 1, 1)","(256, 1, 1)",157.952,26.790432,11.897088
+76,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+77,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(9, 32, 1)","(8, 16, 1)",1184.128,59.412864,4.321696
+78,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+79,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",79.936,10.17792,8.682656
+80,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.007328,0.0
+81,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",356.672,17.361344,4.070816
+82,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.004768,0.0
+83,own_pointwise_layers_self_attn_1,"(4608, 1, 1)","(256, 1, 1)",40.0,5.048448,3.980672
+84,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002976,0.0
+85,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.584,6.261376,0.85584
+86,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.00528,0.0
+87,own_pointwise_layers_self_attn_2,"(1536, 1, 1)","(256, 1, 1)",14.88,2.193472,0.84768
+88,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.033184,0.0
+89,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",154.784,5.728384,0.845088
+90,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.033056,0.000512
+91,own_attention_3,"(8, 36, 1)","(256, 1, 1)",565.472,9.383552,4.060672
+92,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.004768,0.0
+93,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",355.072,17.124416,4.069664
+94,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.0328,0.0
+95,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.944,9.609728,8.671008
+96,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.01168,0.0
+97,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",747.104,32.04832,11.732768
+98,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.003232,0.0
+99,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",747.872,33.832128,12.372928
+100,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.032608,0.0
+101,own_pointwise_layers_mlp_5,"(12288, 1, 1)","(256, 1, 1)",151.712,25.348512,11.956096
+102,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+103,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(9, 32, 1)","(8, 16, 1)",1184.384,60.23232,4.330912
+104,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+105,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.688,9.526784,8.655648
+106,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+107,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",356.544,21.048576,4.12176
+108,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.007328,0.0
+109,own_pointwise_layers_self_attn_1,"(4608, 1, 1)","(256, 1, 1)",39.552,5.020928,3.99232
+110,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.248,0.002464,0.0
+111,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.232,5.673664,0.863904
+112,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.003744,0.0
+113,own_pointwise_layers_self_attn_2,"(1536, 1, 1)","(256, 1, 1)",13.824,1.841792,0.863104
+114,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+115,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.552,5.618112,0.86864
+116,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.00528,0.0
+117,own_attention_3,"(8, 36, 1)","(256, 1, 1)",573.024,10.056832,4.065408
+118,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.015648,0.0
+119,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",355.616,17.764544,4.027424
+120,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.00272,0.0
+121,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",76.352,9.767552,8.657696
+122,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.008608,0.0
+123,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",750.912,35.736832,11.748832
+124,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+125,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",747.936,32.307136,11.741984
+126,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.003488,0.0
+127,own_pointwise_layers_mlp_5,"(12288, 1, 1)","(256, 1, 1)",149.888,25.377184,11.95328
+128,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+129,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(9, 32, 1)","(8, 16, 1)",1182.944,59.576832,4.33168
+130,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+131,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",73.824,9.447424,8.666784
+132,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.00272,0.0
+133,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",353.6,16.36416,4.02896
+134,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+135,own_pointwise_layers_self_attn_1,"(4608, 1, 1)","(256, 1, 1)",39.776,5.010432,3.987712
+136,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.004576,0.0
+137,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.296,7.490688,0.860064
+138,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+139,own_pointwise_layers_self_attn_2,"(1536, 1, 1)","(256, 1, 1)",14.368,2.107392,0.84544
+140,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+141,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",154.848,5.62368,0.86352
+142,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.005024,0.0
+143,own_attention_3,"(8, 36, 1)","(256, 1, 1)",565.792,10.166528,4.061184
+144,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.00272,0.0
+145,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",356.576,17.268032,4.048288
+146,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.248,0.002464,0.0
+147,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.944,9.582976,8.64784
+148,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.003232,0.0
+149,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",748.16,33.438272,11.753376
+150,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+151,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",748.736,34.384384,11.745696
+152,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.312,0.002464,0.0
+153,own_pointwise_layers_mlp_5,"(12288, 1, 1)","(256, 1, 1)",153.344,25.829984,11.900032
+154,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.004512,0.0
+155,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(9, 32, 1)","(8, 16, 1)",1183.2,62.732608,4.319008
+156,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+157,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.24,9.448576,8.66832
+158,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+159,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",356.992,19.617536,4.029728
+160,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.005088,0.0
+161,own_pointwise_layers_self_attn_1,"(4608, 1, 1)","(256, 1, 1)",39.84,5.020032,3.985024
+162,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+163,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.616,5.617792,0.867488
+164,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+165,own_pointwise_layers_self_attn_2,"(1536, 1, 1)","(256, 1, 1)",13.632,1.84704,0.872064
+166,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",2.016,0.003232,0.000384
+167,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.776,5.6576,1.45536
+168,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.032992,0.0
+169,own_attention_3,"(8, 36, 1)","(256, 1, 1)",563.2,8.165504,4.067712
+170,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.248,0.002464,0.0
+171,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",356.384,17.743232,4.029728
+172,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.003488,0.0
+173,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.528,9.496448,8.661792
+174,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+175,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",747.648,35.820224,11.744032
+176,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+177,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",748.736,35.302464,11.733792
+178,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+179,own_pointwise_layers_mlp_5,"(12288, 1, 1)","(256, 1, 1)",150.048,25.393824,11.936896
+180,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.00272,0.0
+181,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(9, 32, 1)","(8, 16, 1)",1183.968,63.088704,4.328992
+182,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+183,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.176,9.44512,8.653344
+184,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.005664,0.0
+185,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",356.864,17.940352,4.092192
+186,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.00528,0.0
+187,own_pointwise_layers_self_attn_1,"(4608, 1, 1)","(256, 1, 1)",39.744,5.040768,3.995776
+188,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+189,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.296,5.6032,0.861088
+190,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.004896,0.0
+191,own_pointwise_layers_self_attn_2,"(1536, 1, 1)","(256, 1, 1)",13.952,1.84384,0.859136
+192,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.003488,0.0
+193,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.04,5.61504,0.864288
+194,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+195,own_attention_3,"(8, 36, 1)","(256, 1, 1)",567.456,11.022656,4.075264
+196,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.005024,0.0
+197,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",356.064,19.107136,4.047392
+198,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+199,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",73.952,9.451648,8.65744
+200,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.004512,0.0
+201,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",747.424,33.813632,11.747872
+202,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.00528,0.0
+203,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",749.696,36.187136,11.770336
+204,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.00272,0.0
+205,own_pointwise_layers_mlp_5,"(12288, 1, 1)","(256, 1, 1)",150.368,25.202848,11.962368
+206,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.003488,0.0
+207,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(9, 32, 1)","(8, 16, 1)",1184.16,61.844672,4.3272
+208,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.007584,0.0
+209,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",82.816,10.777088,8.6344
+210,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+211,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",354.272,17.073536,4.0392
+212,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+213,own_pointwise_layers_self_attn_1,"(4608, 1, 1)","(256, 1, 1)",47.168,6.389312,4.002688
+214,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.003488,0.0
+215,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.2,5.755072,0.860832
+216,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.00272,0.0
+217,own_pointwise_layers_self_attn_2,"(1536, 1, 1)","(256, 1, 1)",13.984,1.924864,0.870656
+218,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002976,0.0
+219,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.392,5.760896,0.86352
+220,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+221,own_attention_3,"(8, 36, 1)","(256, 1, 1)",565.792,8.160896,4.05056
+222,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.032928,0.0
+223,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",319.616,16.236736,3.952288
+224,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.010656,0.0
+225,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",75.328,9.585792,8.674848
+226,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.004512,0.0
+227,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",747.424,32.281856,11.749152
+228,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+229,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",750.24,44.585856,11.742176
+230,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.017056,0.0
+231,own_pointwise_layers_mlp_5,"(12288, 1, 1)","(256, 1, 1)",150.624,25.223584,11.97504
+232,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.026016,0.0
+233,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(9, 32, 1)","(8, 16, 1)",1186.688,62.916608,4.315808
+234,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.248,0.033056,0.0
+235,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.272,9.499776,8.647456
+236,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+237,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",359.168,18.37952,4.055328
+238,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.016288,0.0
+239,own_pointwise_layers_self_attn_1,"(4608, 1, 1)","(256, 1, 1)",39.808,5.014272,3.985152
+240,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+241,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.04,5.609792,0.86544
+242,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.004512,0.0
+243,own_pointwise_layers_self_attn_2,"(1536, 1, 1)","(256, 1, 1)",13.824,1.8432,0.85824
+244,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.032672,0.0
+245,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.04,5.796224,0.864288
+246,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.003232,0.0
+247,own_attention_3,"(8, 36, 1)","(256, 1, 1)",570.912,8.465536,4.07488
+248,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.033056,0.0
+249,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",355.168,17.406976,4.099616
+250,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+251,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",88.192,11.729152,8.6024
+252,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+253,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",746.464,32.148544,11.756832
+254,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+255,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",748.864,35.357888,11.74704
+256,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+257,own_pointwise_layers_mlp_5,"(12288, 1, 1)","(256, 1, 1)",150.912,25.169568,11.965184
+258,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+259,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(9, 32, 1)","(8, 16, 1)",1183.904,64.226112,4.327328
+260,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002976,0.0
+261,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.464,9.507328,8.675232
+262,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+263,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",354.336,18.652992,4.109984
+264,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.005024,0.0
+265,own_pointwise_layers_self_attn_1,"(4608, 1, 1)","(256, 1, 1)",40.192,5.139968,3.981888
+266,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.032864,0.0
+267,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.616,5.575168,0.861984
+268,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.344,0.0216,0.0
+269,own_pointwise_layers_self_attn_2,"(1536, 1, 1)","(256, 1, 1)",14.144,1.940864,0.862656
+270,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.0136,0.0
+271,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.424,5.739264,0.863648
+272,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.007072,0.0
+273,own_attention_3,"(8, 36, 1)","(256, 1, 1)",563.264,10.453056,4.061312
+274,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002976,0.0
+275,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",355.616,17.07872,4.021792
+276,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.004512,0.0
+277,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",75.232,9.716736,8.59408
+278,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.00272,0.0
+279,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",749.056,34.284864,11.727328
+280,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.006688,0.0
+281,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",747.84,36.256384,11.752608
+282,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.00272,0.0
+283,own_pointwise_layers_mlp_5,"(12288, 1, 1)","(256, 1, 1)",149.6,25.273504,11.948032
+284,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.007584,0.0
+285,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(9, 32, 1)","(8, 16, 1)",1185.312,65.165696,4.327584
+286,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+287,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",77.984,10.101632,8.569632
+288,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.312,0.002464,0.0
+289,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",355.776,17.197376,4.062624
+290,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+291,own_pointwise_layers_self_attn_1,"(4608, 1, 1)","(256, 1, 1)",41.28,5.398912,3.988352
+292,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.006048,0.0
+293,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.552,5.829056,0.867872
+294,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002976,0.0
+295,own_pointwise_layers_self_attn_2,"(1536, 1, 1)","(256, 1, 1)",13.888,1.894784,0.86976
+296,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+297,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.488,5.83008,0.865696
+298,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.00784,0.0
+299,own_attention_3,"(8, 36, 1)","(256, 1, 1)",570.816,9.20128,4.07232
+300,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.006048,0.0
+301,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",353.12,16.645952,4.080544
+302,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002976,0.0
+303,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.304,9.452928,8.66832
+304,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002592,0.0
+305,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",747.488,32.328768,11.748256
+306,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+307,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",749.312,35.637184,11.744672
+308,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.004256,0.0
+309,own_pointwise_layers_mlp_5,"(12288, 1, 1)","(256, 1, 1)",152.864,25.77552,11.915392
+310,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002976,0.0
+311,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(9, 32, 1)","(8, 16, 1)",1183.84,62.826752,4.319648
+312,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.009888,0.0
+313,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",73.984,9.444736,8.662304
+314,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002976,0.0
+315,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",354.464,16.612352,4.045728
+316,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.006816,0.0
+317,own_pointwise_layers_self_attn_1,"(4608, 1, 1)","(256, 1, 1)",39.808,5.048448,3.988096
+318,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+319,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",154.944,5.644672,0.849184
+320,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+321,own_pointwise_layers_self_attn_2,"(1536, 1, 1)","(256, 1, 1)",14.112,1.84064,0.867712
+322,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.005536,0.0
+323,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.04,8.11136,0.85456
+324,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+325,own_attention_3,"(8, 36, 1)","(256, 1, 1)",562.08,9.533312,4.060288
+326,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.003232,0.0
+327,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",356.544,18.500544,4.029728
+328,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.006816,0.0
+329,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",76.992,9.938304,8.647776
+330,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002976,0.0
+331,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",748.448,32.393728,11.749792
+332,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.036128,0.0
+333,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",747.744,32.582784,11.747744
+334,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.004,0.0
+335,own_pointwise_layers_mlp_5,"(12288, 1, 1)","(256, 1, 1)",171.968,29.624544,11.87968
+336,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.00272,0.0
+337,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(9, 32, 1)","(8, 16, 1)",1183.04,59.173824,4.320928
+338,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+339,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.592,9.505024,8.64592
+340,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+341,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",354.72,17.595584,4.03664
+342,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.013472,0.0
+343,own_pointwise_layers_self_attn_1,"(4608, 1, 1)","(256, 1, 1)",40.224,5.045376,3.9936
+344,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+345,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.136,5.833472,0.852256
+346,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+347,own_pointwise_layers_self_attn_2,"(1536, 1, 1)","(256, 1, 1)",14.208,1.841024,0.875136
+348,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.00272,0.0
+349,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.296,5.622976,0.854432
+350,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.004512,0.0
+351,own_attention_3,"(8, 36, 1)","(256, 1, 1)",571.328,9.548416,4.070016
+352,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.011168,0.0
+353,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",354.848,17.234752,4.032928
+354,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+355,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.72,9.542144,8.667168
+356,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+357,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",746.656,32.181696,11.734176
+358,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+359,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",748.864,37.662528,11.73328
+360,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.032416,0.0
+361,own_pointwise_layers_mlp_5,"(12288, 1, 1)","(256, 1, 1)",152.608,25.92624,11.898496
+362,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.004512,0.0
+363,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(9, 32, 1)","(8, 16, 1)",1185.408,78.659776,4.326688
+364,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+365,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",73.824,9.4528,8.654944
+366,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.00656,0.0
+367,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",355.84,16.186112,4.051232
+368,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+369,own_pointwise_layers_self_attn_1,"(4608, 1, 1)","(256, 1, 1)",39.968,5.101184,3.986432
+370,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002976,0.0
+371,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",156.064,5.6,0.849568
+372,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002976,0.0
+373,own_pointwise_layers_self_attn_2,"(1536, 1, 1)","(256, 1, 1)",14.016,1.874048,0.873088
+374,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.00272,0.0
+375,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.52,5.618304,0.85072
+376,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+377,own_attention_3,"(8, 36, 1)","(256, 1, 1)",569.28,8.994944,4.068608
+378,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.003232,0.0
+379,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",353.44,20.77856,4.033184
+380,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.248,0.007328,0.0
+381,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.08,9.454464,8.649504
+382,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.312,0.03568,0.0
+383,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",748.512,33.127808,11.745696
+384,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.010528,0.0
+385,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",747.904,34.237632,11.74672
+386,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.02448,0.0
+387,own_pointwise_layers_mlp_5,"(12288, 1, 1)","(256, 1, 1)",150.784,25.253792,11.971968
+388,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+389,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(9, 32, 1)","(8, 16, 1)",1184.416,59.056768,4.331936
+390,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.029344,0.0
+391,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",75.072,9.582464,8.67152
+392,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.004512,0.0
+393,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",352.832,16.71296,4.03728
+394,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+395,own_pointwise_layers_self_attn_1,"(4608, 1, 1)","(256, 1, 1)",39.68,5.0496,3.984256
+396,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+397,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",154.944,6.193536,0.848672
+398,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.03088,0.0
+399,own_pointwise_layers_self_attn_2,"(1536, 1, 1)","(256, 1, 1)",13.632,1.844352,0.873472
+400,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+401,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.392,6.660672,0.860064
+402,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+403,own_attention_3,"(8, 36, 1)","(256, 1, 1)",565.952,9.181568,4.076544
+404,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.005536,0.0
+405,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",352.096,16.133056,4.069792
+406,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+407,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.176,9.45728,8.661408
+408,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.004,0.0
+409,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",748.32,34.351232,11.755552
+410,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.012896,0.0
+411,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",747.552,32.122304,11.730976
+412,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.006048,0.0
+413,own_pointwise_layers_mlp_5,"(12288, 1, 1)","(256, 1, 1)",151.136,25.362848,11.966592
+414,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.012384,0.0
+415,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(9, 32, 1)","(8, 16, 1)",1183.264,58.856192,4.329632
+416,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.00272,0.0
+417,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.112,9.453824,8.652704
+418,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.003488,0.0
+419,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",354.656,17.060096,4.090272
+420,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+421,own_pointwise_layers_self_attn_1,"(4608, 1, 1)","(256, 1, 1)",40.704,5.185024,3.990656
+422,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.033184,0.0
+423,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.328,5.6224,0.84432
+424,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.009632,0.0
+425,own_pointwise_layers_self_attn_2,"(1536, 1, 1)","(256, 1, 1)",13.888,1.885824,0.879104
+426,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.032608,0.0
+427,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.136,5.608,0.846496
+428,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.008096,0.0
+429,own_attention_3,"(8, 36, 1)","(256, 1, 1)",564.704,10.313856,4.061056
+430,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.033952,0.0
+431,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",356.256,17.663552,4.028192
+432,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.008864,0.0
+433,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",75.328,9.683712,8.661216
+434,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.28,0.034208,0.0
+435,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",747.264,32.40352,11.746464
+436,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+437,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",748.448,34.290368,11.749152
+438,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.032352,0.0
+439,own_pointwise_layers_mlp_5,"(12288, 1, 1)","(256, 1, 1)",168.896,29.093536,11.900544
+440,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.012192,0.0
+441,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(9, 32, 1)","(8, 16, 1)",1183.232,61.346432,4.329248
+442,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.004,0.0
+443,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.112,9.481728,8.657056
+444,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+445,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",354.336,16.611904,4.067744
+446,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.007328,0.0
+447,own_pointwise_layers_self_attn_1,"(4608, 1, 1)","(256, 1, 1)",39.808,5.035008,3.995264
+448,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+449,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.328,5.647488,0.847904
+450,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.00272,0.0
+451,own_pointwise_layers_self_attn_2,"(1536, 1, 1)","(256, 1, 1)",13.92,1.885312,0.8704
+452,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.248,0.008096,0.0
+453,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.072,5.861248,0.844064
+454,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.004256,0.0
+455,own_attention_3,"(8, 36, 1)","(256, 1, 1)",570.688,11.062912,4.075136
+456,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.006816,0.0
+457,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",354.656,16.129536,4.070048
+458,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+459,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.464,9.523584,8.652384
+460,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.004512,0.0
+461,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",747.904,32.302208,11.747552
+462,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.01392,0.0
+463,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",750.464,34.3872,11.744544
+464,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+465,own_pointwise_layers_mlp_5,"(12288, 1, 1)","(256, 1, 1)",152.256,25.59248,11.8976
+466,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.007072,0.0
+467,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(9, 32, 1)","(8, 16, 1)",1184.544,62.749184,4.33104
+468,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.003488,0.0
+469,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.944,9.607296,8.650016
+470,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.032672,0.0
+471,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",354.176,16.609792,4.041504
+472,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+473,own_pointwise_layers_self_attn_1,"(4608, 1, 1)","(256, 1, 1)",40.0,5.019008,3.995904
+474,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.00272,0.0
+475,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.04,5.653312,0.83984
+476,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+477,own_pointwise_layers_self_attn_2,"(1536, 1, 1)","(256, 1, 1)",13.888,1.850496,0.870912
+478,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.006048,0.0
+479,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.392,5.707328,0.855072
+480,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+481,own_attention_3,"(8, 36, 1)","(256, 1, 1)",566.368,11.940352,4.062464
+482,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+483,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",353.44,16.670592,4.04112
+484,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+485,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.592,9.536512,8.65968
+486,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.007328,0.0
+487,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",755.392,51.69088,11.766368
+488,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.005536,0.0
+489,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",750.592,37.618816,11.727584
+490,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+491,own_pointwise_layers_mlp_5,"(12288, 1, 1)","(256, 1, 1)",153.568,25.81392,11.911808
+492,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.005024,0.0
+493,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(9, 32, 1)","(8, 16, 1)",1185.504,72.883712,4.33296
+494,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+495,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",75.392,9.689344,8.652704
+496,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.004512,0.0
+497,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",356.064,18.7664,4.043936
+498,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.00272,0.0
+499,own_pointwise_layers_self_attn_1,"(4608, 1, 1)","(256, 1, 1)",40.416,5.055616,3.98976
+500,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.010784,0.0
+501,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.2,5.716992,0.8552
+502,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+503,own_pointwise_layers_self_attn_2,"(1536, 1, 1)","(256, 1, 1)",14.24,2.088768,0.855424
+504,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.003488,0.0
+505,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.136,7.524928,0.847264
+506,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+507,own_attention_3,"(8, 36, 1)","(256, 1, 1)",563.392,9.5456,4.06016
+508,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+509,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",355.936,18.850048,4.017568
+510,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.007456,0.0
+511,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.144,9.45344,8.674464
+512,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+513,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",747.712,34.204224,11.72624
+514,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+515,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",746.912,32.187968,11.748896
+516,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.01296,0.0
+517,own_pointwise_layers_mlp_5,"(12288, 1, 1)","(256, 1, 1)",149.024,25.175456,11.968512
+518,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002976,0.0
+519,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(9, 32, 1)","(8, 16, 1)",1185.728,63.645248,4.326816
+520,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+521,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",88.896,11.745472,8.620128
+522,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.005792,0.0
+523,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",353.888,17.497536,4.04112
+524,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+525,own_pointwise_layers_self_attn_1,"(4608, 1, 1)","(256, 1, 1)",39.616,5.010176,3.985408
+526,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.007072,0.0
+527,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.52,6.129216,0.877088
+528,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+529,own_pointwise_layers_self_attn_2,"(1536, 1, 1)","(256, 1, 1)",13.984,1.961472,0.8608
+530,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002784,0.0
+531,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.296,6.649984,0.86992
+532,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.010336,0.0
+533,own_attention_3,"(8, 36, 1)","(256, 1, 1)",572.608,10.96384,4.07488
+534,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+535,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",357.056,20.237696,4.061856
+536,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.007392,0.0
+537,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",83.04,10.808256,8.639136
+538,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.008224,0.0
+539,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",747.648,34.4096,11.740192
+540,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.004256,0.0
+541,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",749.664,35.53792,11.701088
+542,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.008352,0.0
+543,own_pointwise_layers_mlp_5,"(12288, 1, 1)","(256, 1, 1)",151.296,25.330592,11.942656
+544,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.00272,0.0
+545,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(9, 32, 1)","(8, 16, 1)",1183.936,59.938944,4.324384
+546,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002976,0.0
+547,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",88.928,11.74752,8.636512
+548,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+549,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",352.672,16.65792,4.018976
+550,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.03248,0.0
+551,own_pointwise_layers_self_attn_1,"(4608, 1, 1)","(256, 1, 1)",40.16,5.038464,3.98144
+552,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002976,0.0
+553,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.072,5.674112,0.85904
+554,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+555,own_pointwise_layers_self_attn_2,"(1536, 1, 1)","(256, 1, 1)",14.048,1.84768,0.870144
+556,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+557,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.296,5.78912,0.865312
+558,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+559,own_attention_3,"(8, 36, 1)","(256, 1, 1)",566.08,8.178048,4.061184
+560,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002976,0.0
+561,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",354.432,17.497344,4.032544
+562,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.03376,0.0
+563,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.24,9.448576,8.656928
+564,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002976,0.0
+565,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",747.584,33.513536,11.736992
+566,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+567,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",747.84,32.38432,11.75184
+568,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+569,own_pointwise_layers_mlp_5,"(12288, 1, 1)","(256, 1, 1)",151.296,25.252256,11.961728
+570,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.00528,0.0
+571,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(9, 32, 1)","(8, 16, 1)",1183.296,58.74528,4.312736
+572,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.003744,0.0
+573,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.048,9.454464,8.660128
+574,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002976,0.0
+575,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",356.384,18.213568,4.090144
+576,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.004256,0.0
+577,own_pointwise_layers_self_attn_1,"(4608, 1, 1)","(256, 1, 1)",40.032,5.101952,3.98144
+578,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.28,0.03216,0.0
+579,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.136,5.653312,0.865696
+580,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.011936,0.0
+581,own_pointwise_layers_self_attn_2,"(1536, 1, 1)","(256, 1, 1)",13.856,1.840768,0.868224
+582,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+583,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.136,5.678336,0.863264
+584,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.005792,0.0
+585,own_attention_3,"(8, 36, 1)","(256, 1, 1)",572.704,13.241728,4.067072
+586,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.00272,0.0
+587,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",355.424,16.99616,4.083488
+588,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+589,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.976,9.562368,8.663072
+590,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.00272,0.0
+591,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",747.168,33.294016,11.740064
+592,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.004256,0.0
+593,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",747.744,32.146048,11.755808
+594,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.00528,0.0
+595,own_pointwise_layers_mlp_5,"(12288, 1, 1)","(256, 1, 1)",152.64,25.80752,11.923712
+596,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.030496,0.0
+597,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(9, 32, 1)","(8, 16, 1)",1183.776,59.126464,4.331936
+598,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002976,0.0
+599,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.016,9.482496,8.655264
+600,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.005664,0.0
+601,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",354.048,16.940544,4.024352
+602,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.005024,0.0
+603,own_pointwise_layers_self_attn_1,"(4608, 1, 1)","(256, 1, 1)",40.0,5.011328,3.989888
+604,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.032544,0.0
+605,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.552,5.617408,0.868896
+606,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.00272,0.0
+607,own_pointwise_layers_self_attn_2,"(1536, 1, 1)","(256, 1, 1)",13.856,1.840256,0.856832
+608,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+609,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.328,5.822464,0.868128
+610,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.00272,0.0
+611,own_attention_3,"(8, 36, 1)","(256, 1, 1)",569.792,8.999296,4.062976
+612,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.004256,0.000256
+613,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",353.632,16.639616,4.069664
+614,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+615,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",73.952,9.458816,8.641056
+616,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+617,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",747.648,33.57376,11.748896
+618,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.032672,0.0
+619,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",747.968,32.32224,11.75504
+620,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.00272,0.000256
+621,own_pointwise_layers_mlp_5,"(12288, 1, 1)","(256, 1, 1)",150.08,25.3544,11.933184
+622,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.00912,0.0
+623,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(9, 32, 1)","(8, 16, 1)",1183.392,58.731456,4.328352
+624,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+625,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",73.856,9.447424,8.649888
+626,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+627,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",359.072,20.17568,4.020384
+628,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+629,own_pointwise_layers_self_attn_1,"(4608, 1, 1)","(256, 1, 1)",39.872,5.012992,3.989632
+630,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.007328,0.0
+631,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.104,5.63456,0.858912
+632,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.003488,0.0
+633,own_pointwise_layers_self_attn_2,"(1536, 1, 1)","(256, 1, 1)",13.952,1.83872,0.871424
+634,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.248,0.00272,0.0
+635,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.328,5.682304,0.867488
+636,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.007712,0.0
+637,own_attention_3,"(8, 36, 1)","(256, 1, 1)",565.248,14.363648,4.061184
+638,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+639,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",354.432,18.729984,4.086048
+640,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.004256,0.0
+641,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",77.312,9.94688,8.641504
+642,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+643,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",750.432,37.645312,11.73584
+644,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.004256,0.0
+645,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",751.392,41.371648,11.781344
+646,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+647,own_pointwise_layers_mlp_5,"(12288, 1, 1)","(256, 1, 1)",170.304,29.224992,11.867008
+648,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.00272,0.0
+649,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(9, 32, 1)","(8, 16, 1)",1183.904,61.458752,4.315168
+650,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+651,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",80.256,10.277504,8.676832
+652,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002976,0.0
+653,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",356.704,18.618176,4.055968
+654,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.0104,0.0
+655,own_pointwise_layers_self_attn_1,"(4608, 1, 1)","(256, 1, 1)",39.68,5.003264,3.988864
+656,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.00528,0.0
+657,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.232,5.627328,0.86544
+658,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.008352,0.0
+659,own_pointwise_layers_self_attn_2,"(1536, 1, 1)","(256, 1, 1)",13.92,1.839744,0.855808
+660,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+661,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.136,5.61344,0.856352
+662,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+663,own_attention_3,"(8, 36, 1)","(256, 1, 1)",570.016,22.67616,4.076416
+664,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.003232,0.0
+665,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",354.176,17.330944,4.088096
+666,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.00272,0.0
+667,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.496,9.505152,8.66448
+668,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.00784,0.0
+669,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",747.744,33.197568,11.742496
+670,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.00784,0.0
+671,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",747.808,33.672064,11.751712
+672,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+673,own_pointwise_layers_mlp_5,"(12288, 1, 1)","(256, 1, 1)",149.504,25.196192,11.968512
+674,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+675,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(9, 32, 1)","(8, 16, 1)",1183.328,72.6992,4.331552
+676,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.248,0.004512,0.0
+677,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",75.36,9.613824,8.681888
+678,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+679,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",352.896,16.790464,4.049312
+680,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.003744,0.0
+681,own_pointwise_layers_self_attn_1,"(4608, 1, 1)","(256, 1, 1)",39.68,5.020928,3.987072
+682,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+683,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.232,5.641856,0.865312
+684,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+685,own_pointwise_layers_self_attn_2,"(1536, 1, 1)","(256, 1, 1)",14.816,2.224384,0.836224
+686,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.00272,0.0
+687,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",156.224,5.6464,1.457152
+688,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.003232,0.0
+689,own_attention_3,"(8, 36, 1)","(256, 1, 1)",564.416,22.531968,4.072192
+690,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+691,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",353.536,17.111488,4.09232
+692,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002976,0.0
+693,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.24,9.44512,8.675104
+694,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.003232,0.0
+695,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",747.776,32.763264,11.759648
+696,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.00272,0.0
+697,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",749.056,33.181376,11.727328
+698,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+699,own_pointwise_layers_mlp_5,"(12288, 1, 1)","(256, 1, 1)",151.52,25.473184,11.940096
+700,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.00272,0.0
+701,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(9, 32, 1)","(8, 16, 1)",1183.488,65.828352,4.328992
+702,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002976,0.0
+703,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.176,9.444224,8.658976
+704,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+705,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",358.304,19.57536,4.057824
+706,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.00272,0.0
+707,own_pointwise_layers_self_attn_1,"(4608, 1, 1)","(256, 1, 1)",39.872,5.033216,3.979904
+708,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+709,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.168,6.299264,0.857376
+710,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.00272,0.0
+711,own_pointwise_layers_self_attn_2,"(1536, 1, 1)","(256, 1, 1)",14.592,2.156672,0.841408
+712,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+713,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.424,5.629184,0.8648
+714,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+715,own_attention_3,"(8, 36, 1)","(256, 1, 1)",564.0,12.8512,4.0768
+716,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+717,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",355.872,18.15712,4.047776
+718,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.003488,0.0
+719,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.176,9.453312,8.650144
+720,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+721,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",748.736,35.621248,11.73936
+722,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.00272,0.0
+723,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",753.12,51.279296,11.734816
+724,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+725,own_pointwise_layers_mlp_5,"(12288, 1, 1)","(256, 1, 1)",151.168,25.18032,11.966592
+726,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.003232,0.0
+727,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(9, 32, 1)","(8, 16, 1)",1184.128,58.622464,4.328096
+728,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+729,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.912,9.662336,8.649184
+730,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.00272,0.0
+731,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",353.664,17.202496,4.02384
+732,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+733,own_pointwise_layers_self_attn_1,"(4608, 1, 1)","(256, 1, 1)",40.0,5.028864,3.985664
+734,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+735,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.136,5.64768,0.854304
+736,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+737,own_pointwise_layers_self_attn_2,"(1536, 1, 1)","(256, 1, 1)",14.752,2.224,0.839808
+738,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.003744,0.0
+739,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.36,5.625728,0.8488
+740,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+741,own_attention_3,"(8, 36, 1)","(256, 1, 1)",567.2,22.574464,4.073472
+742,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+743,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",355.872,18.526208,4.12112
+744,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.032672,0.0
+745,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.048,9.453184,8.669344
+746,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+747,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",749.088,37.08512,11.739168
+748,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.248,0.00272,0.0
+749,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",747.808,32.6496,11.749024
+750,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.248,0.002464,0.0
+751,own_pointwise_layers_mlp_5,"(12288, 1, 1)","(256, 1, 1)",149.376,25.199008,11.95008
+752,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.004512,0.0
+753,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(9, 32, 1)","(8, 16, 1)",1183.296,61.801024,4.330784
+754,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.003488,0.0
+755,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",76.16,9.765504,8.655904
+756,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+757,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",356.128,16.976896,4.032672
+758,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+759,own_pointwise_layers_self_attn_1,"(4608, 1, 1)","(256, 1, 1)",39.776,5.036672,3.988992
+760,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.003232,0.0
+761,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.328,6.566976,0.84816
+762,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.00272,0.0
+763,own_pointwise_layers_self_attn_2,"(1536, 1, 1)","(256, 1, 1)",14.464,2.217984,0.825856
+764,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.00272,0.0
+765,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(3, 32, 1)","(8, 16, 1)",155.072,7.817408,0.85072
+766,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002976,0.0
+767,own_attention_3,"(8, 36, 1)","(256, 1, 1)",566.752,8.007808,4.064512
+768,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.00272,0.0
+769,volta_sgemm_64x64_tn,"(9, 32, 1)","(64, 1, 1)",353.6,17.569216,4.06352
+770,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.005536,0.0
+771,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",74.304,9.489024,8.66384
+772,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002976,0.0
+773,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",751.84,41.120832,11.741664
+774,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+775,volta_sgemm_128x64_tn,"(12, 32, 1)","(128, 1, 1)",748.16,32.30656,11.73008
+776,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.00272,0.0
+777,own_pointwise_layers_mlp_5,"(12288, 1, 1)","(256, 1, 1)",156.608,26.525088,11.94816
+778,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.216,0.002464,0.0
+779,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(9, 32, 1)","(8, 16, 1)",1183.552,60.080576,4.3336
+780,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.248,0.020128,0.0
+781,own_row_model_layers_layers_post_attention_layernorm_4,"(2048, 1, 1)","(256, 1, 1)",73.792,9.444992,8.671264
+782,at::<unnamed>::spin_kernel(long),"(1, 1, 1)","(1, 1, 1)",1.184,0.002464,0.0
+783,volta_sgemm_128x128_tn,"(384, 16, 1)","(256, 1, 1)",23883.776,843.912,402.134624

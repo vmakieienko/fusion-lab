@@ -1,0 +1,112 @@
+{
+  "accuracy": {
+    "status": "ok",
+    "seconds": 9.8,
+    "finished": "2026-11-28T19:04:17+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --model smollm2 --impl eager --out results/gtx-1660-ti/smollm2/raw/eager/accuracy.json",
+    "xla_flags": ""
+  },
+  "bench_default": {
+    "status": "ok",
+    "seconds": 84.1,
+    "finished": "2026-11-28T19:05:41+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/bench.py --model smollm2 --scope both --shapes 1x128 8x128 1x512 4x512 --contestants torch_eager --out results/gtx-1660-ti/smollm2/raw/eager/bench_default.json",
+    "xla_flags": ""
+  },
+  "ncu_default": {
+    "status": "ok",
+    "seconds": 15.9,
+    "finished": "2026-11-28T19:05:57+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --model smollm2 --scope block --shape 4x512 --contestants torch_eager --out results/gtx-1660-ti/smollm2/raw/eager/ncu_default.csv",
+    "xla_flags": ""
+  },
+  "timeline_default_block": {
+    "status": "ok",
+    "seconds": 7.6,
+    "finished": "2026-11-28T19:06:05+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model smollm2 --scope block --shape 4x512 --contestants torch_eager --out results/gtx-1660-ti/smollm2/raw/eager/timeline_default_block.json",
+    "xla_flags": ""
+  },
+  "timeline_default_model": {
+    "status": "ok",
+    "seconds": 18.6,
+    "finished": "2026-11-28T19:06:24+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model smollm2 --scope model --shape 4x512 --contestants torch_eager --out results/gtx-1660-ti/smollm2/raw/eager/timeline_default_model.json",
+    "xla_flags": ""
+  },
+  "bench_cublaslt": {
+    "status": "ok",
+    "seconds": 81.7,
+    "finished": "2026-11-28T19:07:45+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/bench.py --model smollm2 --scope both --shapes 1x128 8x128 1x512 4x512 --contestants torch_eager --torch-blas cublaslt --out results/gtx-1660-ti/smollm2/raw/eager/bench_cublaslt.json",
+    "xla_flags": ""
+  },
+  "bench_tunableop": {
+    "status": "ok",
+    "seconds": 79.1,
+    "finished": "2026-11-28T19:09:04+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/bench.py --model smollm2 --scope both --shapes 1x128 8x128 1x512 4x512 --contestants torch_eager --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/smollm2/raw/eager/bench_tunableop.json",
+    "xla_flags": ""
+  },
+  "ncu_tunableop": {
+    "status": "ok",
+    "seconds": 16.9,
+    "finished": "2026-11-28T19:09:21+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --model smollm2 --scope block --shape 4x512 --contestants torch_eager --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/smollm2/raw/eager/ncu_tunableop.csv",
+    "xla_flags": ""
+  },
+  "timeline_tunableop_block": {
+    "status": "ok",
+    "seconds": 8.9,
+    "finished": "2026-11-28T19:09:30+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model smollm2 --scope block --shape 4x512 --contestants torch_eager --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/smollm2/raw/eager/timeline_tunableop_block.json",
+    "xla_flags": ""
+  },
+  "timeline_tunableop_model": {
+    "status": "ok",
+    "seconds": 19.8,
+    "finished": "2026-11-28T19:09:50+01:00",
+    "git": {
+      "commit": "1638f0e",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model smollm2 --scope model --shape 4x512 --contestants torch_eager --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/smollm2/raw/eager/timeline_tunableop_model.json",
+    "xla_flags": ""
+  }
+}

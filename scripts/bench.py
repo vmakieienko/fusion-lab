@@ -1,0 +1,76 @@
+"""Benchmark PyTorch eager, torch.compile and jax.jit on GPT-2 small.
+
+Usage:
+    uv run scripts/bench.py                       # block and full model, default shapes
+    uv run scripts/bench.py --scope block --shapes 1x128 8x128
+    uv run scripts/bench.py --out results/bench.json
+
+Shapes are BATCHxSEQ. See fusion_lab/bench.py for what each column means.
+"""
+
+import argparse
+import json
+import os
+import platform
+import sys
+from pathlib import Path
+
+os.environ.setdefault("XLA_PYTHON_CLIENT_PREALLOCATE", "false")
+# Measure cold compiles: Inductor otherwise reuses graphs cached on disk by earlier
+# runs, while JAX (no persistent cache configured) always compiles from scratch.
+os.environ.setdefault("TORCHINDUCTOR_FORCE_DISABLE_CACHES", "1")
+
+import jax
+import torch
+
+from fusion_lab.bench import CONTESTANTS, HEADER, Models, run_benchmark
+
+DEFAULT_SHAPES = ["1x128", "8x128", "1x512", "4x512"]
+
+
+def parse_shape(s: str) -> tuple[int, int]:
+    b, t = s.lower().split("x")
+    return int(b), int(t)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--scope", choices=["block", "model", "both"], default="both")
+    parser.add_argument("--shapes", nargs="+", default=DEFAULT_SHAPES)
+    parser.add_argument("--contestants", nargs="+", choices=CONTESTANTS, default=list(CONTESTANTS))
+    parser.add_argument("--attn-impl", choices=["manual", "sdpa"], default="manual")
+    parser.add_argument("--warmup", type=int, default=25)
+    parser.add_argument("--iters", type=int, default=100)
+    parser.add_argument("--out", type=Path, default=Path("results/bench.json"))
+    args = parser.parse_args()
+
+    shapes = [parse_shape(s) for s in args.shapes]
+    scopes = ["block", "model"] if args.scope == "both" else [args.scope]
+
+    env = {
+        "gpu": torch.cuda.get_device_name(0),
+        "torch": torch.__version__,
+        "jax": jax.__version__,
+        "python": platform.python_version(),
+        "attn_impl": args.attn_impl,
+        "inductor_caches_disabled": os.environ["TORCHINDUCTOR_FORCE_DISABLE_CACHES"] == "1",
+        "warmup": args.warmup,
+        "iters": args.iters,
+    }
+    print(", ".join(f"{k}={v}" for k, v in env.items()))
+    print(HEADER)
+
+    models = Models(args.attn_impl)
+    results = []
+    for scope in scopes:
+        results += run_benchmark(scope, shapes, args.contestants, args.attn_impl,
+                                 args.warmup, args.iters, models)
+
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps({"env": env, "results": [r.as_dict() for r in results]}, indent=2))
+    print(f"\nwrote {args.out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

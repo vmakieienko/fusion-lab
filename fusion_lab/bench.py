@@ -1,0 +1,186 @@
+"""Benchmark harness: compile time, latency, kernel count and throughput.
+
+Every contestant is reduced to a `Runner`: a function that runs one forward
+pass on a fixed input and returns once the GPU has finished. The harness
+measures all runners the same way:
+
+  compile_s     wall time of the first call (tracing + compilation + one run);
+                scripts/bench.py disables Inductor's on-disk caches so this is a
+                cold compile for both compilers
+  latency       per-call wall time after warm-up, synchronized each call;
+                median and p90 over `iters` calls
+  kernels       GPU kernels launched by one call, counted with torch.profiler
+                (CUPTI). CUPTI sees every kernel in the process, so this also
+                counts the kernels XLA launches. Memset/memcpy are counted
+                separately.
+  tokens/s      batch * seq / median latency
+
+Scopes:
+  "block"  one transformer block (layer 0 weights), input [B, T, C] fp32
+  "model"  the full 12-layer model, input [B, T] token ids -> logits
+"""
+
+from __future__ import annotations
+
+import statistics
+import time
+from dataclasses import asdict, dataclass, field
+from typing import Callable
+
+import jax
+import jax.numpy as jnp
+import numpy as np
+import torch
+from torch.profiler import ProfilerActivity, profile
+
+from fusion_lab import jax_gpt2
+from fusion_lab.config import GPT2_SMALL
+from fusion_lab.torch_gpt2 import GPT2
+
+Runner = Callable[[], None]
+
+CONTESTANTS = ("torch_eager", "torch_compile", "jax_jit")
+
+
+@dataclass
+class Result:
+    contestant: str
+    scope: str
+    batch: int
+    seq: int
+    compile_s: float
+    latency_ms_median: float
+    latency_ms_p90: float
+    tokens_per_s: float
+    kernels: int
+    mem_ops: int
+    kernel_names: dict[str, int] = field(default_factory=dict, repr=False)
+
+    def as_dict(self) -> dict:
+        return asdict(self)
+
+
+# ---------------------------------------------------------------------------
+# Measurement
+# ---------------------------------------------------------------------------
+
+def count_kernels(run: Runner) -> tuple[int, int, dict[str, int]]:
+    """Run once under CUPTI; return (kernels, memset/memcpy ops, kernel name histogram)."""
+    torch.cuda.synchronize()
+    with profile(activities=[ProfilerActivity.CUDA]) as prof:
+        run()
+    kernels, mem_ops, names = 0, 0, {}
+    for ev in prof.events():
+        if ev.device_type.name != "CUDA":
+            continue
+        if ev.name.startswith(("Memset", "Memcpy")):
+            mem_ops += 1
+        else:
+            kernels += 1
+            names[ev.name] = names.get(ev.name, 0) + 1
+    return kernels, mem_ops, names
+
+
+def measure(contestant: str, scope: str, batch: int, seq: int, run: Runner,
+            warmup: int, iters: int) -> Result:
+    t0 = time.perf_counter()
+    run()
+    compile_s = time.perf_counter() - t0
+
+    for _ in range(warmup):
+        run()
+
+    times = []
+    for _ in range(iters):
+        t0 = time.perf_counter()
+        run()
+        times.append(time.perf_counter() - t0)
+    times_ms = sorted(t * 1e3 for t in times)
+    median = statistics.median(times_ms)
+    p90 = times_ms[min(len(times_ms) - 1, int(0.9 * len(times_ms)))]
+
+    kernels, mem_ops, names = count_kernels(run)
+    return Result(contestant, scope, batch, seq, compile_s, median, p90,
+                  batch * seq / (median / 1e3), kernels, mem_ops, names)
+
+
+# ---------------------------------------------------------------------------
+# Contestants
+# ---------------------------------------------------------------------------
+
+class Models:
+    """Loads both models once; the weights are identical (same state dict)."""
+
+    def __init__(self, attn_impl: str = "manual"):
+        self.torch_model = GPT2.from_pretrained("gpt2", attn_impl=attn_impl).cuda()
+        self.jax_params = jax_gpt2.load_params()
+
+
+def _inputs(scope: str, batch: int, seq: int, seed: int = 0) -> np.ndarray:
+    rng = np.random.default_rng(seed)
+    if scope == "block":
+        return rng.standard_normal((batch, seq, GPT2_SMALL.n_embd), dtype=np.float32)
+    return rng.integers(0, GPT2_SMALL.vocab_size, size=(batch, seq), dtype=np.int64)
+
+
+def make_runner(contestant: str, scope: str, models: Models, x_np: np.ndarray) -> Runner:
+    if contestant.startswith("torch"):
+        module = models.torch_model if scope == "model" else models.torch_model.transformer.h[0]
+        if contestant == "torch_compile":
+            torch._dynamo.reset()
+            module = torch.compile(module, dynamic=False)
+        x = torch.from_numpy(x_np).cuda()
+
+        @torch.no_grad()
+        def run() -> None:
+            module(x)
+            torch.cuda.synchronize()
+        return run
+
+    if contestant == "jax_jit":
+        if scope == "model":
+            fn = jax.jit(lambda p, x: jax_gpt2.forward(p, x, GPT2_SMALL))
+            params = models.jax_params
+            x = jnp.asarray(x_np.astype(np.int32))
+        else:
+            fn = jax.jit(lambda p, x: jax_gpt2._block(x, p, GPT2_SMALL))
+            params = models.jax_params["blocks"][0]
+            x = jnp.asarray(x_np)
+
+        def run() -> None:
+            jax.block_until_ready(fn(params, x))
+        return run
+
+    raise ValueError(f"unknown contestant {contestant!r}")
+
+
+def run_benchmark(scope: str, shapes: list[tuple[int, int]], contestants=CONTESTANTS,
+                  attn_impl: str = "manual", warmup: int = 25, iters: int = 100,
+                  models: Models | None = None, log=print) -> list[Result]:
+    torch.backends.cuda.matmul.allow_tf32 = False
+    torch.backends.cudnn.allow_tf32 = False
+    jax.config.update("jax_default_matmul_precision", "highest")
+
+    models = models or Models(attn_impl)
+    results = []
+    for batch, seq in shapes:
+        x_np = _inputs(scope, batch, seq)
+        for c in contestants:
+            r = measure(c, scope, batch, seq, make_runner(c, scope, models, x_np), warmup, iters)
+            log(format_row(r))
+            results.append(r)
+    return results
+
+
+# ---------------------------------------------------------------------------
+# Output
+# ---------------------------------------------------------------------------
+
+HEADER = (f"{'scope':<6} {'B':>3} {'T':>5}  {'contestant':<14} {'compile s':>9} "
+          f"{'median ms':>10} {'p90 ms':>8} {'tokens/s':>10} {'kernels':>8} {'mem ops':>8}")
+
+
+def format_row(r: Result) -> str:
+    return (f"{r.scope:<6} {r.batch:>3} {r.seq:>5}  {r.contestant:<14} {r.compile_s:>9.2f} "
+            f"{r.latency_ms_median:>10.3f} {r.latency_ms_p90:>8.3f} {r.tokens_per_s:>10.0f} "
+            f"{r.kernels:>8} {r.mem_ops:>8}")

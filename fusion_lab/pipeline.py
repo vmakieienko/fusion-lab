@@ -390,10 +390,12 @@ def overhead_table(o: dict) -> str:
         row = [f"{mb:g}"]
         for name in settings:
             r = o["settings"][name]["rows"][i]
-            row.append(f"{r['hold_median_ms']:.2f} / {r['free_median_ms']:.2f}")
-        row.append(f(o["settings"][settings[0]]["rows"][i]["pipelined_ms_per_call"], ".3f"))
+            row.append(f"{r['hold_median_ms']:.2f} / {r['free_median_ms']:.2f} / {r['pipelined_ms_per_call']:.2f}")
         rows.append(row)
-    return (f"`{o['function']}`, median wall ms per synchronized call over {o['iters']} calls, "
-            "\"hold / free\" = previous output kept alive / deleted before the next call. "
-            f"Last column: calls issued back to back with one sync at the end ({settings[0]}).\n\n"
-            + table(["output MB", *settings, "pipelined ms"], rows))
+    text = (f"`{o['function']}`: median wall ms per call over {o['iters']} calls, for each allocator setting "
+            "**hold / free / pipelined**: synchronized calls with the previous output kept alive / "
+            "deleted before the next call / calls issued back to back with one sync at the end.\n\n"
+            + table(["output MB", *settings], rows))
+    for name, v in o.get("failed", {}).items():
+        text += f"\n\nSetting `{name}` failed (exit {v['exit']}): `{v['error']}`"
+    return text

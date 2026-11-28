@@ -34,7 +34,8 @@ from pathlib import Path
 SETTINGS = {
     "bfc": {"XLA_PYTHON_CLIENT_ALLOCATOR": "default", "XLA_PYTHON_CLIENT_PREALLOCATE": "false"},
     "bfc_prealloc": {"XLA_PYTHON_CLIENT_ALLOCATOR": "default", "XLA_PYTHON_CLIENT_PREALLOCATE": "true",
-                     "XLA_PYTHON_CLIENT_MEM_FRACTION": "0.5"},
+                     # A quarter of the GPU: under WSL2 the Windows desktop holds part of it.
+                     "XLA_PYTHON_CLIENT_MEM_FRACTION": "0.25"},
     "platform": {"XLA_PYTHON_CLIENT_ALLOCATOR": "platform", "XLA_PYTHON_CLIENT_PREALLOCATE": "false"},
     "cuda_async": {"XLA_PYTHON_CLIENT_ALLOCATOR": "cuda_async", "XLA_PYTHON_CLIENT_PREALLOCATE": "false"},
 }
@@ -100,7 +101,7 @@ def main() -> int:
         print(json.dumps(child(args.sizes_mb, args.iters, args.warmup)), file=sys.stderr)
         return 0
 
-    results = {}
+    results, failed = {}, {}
     for name in args.settings:
         print(f"{name}: {SETTINGS[name]}", flush=True)
         env = {k: v for k, v in os.environ.items() if not k.startswith("XLA_PYTHON_CLIENT_")}
@@ -109,7 +110,9 @@ def main() -> int:
                               env={**env, **SETTINGS[name]}, stderr=subprocess.PIPE, text=True)
         if proc.returncode != 0:
             sys.stderr.write(proc.stderr[-3000:])
-            print(f"  {name} failed, skipped")
+            print(f"  {name} failed (exit {proc.returncode}), recorded in 'failed'")
+            failed[name] = {"env": SETTINGS[name], "exit": proc.returncode,
+                            "error": next((l for l in proc.stderr.splitlines() if "Error" in l or "error" in l), "")[:300]}
             continue
         results[name] = {"env": SETTINGS[name], "rows": json.loads(proc.stderr.strip().splitlines()[-1])}
 
@@ -117,7 +120,7 @@ def main() -> int:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps({"jax": jax.__version__, "iters": args.iters, "warmup": args.warmup,
                                     "function": "jax.jit(lambda x: x + 1), float32 vector",
-                                    "settings": results}, indent=2))
+                                    "settings": results, "failed": failed}, indent=2))
     print(f"wrote {args.out}")
     return 0 if results else 1
 

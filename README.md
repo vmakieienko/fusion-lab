@@ -76,7 +76,7 @@ Package `fusion_lab/compiler/`, design and results in [own compiler](docs/4_own_
 - [x] Add it to the pipeline as a new implementation (`own`) and compare against XLA and Inductor:
   [report](docs/report/gtx-1660-ti.md#key-numbers)
 
-### To consider — PyTorch through XLA: the unchanged PyTorch model as another XLA contestant
+### Stage 5 — PyTorch through XLA: the unchanged PyTorch model as another XLA contestant
 
 The JAX port is a separate implementation of the model, so a difference between XLA and Inductor
 could in principle come from the port rather than from the compilers. Running the *unchanged*
@@ -90,6 +90,17 @@ by TorchTPU, which targets TPUs only. Two remaining options:
 
 If the resulting HLO matches the JAX port, it confirms the comparison is fair; if it differs, the
 difference is a finding for the fusion analysis.
+
+### Stage 6 — Guided optimization: predict each optimization's gain, then check it
+
+Plan: [guided optimization](docs/6_guided_optimization/plan.md).
+
+- [ ] Make the own compiler's optimizations toggles; add matmul epilogues and attention fusion
+- [ ] A mechanical cost model that predicts each toggle's gain from the profile without it
+- [ ] Measure every combination of toggles in the pipeline
+- [ ] Report: predicted vs measured gain, cumulative-speedup curves per implementation order
+  (predicted, measured, alphabetical, random), Shapley credit per optimization, interactions
+- [ ] Write up where the estimates were wrong and why
 
 ## Results
 
@@ -194,6 +205,7 @@ docs/
   2_fusion_analysis/   findings.md, kernel_map.md, kernel_profile.md, timeline.md
   3_pipeline/          pipeline.md: how to reproduce everything
   4_own_compiler/      own_compiler.md: design and results of the own compiler
+  6_guided_optimization/ plan.md: plan for Stage 6
   report/<machine>.md  generated comparison report
 ```
 

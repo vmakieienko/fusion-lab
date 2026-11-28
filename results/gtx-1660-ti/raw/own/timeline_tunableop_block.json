@@ -1,0 +1,34 @@
+{
+  "config": {
+    "scope": "block",
+    "shape": "4x512",
+    "contestants": [
+      "own_compile"
+    ],
+    "iters": 10,
+    "warmup": 25,
+    "torch_blas": "cublaslt",
+    "torch_tunableop": 8,
+    "xla_flags": "",
+    "tag": "",
+    "trace": "None",
+    "out": "results/gtx-1660-ti/raw/own/timeline_tunableop_block.json",
+    "XLA_FLAGS": ""
+  },
+  "results": {
+    "own_compile": {
+      "kernels_per_call": 13,
+      "wall_ms": 8.383643002161989,
+      "span_ms": 8.222720499999996,
+      "busy_ms": 8.120249999999984,
+      "gaps_ms": 0.10886049999999692,
+      "outside_ms": 0.16776850215560302,
+      "largest_gap_ms": 0.1176140000000014,
+      "largest_gap_between": [
+        "own_row_ln_1_0",
+        "volta_sgemm_128x128_tn"
+      ],
+      "mean_gap_us": 9.071708333333076
+    }
+  }
+}

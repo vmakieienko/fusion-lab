@@ -48,7 +48,7 @@ Scripts in `scripts/2_fusion_analysis/`, write-up in `docs/2_fusion_analysis/`.
 Scripts in `scripts/3_pipeline/`. Stages 1 and 2 were partly driven by hand; this stage makes
 every number in the docs reproducible without an agent or manual steps.
 
-- [x] `collect.py --impl {eager,inductor,xla}`: runs every check and measurement for one
+- [x] `collect.py --impl {eager,inductor,xla,own}`: runs every check and measurement for one
   implementation, in all of its configurations (matmul library, TunableOp, autotuning, XLA flags):
   accuracy, benchmark at all shapes, per-kernel Nsight Compute profile, timeline, kernel map, and
   for XLA the per-call overhead sweep. Writes raw outputs plus an intermediate report per
@@ -65,11 +65,16 @@ every number in the docs reproducible without an agent or manual steps.
 
 ### Stage 4 — Own fusing compiler: a tiny compiler as a fourth contestant
 
-- [ ] Capture the PyTorch graph with `torch.fx` / `torch.export`
-- [ ] Lower it into a small custom IR
-- [ ] Passes: elementwise fusion, constant folding, reshape/transpose simplification
-- [ ] CUDA C code generation, compiled at runtime and called from PyTorch
-- [ ] Add it to the pipeline as a new implementation and compare against XLA and Inductor
+Package `fusion_lab/compiler/`, design and results in [own compiler](docs/4_own_compiler/own_compiler.md).
+
+- [x] Capture the PyTorch graph with `torch.export`
+- [x] Lower it into a small custom IR (views, pointwise, reductions, gather, library matmuls), with a reference interpreter
+- [x] Passes: constant folding, reshape/transpose simplification, CSE, DCE, each checked against the interpreter
+- [x] Fusion: pointwise fusion with horizontal merging, one-pass row kernels for LayerNorm and softmax
+  (with the residual add folded in), matmul operand layouts chosen for cuBLAS
+- [x] CUDA C code generation, compiled at runtime with NVRTC and launched on PyTorch's stream
+- [x] Add it to the pipeline as a new implementation (`own`) and compare against XLA and Inductor:
+  [report](docs/report/gtx-1660-ti.md#key-numbers)
 
 ### To consider — PyTorch through XLA: the unchanged PyTorch model as another XLA contestant
 
@@ -103,6 +108,9 @@ In short:
 - **With equal autotuned matmuls (PyTorch TunableOp), Inductor beats XLA.** Its fused kernels
   are faster and move less memory: one-pass LayerNorm and an online softmax, against XLA's
   split reductions.
+- **The own compiler (Stage 4) lands with Inductor.** With the same TunableOp matmuls it ties
+  Inductor and beats XLA on the full model, launching 7 generated kernels per block against
+  Inductor's 9 and XLA's 16.
 
 To reproduce everything, see [docs/3_pipeline/pipeline.md](docs/3_pipeline/pipeline.md).
 
@@ -136,6 +144,7 @@ uv sync   # creates .venv and installs everything from uv.lock
 uv run scripts/3_pipeline/collect.py --impl eager
 uv run scripts/3_pipeline/collect.py --impl inductor
 uv run scripts/3_pipeline/collect.py --impl xla
+uv run scripts/3_pipeline/collect.py --impl own
 uv run scripts/3_pipeline/report.py              # docs/report/<machine>.md
 ```
 
@@ -153,6 +162,9 @@ uv run scripts/2_fusion_analysis/dump_kernels.py --scope block --shape 4x512    
 uv run scripts/2_fusion_analysis/profile_kernels.py --scope block --shape 4x512  # per-kernel time and DRAM traffic (ncu)
 uv run scripts/2_fusion_analysis/timeline.py --scope model --shape 4x512         # busy / gaps / overhead per call
 uv run scripts/2_fusion_analysis/jax_overhead.py                                 # JAX per-call cost vs output size
+
+# Stage 4, own compiler
+uv run scripts/4_own_compiler/check_own_compiler.py   # compile block and model, check vs eager, print the plan
 ```
 
 ## Layout
@@ -166,24 +178,27 @@ fusion_lab/
   jax_gpt2.py      the same model in pure JAX
   bench.py         benchmark harness (shared measurement for all contestants)
   pipeline.py      Stage 3: configurations, trials, intermediate reports
+  compiler/        Stage 4: capture, ir, passes, fusion, codegen, runtime
 scripts/
   1_baseline/          check_torch_gpt2.py, check_jax_gpt2.py, check_compilers.py, bench.py
   2_fusion_analysis/   dump_kernels.py, profile_kernels.py, timeline.py, jax_overhead.py
   3_pipeline/          collect.py, report.py
+  4_own_compiler/      check_own_compiler.py
 results/
   <machine>/           one folder per GPU, e.g. gtx-1660-ti/
     machine.json       GPU, driver, OS, package versions
-    <impl>.json/.md    intermediate report per implementation (eager, inductor, xla)
+    <impl>.json/.md    intermediate report per implementation (eager, inductor, xla, own)
     raw/<impl>/        raw output of every trial; dumps/ and logs/ are git-ignored
   adhoc/               output of scripts run by hand (git-ignored)
 docs/
   2_fusion_analysis/   findings.md, kernel_map.md, kernel_profile.md, timeline.md
   3_pipeline/          pipeline.md: how to reproduce everything
+  4_own_compiler/      own_compiler.md: design and results of the own compiler
   report/<machine>.md  generated comparison report
 ```
 
 ## Status
 
-Stages 1 (baseline), 2 (fusion analysis) and 3 (reproducible pipeline) done. Results:
-[comparison report](docs/report/gtx-1660-ti.md); explanations:
-[findings](docs/2_fusion_analysis/findings.md). Next: Stage 4, the own fusing compiler.
+Stages 1 (baseline), 2 (fusion analysis), 3 (reproducible pipeline) and 4 (own fusing
+compiler) done. Results: [comparison report](docs/report/gtx-1660-ti.md); explanations:
+[findings](docs/2_fusion_analysis/findings.md), [own compiler](docs/4_own_compiler/own_compiler.md).

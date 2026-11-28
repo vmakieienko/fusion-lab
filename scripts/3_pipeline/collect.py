@@ -1,7 +1,8 @@
 """Run every check and measurement for one implementation and write its intermediate report.
 
-Implementations: eager (PyTorch eager), inductor (torch.compile), xla (jax.jit). For each of
-its configurations (see fusion_lab/pipeline.py: CONFIGS) this runs, each in its own process:
+Implementations: eager (PyTorch eager), inductor (torch.compile), xla (jax.jit), own (the
+Stage 4 compiler). For each of its configurations (see fusion_lab/pipeline.py: CONFIGS) this
+runs, each in its own process:
 
   accuracy           logits vs Hugging Face                    1_baseline/check_compilers.py
   bench_<config>     compile time, latency, kernels, all shapes 1_baseline/bench.py

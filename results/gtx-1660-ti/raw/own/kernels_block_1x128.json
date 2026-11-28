@@ -1,0 +1,205 @@
+{
+  "scope": "block",
+  "batch": 1,
+  "seq": 128,
+  "own": [
+    {
+      "name": "own_row_ln_1",
+      "kind": "row kernel",
+      "function": "own_row_ln_1_0",
+      "shape": [
+        1,
+        128,
+        768
+      ],
+      "outputs": 1,
+      "reductions": 2,
+      "grid": 128,
+      "block": 256,
+      "ops": [
+        "ln_1: native_layer_norm.default"
+      ]
+    },
+    {
+      "name": "mm_attn_c_attn",
+      "kind": "library mm",
+      "function": "torch.mm",
+      "shape": [
+        128,
+        2304
+      ],
+      "ops": [
+        "attn.c_attn: addmm.default"
+      ]
+    },
+    {
+      "name": "own_pointwise_attn_c_attn",
+      "kind": "pointwise kernel",
+      "function": "own_pointwise_attn_c_attn_1",
+      "shape": [
+        128,
+        2304
+      ],
+      "outputs": 1,
+      "reductions": 0,
+      "grid": 1152,
+      "block": 256,
+      "ops": [
+        "attn.c_attn: addmm.default"
+      ]
+    },
+    {
+      "name": "bmm_attn",
+      "kind": "library bmm",
+      "function": "torch.bmm",
+      "shape": [
+        12,
+        128,
+        128
+      ],
+      "ops": [
+        "attn: bmm.default"
+      ]
+    },
+    {
+      "name": "own_row_attn",
+      "kind": "row kernel",
+      "function": "own_row_attn_2",
+      "shape": [
+        1,
+        12,
+        128,
+        128
+      ],
+      "outputs": 1,
+      "reductions": 2,
+      "grid": 1536,
+      "block": 32,
+      "ops": [
+        "attn: _softmax.default",
+        "attn: mul.Tensor",
+        "attn: where.self"
+      ]
+    },
+    {
+      "name": "bmm_attn",
+      "kind": "library bmm",
+      "function": "torch.bmm",
+      "shape": [
+        12,
+        128,
+        64
+      ],
+      "ops": [
+        "attn: bmm.default"
+      ]
+    },
+    {
+      "name": "own_pointwise_attn_c_proj",
+      "kind": "pointwise kernel",
+      "function": "own_pointwise_attn_c_proj_3",
+      "shape": [
+        128,
+        768
+      ],
+      "outputs": 1,
+      "reductions": 0,
+      "grid": 384,
+      "block": 256,
+      "ops": [
+        "attn.c_proj: addmm.default"
+      ]
+    },
+    {
+      "name": "mm_attn_c_proj",
+      "kind": "library mm",
+      "function": "torch.mm",
+      "shape": [
+        128,
+        768
+      ],
+      "ops": [
+        "attn.c_proj: addmm.default"
+      ]
+    },
+    {
+      "name": "own_row_add_ln_2",
+      "kind": "row kernel",
+      "function": "own_row_add_ln_2_4",
+      "shape": [
+        1,
+        128,
+        768
+      ],
+      "outputs": 2,
+      "reductions": 2,
+      "grid": 128,
+      "block": 256,
+      "ops": [
+        ": add.Tensor",
+        "attn.c_proj: addmm.default",
+        "ln_2: native_layer_norm.default"
+      ]
+    },
+    {
+      "name": "mm_mlp_c_fc",
+      "kind": "library mm",
+      "function": "torch.mm",
+      "shape": [
+        128,
+        3072
+      ],
+      "ops": [
+        "mlp.c_fc: addmm.default"
+      ]
+    },
+    {
+      "name": "own_pointwise_mlp",
+      "kind": "pointwise kernel",
+      "function": "own_pointwise_mlp_5",
+      "shape": [
+        1,
+        128,
+        3072
+      ],
+      "outputs": 1,
+      "reductions": 0,
+      "grid": 1536,
+      "block": 256,
+      "ops": [
+        "mlp.c_fc: addmm.default",
+        "mlp: gelu.default"
+      ]
+    },
+    {
+      "name": "mm_mlp_c_proj",
+      "kind": "library mm",
+      "function": "torch.mm",
+      "shape": [
+        128,
+        768
+      ],
+      "ops": [
+        "mlp.c_proj: addmm.default"
+      ]
+    },
+    {
+      "name": "own_pointwise_add",
+      "kind": "pointwise kernel",
+      "function": "own_pointwise_add_6",
+      "shape": [
+        1,
+        128,
+        768
+      ],
+      "outputs": 1,
+      "reductions": 0,
+      "grid": 384,
+      "block": 256,
+      "ops": [
+        ": add.Tensor",
+        "mlp.c_proj: addmm.default"
+      ]
+    }
+  ]
+}

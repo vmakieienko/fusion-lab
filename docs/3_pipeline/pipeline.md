@@ -7,6 +7,7 @@ uv sync
 uv run scripts/3_pipeline/collect.py --impl eager      # intermediate report per implementation
 uv run scripts/3_pipeline/collect.py --impl inductor
 uv run scripts/3_pipeline/collect.py --impl xla
+uv run scripts/3_pipeline/collect.py --impl own
 uv run scripts/3_pipeline/report.py                    # comparison report: docs/report/<machine>.md
 ```
 
@@ -22,7 +23,7 @@ run, and the report leaves out the per-kernel sections.
 
 ## What gets measured
 
-An **implementation** is one way to run the model: `eager`, `inductor` or `xla`. Each one has
+An **implementation** is one way to run the model: `eager`, `inductor`, `xla` or `own`. Each one has
 several **configurations**, and a **trial** runs one Stage 1 or Stage 2 script for one
 configuration in a fresh process. The full list is in `fusion_lab/pipeline.py` (`CONFIGS`,
 `trials()`); `collect.py --list` prints it.
@@ -33,7 +34,7 @@ configuration in a fresh process. The full list is in `fusion_lab/pipeline.py` (
 | `bench_<config>` | `1_baseline/bench.py` | compile time, latency, kernel count; block and full model at 1×128, 8×128, 1×512, 4×512 (the slow configurations: full model at 4×512 only) |
 | `ncu_<config>` | `2_fusion_analysis/profile_kernels.py` | per-kernel time and DRAM traffic for one block at 4×512 (Nsight Compute) |
 | `timeline_<config>_<scope>` | `2_fusion_analysis/timeline.py` | GPU busy time, gaps and time outside kernels per call, 4×512 |
-| `kernels_block_<shape>` | `2_fusion_analysis/dump_kernels.py` | kernel → model operation map (inductor, xla) |
+| `kernels_block_<shape>` | `2_fusion_analysis/dump_kernels.py` | kernel → model operation map (inductor, xla, own) |
 | `jax_overhead` | `2_fusion_analysis/jax_overhead.py` | JAX per-call cost vs output size and allocator (xla) |
 
 Configurations:

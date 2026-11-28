@@ -1,0 +1,15 @@
+{
+  "reference": "transformers GPT2LMHeadModel (eager attention, fp32)",
+  "batch": 4,
+  "seq": 128,
+  "tol": 0.001,
+  "results": [
+    {
+      "variant": "own compiler",
+      "max_abs_diff": 0.000301361083984375,
+      "argmax_agree": 1.0,
+      "ok": true,
+      "first_call_s": 3.679096437001135
+    }
+  ]
+}

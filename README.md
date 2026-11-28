@@ -36,7 +36,7 @@ concrete.
 - [x] Estimate global-memory traffic per kernel and per block; identify fusion opportunities each compiler takes or misses: [docs/stage2_profile.md](docs/stage2_profile.md)
 - [x] Force Inductor's matmul autotuning on this small GPU and add it as a contestant (`torch_compile_autotune`)
 - [x] Give both compilers the same autotuned cuBLAS/cuBLASLt matmuls, so the remaining difference is fusion (PyTorch TunableOp)
-- [ ] Profile with Nsight Systems / Nsight Compute (Nsight Compute done in docs/stage2_profile.md)
+- [x] Profile with Nsight Systems / Nsight Compute: per-kernel in [docs/stage2_profile.md](docs/stage2_profile.md), timeline in [docs/stage2_timeline.md](docs/stage2_timeline.md) (via CUPTI; Nsight Systems records no GPU activity under WSL2)
 - [ ] Write up findings, with per-block tables and diagrams
 
 ### Stage 3 — Own compiler: a tiny fusing compiler
@@ -153,6 +153,9 @@ uv run scripts/bench.py
 # Per-kernel time and DRAM traffic under Nsight Compute (results/ncu_<scope>_<shape>.csv)
 uv run scripts/profile_kernels.py --scope block --shape 4x512
 
+# Per-call GPU timeline: busy, gaps between kernels, overhead outside (results/timeline_*.json)
+uv run scripts/timeline.py --scope model --shape 4x512
+
 # Dump XLA HLO + Inductor code and a launch-ordered kernel list (results/dumps/)
 uv run scripts/dump_kernels.py --scope block --shape 4x512
 ```
@@ -174,13 +177,17 @@ scripts/
   bench.py
   dump_kernels.py
   profile_kernels.py
+  timeline.py
 results/
   bench.json       latest benchmark run
   ncu_*.csv        per-kernel Nsight Compute metrics
+  timeline_*.json  per-call busy / gap / overhead breakdown
+  exp_*.json       Stage 2 experiment runs (autotuning, TunableOp)
   dumps/           per-shape HLO, Inductor code and kernels.md (generated, git-ignored)
 docs/
   stage2_kernel_map.md   which kernel computes which model operation, XLA vs Inductor
   stage2_profile.md      where the time goes: matmul selection, not fusion, decides it here
+  stage2_timeline.md     GPU busy vs idle per call; XLA's fixed per-call overhead
 ```
 
 ## Status

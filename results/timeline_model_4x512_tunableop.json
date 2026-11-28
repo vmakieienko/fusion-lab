@@ -1,0 +1,32 @@
+{
+  "config": {
+    "scope": "model",
+    "shape": "4x512",
+    "contestants": [
+      "torch_compile"
+    ],
+    "iters": 10,
+    "warmup": 25,
+    "torch_blas": "cublaslt",
+    "torch_tunableop": 8,
+    "xla_flags": "",
+    "tag": "tunableop",
+    "trace": "None"
+  },
+  "results": {
+    "torch_compile": {
+      "kernels_per_call": 170,
+      "wall_ms": 129.9448379995738,
+      "span_ms": 129.01916599999998,
+      "busy_ms": 128.65333900000127,
+      "gaps_ms": 0.3668790000005089,
+      "outside_ms": 0.9389970002346928,
+      "largest_gap_ms": 0.08822800000000279,
+      "largest_gap_between": [
+        "triton_per_fused_add_arange_embedding_native_layer_norm_0",
+        "volta_sgemm_128x128_tn"
+      ],
+      "mean_gap_us": 2.1708816568077447
+    }
+  }
+}

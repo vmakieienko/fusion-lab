@@ -1,0 +1,32 @@
+{
+  "config": {
+    "scope": "block",
+    "shape": "4x512",
+    "contestants": [
+      "jax_jit"
+    ],
+    "iters": 10,
+    "warmup": 25,
+    "torch_blas": "default",
+    "torch_tunableop": 0,
+    "xla_flags": "--xla_gpu_enable_command_buffer=",
+    "tag": "xla_no_cmdbuf",
+    "trace": "None"
+  },
+  "results": {
+    "jax_jit": {
+      "kernels_per_call": 24,
+      "wall_ms": 9.324267499323469,
+      "span_ms": 8.452752499999999,
+      "busy_ms": 8.179533999999997,
+      "gaps_ms": 0.27237150000000376,
+      "outside_ms": 0.8876084991549682,
+      "largest_gap_ms": 0.11829799999999523,
+      "largest_gap_between": [
+        "loop_rsqrt_fusion_1",
+        "loop_add_fusion_1"
+      ],
+      "mean_gap_us": 11.842239130434947
+    }
+  }
+}

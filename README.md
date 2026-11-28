@@ -37,7 +37,7 @@ concrete.
 - [x] Force Inductor's matmul autotuning on this small GPU and add it as a contestant (`torch_compile_autotune`)
 - [x] Give both compilers the same autotuned cuBLAS/cuBLASLt matmuls, so the remaining difference is fusion (PyTorch TunableOp)
 - [x] Profile with Nsight Systems / Nsight Compute: per-kernel in [docs/stage2_profile.md](docs/stage2_profile.md), timeline in [docs/stage2_timeline.md](docs/stage2_timeline.md) (via CUPTI; Nsight Systems records no GPU activity under WSL2)
-- [ ] Write up findings, with per-block tables and diagrams
+- [x] Write up findings, with per-block tables and diagrams: [docs/stage2_findings.md](docs/stage2_findings.md)
 
 ### Stage 3 — Own compiler: a tiny fusing compiler
 
@@ -63,6 +63,8 @@ If the resulting HLO matches the JAX port, it confirms the comparison is fair; i
 difference is a finding for Stage 2.
 
 ## First results (Stage 1)
+
+> Stage 2 explains these numbers: see [docs/stage2_findings.md](docs/stage2_findings.md).
 
 GTX 1660 Ti, fp32, `attn_impl="manual"`, cold compiles (Inductor caches disabled), median of
 100 calls after 25 warm-up calls. Raw data in `results/bench.json`; regenerate with
@@ -185,6 +187,7 @@ results/
   exp_*.json       Stage 2 experiment runs (autotuning, TunableOp)
   dumps/           per-shape HLO, Inductor code and kernels.md (generated, git-ignored)
 docs/
+  stage2_findings.md     Stage 2 summary: tables, diagrams, conclusions
   stage2_kernel_map.md   which kernel computes which model operation, XLA vs Inductor
   stage2_profile.md      where the time goes: matmul selection, not fusion, decides it here
   stage2_timeline.md     GPU busy vs idle per call; XLA's fixed per-call overhead
@@ -192,4 +195,4 @@ docs/
 
 ## Status
 
-Stage 1 in progress.
+Stages 1 and 2 done; findings in [docs/stage2_findings.md](docs/stage2_findings.md). Next: Stage 3.

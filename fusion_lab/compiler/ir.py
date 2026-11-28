@@ -1,0 +1,166 @@
+"""The compiler's IR: a dataflow graph of tensor values with value semantics.
+
+Every node produces one tensor of a static shape and dtype. There is no memory layout in the
+IR except in `view` nodes: a view reads its input (in the input's logical, row-major order)
+through an affine map, `out[i] = in_flat[offset + sum(i[d] * strides[d])]`. Whether a value
+is ever written to memory is decided later, by fusion.
+
+Node ops:
+
+  input     a runtime argument                         attrs: index
+  const     a weight, buffer or folded constant        attrs: value (torch.Tensor)
+  scalar    a 0-d constant, used through a view         attrs: value (float/bool)
+  view      layout-only reindexing of inputs[0]        attrs: strides, offset
+  pointwise elementwise op, all inputs of `shape`      attrs: fn (see POINTWISE)
+  gather    rows of inputs[0] [V, C] picked by the     (embedding lookup)
+            int64 ids in inputs[1]: out[..., c] = w[ids[...], c]
+  reduce    sum or max over the last axis, keepdim      attrs: fn ("sum" | "max")
+  mm, bmm   matrix multiply (library call)
+
+`interpret()` evaluates a graph with PyTorch ops. It is the reference semantics: every pass
+is checked against it, and constant folding uses it.
+"""
+
+from __future__ import annotations
+
+import itertools
+import math
+from dataclasses import dataclass, field
+
+import torch
+
+# fn -> (arity, PyTorch reference)
+POINTWISE = {
+    "add": (2, torch.add), "sub": (2, torch.sub), "mul": (2, torch.mul), "div": (2, torch.div),
+    "max": (2, torch.maximum),
+    "neg": (1, torch.neg), "exp": (1, torch.exp), "tanh": (1, torch.tanh), "rsqrt": (1, torch.rsqrt),
+    "erf": (1, torch.erf), "not": (1, torch.logical_not),
+    "where": (3, torch.where),
+}
+
+_ids = itertools.count()
+
+
+@dataclass(eq=False)
+class Node:
+    op: str
+    inputs: list["Node"]
+    shape: tuple[int, ...]
+    dtype: torch.dtype
+    attrs: dict = field(default_factory=dict)
+    src: str = ""                      # provenance: "<module path>: <aten op>"
+    id: int = field(default_factory=lambda: next(_ids))
+
+    @property
+    def numel(self) -> int:
+        return math.prod(self.shape)
+
+    @property
+    def name(self) -> str:
+        fn = self.attrs.get("fn", "")
+        return f"%{self.id}:{self.op}{'.' + fn if fn else ''}"
+
+    def __repr__(self) -> str:
+        ins = ", ".join(f"%{i.id}" for i in self.inputs)
+        extra = {k: v for k, v in self.attrs.items() if k not in ("value", "fn")}
+        if self.op == "scalar":
+            extra["value"] = self.attrs["value"]
+        return f"{self.name}({ins}) {list(self.shape)} {str(self.dtype).removeprefix('torch.')} {extra or ''}".rstrip()
+
+
+@dataclass
+class Graph:
+    nodes: list[Node]                  # topologically sorted
+    inputs: list[Node]
+    outputs: list[Node]
+
+    def users(self) -> dict[int, list[Node]]:
+        u: dict[int, list[Node]] = {n.id: [] for n in self.nodes}
+        for n in self.nodes:
+            for i in n.inputs:
+                u[i.id].append(n)
+        return u
+
+    def counts(self) -> dict[str, int]:
+        c: dict[str, int] = {}
+        for n in self.nodes:
+            c[n.op] = c.get(n.op, 0) + 1
+        return c
+
+    def dump(self) -> str:
+        outs = {o.id for o in self.outputs}
+        return "\n".join(("out " if n.id in outs else "    ") + repr(n) for n in self.nodes)
+
+
+# ---------------------------------------------------------------------------
+# Constructors (used by capture and the passes)
+# ---------------------------------------------------------------------------
+
+def view(x: Node, shape, strides, offset: int = 0, src: str = "") -> Node:
+    return Node("view", [x], tuple(shape), x.dtype, {"strides": tuple(strides), "offset": int(offset)}, src)
+
+
+def meta_view(x: Node, fn, src: str = "") -> Node:
+    """Apply a PyTorch view op `fn` to x's logical layout and record the resulting map."""
+    m = fn(torch.empty(x.shape, dtype=x.dtype, device="meta"))
+    return view(x, m.shape, m.stride(), m.storage_offset(), src)
+
+
+def broadcast(x: Node, shape, src: str = "") -> Node:
+    shape = tuple(shape)
+    if x.shape == shape:
+        return x
+    lead = len(shape) - len(x.shape)
+    return meta_view(x, lambda m: m.reshape((1,) * lead + tuple(x.shape)).expand(shape), src)
+
+
+def pointwise(fn: str, inputs: list[Node], src: str = "", dtype=None) -> Node:
+    shape = tuple(torch.broadcast_shapes(*(i.shape for i in inputs)))
+    ins = [broadcast(i, shape, src) for i in inputs]
+    if dtype is None:
+        dtype = torch.bool if fn == "not" else (ins[1].dtype if fn == "where" else ins[0].dtype)
+    return Node("pointwise", ins, shape, dtype, {"fn": fn}, src)
+
+
+def scalar(value, dtype=torch.float32, src: str = "") -> Node:
+    return Node("scalar", [], (), dtype, {"value": value}, src)
+
+
+def reduce(fn: str, x: Node, src: str = "") -> Node:
+    return Node("reduce", [x], x.shape[:-1] + (1,), x.dtype, {"fn": fn}, src)
+
+
+# ---------------------------------------------------------------------------
+# Reference interpreter
+# ---------------------------------------------------------------------------
+
+def eval_node(n: Node, args: list[torch.Tensor]) -> torch.Tensor:
+    if n.op == "scalar":
+        return torch.tensor(n.attrs["value"], dtype=n.dtype, device="cuda")
+    if n.op == "const":
+        return n.attrs["value"]
+    if n.op == "view":
+        x = args[0].contiguous()
+        return torch.as_strided(x, n.shape, n.attrs["strides"], x.storage_offset() + n.attrs["offset"])
+    if n.op == "pointwise":
+        return POINTWISE[n.attrs["fn"]][1](*args)
+    if n.op == "gather":
+        return torch.nn.functional.embedding(args[1], args[0])
+    if n.op == "reduce":
+        return args[0].sum(-1, keepdim=True) if n.attrs["fn"] == "sum" else args[0].amax(-1, keepdim=True)
+    if n.op == "mm":
+        return args[0] @ args[1]
+    if n.op == "bmm":
+        return torch.bmm(args[0], args[1])
+    raise NotImplementedError(n.op)
+
+
+@torch.no_grad()
+def interpret(g: Graph, inputs: list[torch.Tensor]) -> list[torch.Tensor]:
+    env: dict[int, torch.Tensor] = {}
+    for n in g.nodes:
+        if n.op == "input":
+            env[n.id] = inputs[n.attrs["index"]]
+        else:
+            env[n.id] = eval_node(n, [env[i.id] for i in n.inputs])
+    return [env[o.id] for o in g.outputs]

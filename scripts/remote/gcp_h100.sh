@@ -10,6 +10,7 @@
 #   scripts/remote/gcp_h100.sh ssh     open a shell on the VM
 #   scripts/remote/gcp_h100.sh down    delete the VM
 #   scripts/remote/gcp_h100.sh status  show the VM, if any
+#   scripts/remote/gcp_h100.sh prices  hourly list prices per zone (scripts/remote/gcp_prices.py)
 #
 # What gets shipped: the committed HEAD (as a git bundle, so the pipeline records the commit)
 # plus the local results/<machine>/ folder, if there is one. Uncommitted changes are NOT shipped.
@@ -24,7 +25,10 @@
 # and GPUS_ALL_REGIONS >= 1.
 #
 # Settings, as environment variables:
-#   REGIONS        regions to try, in order (default: europe-north1 europe-west8 europe-west4 europe-west1)
+#   REGIONS        regions to try, in order. Default: every zone under PRICE_REGIONS, cheapest Spot
+#                  price first (needs the Cloud Billing API, see gcp_prices.py); if prices are not
+#                  available: europe-north1 europe-west8 europe-west4 europe-west1
+#   PRICE_REGIONS  region prefix for the price-ordered default (default: europe-)
 #   ZONE           use exactly this zone, skip the search
 #   NAME           VM name (default: fusion-lab-h100)
 #   MAX_RUN        maximum lifetime before Google deletes the VM (default: 4h)
@@ -39,7 +43,9 @@ set -euo pipefail
 shopt -s inherit_errexit
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+REGIONS_GIVEN=${REGIONS:+1}
 REGIONS=${REGIONS:-"europe-north1 europe-west8 europe-west4 europe-west1"}
+PRICE_REGIONS=${PRICE_REGIONS:-europe-}
 NAME=${NAME:-fusion-lab-h100}
 MAX_RUN=${MAX_RUN:-4h}
 DISK_GB=${DISK_GB:-200}
@@ -91,7 +97,11 @@ cmd_up() {
 
     if [[ -n ${ZONE:-} ]]; then
         zones=$ZONE
+    elif [[ -z $REGIONS_GIVEN ]] && zones=$(python3 "$ROOT/scripts/remote/gcp_prices.py" \
+            --machine-type "$MACHINE_TYPE" --regions "$PRICE_REGIONS" --zones 2>/dev/null) && [[ -n $zones ]]; then
+        log "zones, cheapest Spot first: $(echo $zones) (details: $0 prices --regions $PRICE_REGIONS)"
     else
+        [[ -n $REGIONS_GIVEN ]] || log "no prices available (Cloud Billing API?), using REGIONS order"
         zones=""
         for r in $REGIONS; do
             zones+=" $(gcloud compute machine-types list --filter="name=$MACHINE_TYPE AND zone~^$r-" \
@@ -257,5 +267,6 @@ case ${1:-all} in
     ssh) gcloud compute ssh "$NAME" --zone "$(zone)" ;;
     down) cmd_down ;;
     status) cmd_status ;;
-    *) die "unknown command '$1' (all, up, setup, run, exec, fetch, ssh, down, status)" ;;
+    prices) shift; python3 "$ROOT/scripts/remote/gcp_prices.py" --machine-type "$MACHINE_TYPE" "$@" ;;
+    *) die "unknown command '$1' (all, up, setup, run, exec, fetch, ssh, down, status, prices)" ;;
 esac

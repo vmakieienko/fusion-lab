@@ -1,0 +1,74 @@
+{
+  "env": {
+    "gpu": "NVIDIA GeForce GTX 1660 Ti",
+    "torch": "2.14.1+cu126",
+    "jax": "0.12.1",
+    "python": "3.14.4",
+    "attn_impl": "manual",
+    "torch_blas": "_BlasBackend.Cublas",
+    "xla_flags": "",
+    "inductor_caches_disabled": true,
+    "warmup": 25,
+    "iters": 100
+  },
+  "results": [
+    {
+      "contestant": "torch_compile_autotune",
+      "scope": "block",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 154.16532250700038,
+      "latency_ms_median": 13.581127999714226,
+      "latency_ms_p90": 14.186430002155248,
+      "tokens_per_s": 150797.48898936037,
+      "kernels": 15,
+      "mem_ops": 0,
+      "kernel_names": {
+        "triton_per_fused_native_layer_norm_0": 1,
+        "triton_tem_fused_addmm_native_layer_norm_t_view_1": 1,
+        "triton_poi_fused_addmm_clone_split_transpose_view_2": 1,
+        "triton_poi_fused_addmm_clone_split_transpose_view_3": 1,
+        "triton_poi_fused_addmm_clone_split_transpose_view_4": 1,
+        "triton_tem_fused__unsafe_view_addmm_bmm_clone_split_transpose_view_5": 1,
+        "triton_per_fused__softmax_bitwise_not_masked_fill_mul_prepare_softmax_online_slice_view_6": 1,
+        "triton_tem_fused__softmax__unsafe_view_addmm_bitwise_not_bmm_clone_masked_fill_mul_slice_split_transpose_view_7": 1,
+        "triton_poi_fused_clone_transpose_view_8": 1,
+        "volta_sgemm_64x64_tn": 1,
+        "triton_per_fused_add_addmm_native_layer_norm_view_9": 1,
+        "void magma_sgemmEx_kernel<float, float, float, true, false, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, float const*, float const*, float, float, int, cublasLtEpilogue_t, int, void const*, long)": 1,
+        "triton_poi_fused_addmm_gelu_view_10": 1,
+        "triton_tem_fused_addmm_gelu_t_view_11": 1,
+        "triton_poi_fused_add_addmm_view_12": 1
+      }
+    },
+    {
+      "contestant": "torch_compile_autotune",
+      "scope": "model",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 234.95349515499765,
+      "latency_ms_median": 229.30829700089816,
+      "latency_ms_p90": 231.2026839972532,
+      "tokens_per_s": 8931.207578555164,
+      "kernels": 148,
+      "mem_ops": 0,
+      "kernel_names": {
+        "triton_poi_fused_clone_transpose_view_8": 11,
+        "triton_tem_fused_addmm_clone_t_transpose_view_9": 11,
+        "triton_per_fused_add_addmm_native_layer_norm_view_14": 11,
+        "void magma_sgemmEx_kernel<float, float, float, true, false, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, float const*, float const*, float, float, int, cublasLtEpilogue_t, int, void const*, long)": 12,
+        "triton_poi_fused_addmm_gelu_view_11": 11,
+        "triton_tem_fused_addmm_gelu_t_view_12": 11,
+        "triton_per_fused_add_addmm_native_layer_norm_view_13": 10,
+        "triton_tem_fused_add_addmm_arange_embedding_native_layer_norm_t_view_1": 10,
+        "triton_poi_fused_addmm_clone_split_transpose_view_2": 10,
+        "triton_poi_fused_addmm_clone_split_transpose_view_3": 10,
+        "triton_tem_fused__unsafe_view_addmm_bmm_clone_split_transpose_view_4": 10,
+        "triton_per_fused__softmax_bitwise_not_masked_fill_mul_prepare_softmax_online_slice_view_5": 10,
+        "triton_poi_fused_addmm_clone_split_transpose_view_6": 10,
+        "triton_tem_fused__softmax__unsafe_view_addmm_bitwise_not_bmm_clone_masked_fill_mul_slice_split_transpose_view_7": 10,
+        "triton_per_fused_add_addmm_native_layer_norm_view_15": 1
+      }
+    }
+  ]
+}

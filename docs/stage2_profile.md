@@ -83,12 +83,35 @@ hence the "Not enough SMs to use max_autotune_gemm mode" warning. Even with that
 Inductor would choose between the cuBLAS call and its own Triton matmul templates; it does not
 search cuBLAS's algorithm list the way XLA does.
 
+## Experiment: force Inductor's matmul autotuning
+
+Contestant `torch_compile_autotune` (opt-in in `scripts/bench.py`) compiles with
+`mode="max-autotune-no-cudagraphs"` and replaces `is_big_gpu()` so the 24-SM check passes
+(`fusion_lab/bench.py`, `force_inductor_gemm_autotune`). Inductor then times its Triton matmul
+templates against the cuBLAS call for every matmul shape and keeps the fastest.
+Raw data: `results/exp_inductor_autotune_*_4x512.json`.
+
+| Inductor, 4×512 | block | full model | model compile |
+|---|--:|--:|--:|
+| default | 15.4 ms | 245.3 ms | 12 s |
+| cuBLASLt | 12.2 ms | 182.7 ms | 12 s |
+| autotune, cuBLAS | 13.6 ms | 229.3 ms | 235 s |
+| autotune, cuBLASLt | 12.1 ms | 188.3 ms | 218 s |
+| *XLA, for reference* | *9.2 ms* | *136.1 ms* | *2 s* |
+
+Autotuning gains 6% with classic cuBLAS and nothing on top of cuBLASLt, at 20× the compile
+time. The autotune logs show why: for the two largest linear layers (2048×768 → 3072 and
+2048×3072 → 768) the best candidate takes about 3–4 ms, whether a Triton template or the
+cuBLAS call. XLA's autotuned cuBLASLt kernel does the same work in 1.9 ms. Triton's fp32 templates win only
+on the attention batched matmuls (0.36–0.39 ms vs 0.60–0.65 ms for cuBLAS). Inductor's candidate
+set simply doesn't contain the algorithm XLA finds: it autotunes *which implementation*, while
+XLA autotunes *which cuBLASLt algorithm*.
+
 ## What this means for the comparison
 
 - On this hardware the result is decided by **matmul algorithm selection**, an area that sits next
-  to fusion but isn't fusion. A fair *fusion* comparison has to hold matmuls fixed. Both options
-  for doing so are next steps: give both compilers the same matmul library, or compare only the
-  kernels each compiler generates itself.
+  to fusion but isn't fusion. Forcing Inductor's own autotuning doesn't close the gap (see above);
+  a fair *fusion* comparison has to hold the matmuls fixed.
 - On those generated kernels, **Inductor's fusion is better** for this block: 9 kernels and
   263 MB of traffic against XLA's 16 kernels and 356 MB. The differences are where Stage 2.1
   pointed: LayerNorm (1 kernel vs 5) and softmax (1 vs 3).
@@ -99,6 +122,5 @@ search cuBLAS's algorithm list the way XLA does.
 
 ## Next
 
-- Force Inductor's matmul autotuning on this GPU (override `is_big_gpu`) and add it as a variant.
 - Fix the matmul library on both sides (cuBLASLt, autotuned) to isolate the fusion difference.
 - Profile the generated kernels in detail: achieved DRAM bandwidth vs peak for LayerNorm and softmax.

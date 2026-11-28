@@ -18,6 +18,9 @@ measures all runners the same way:
 Scopes:
   "block"  one transformer block (layer 0 weights), input [B, T, C] fp32
   "model"  the full 12-layer model, input [B, T] token ids -> logits
+
+Contestants: torch_eager, torch_compile (Inductor, default mode), jax_jit, and opt-in
+torch_compile_autotune (Inductor max-autotune with the small-GPU check bypassed).
 """
 
 from __future__ import annotations
@@ -40,6 +43,20 @@ from fusion_lab.torch_gpt2 import GPT2
 Runner = Callable[[], None]
 
 CONTESTANTS = ("torch_eager", "torch_compile", "jax_jit")
+# Opt-in: Inductor with matmul autotuning forced on. Compiles take minutes per shape.
+EXTRA_CONTESTANTS = ("torch_compile_autotune",)
+
+
+def force_inductor_gemm_autotune() -> None:
+    """Let Inductor autotune matmuls on GPUs it considers too small.
+
+    Inductor only autotunes matmuls (its Triton templates vs the cuBLAS call) when
+    torch._inductor.utils.is_big_gpu() is true, i.e. the GPU has at least 68 SMs. The GTX
+    1660 Ti has 24. Replacing the check is enough: it is looked up by module-level name.
+    """
+    import torch._inductor.utils as inductor_utils
+
+    inductor_utils.is_big_gpu = lambda *args, **kwargs: True
 
 
 @dataclass
@@ -129,6 +146,11 @@ def make_runner(contestant: str, scope: str, models: Models, x_np: np.ndarray) -
         if contestant == "torch_compile":
             torch._dynamo.reset()
             module = torch.compile(module, dynamic=False)
+        elif contestant == "torch_compile_autotune":
+            torch._dynamo.reset()
+            force_inductor_gemm_autotune()
+            # no-cudagraphs: keep launch behaviour comparable to the other contestants.
+            module = torch.compile(module, dynamic=False, mode="max-autotune-no-cudagraphs")
         x = torch.from_numpy(x_np).cuda()
 
         @torch.no_grad()

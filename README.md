@@ -34,7 +34,9 @@ concrete.
 - [x] Dump XLA's optimized HLO (`XLA_FLAGS=--xla_dump_to=...`) and Inductor's generated Triton code (`TORCH_LOGS=output_code`)
 - [x] Map each compiler's kernels back to model operations (attention, MLP, LayerNorm, residuals, GELU): [docs/stage2_kernel_map.md](docs/stage2_kernel_map.md)
 - [x] Estimate global-memory traffic per kernel and per block; identify fusion opportunities each compiler takes or misses: [docs/stage2_profile.md](docs/stage2_profile.md)
-- [ ] Profile with Nsight Systems / Nsight Compute
+- [x] Force Inductor's matmul autotuning on this small GPU and add it as a contestant (`torch_compile_autotune`)
+- [ ] Give both compilers the same autotuned cuBLAS/cuBLASLt matmuls, so the remaining difference is fusion
+- [ ] Profile with Nsight Systems / Nsight Compute (Nsight Compute done in docs/stage2_profile.md)
 - [ ] Write up findings, with per-block tables and diagrams
 
 ### Stage 3 — Own compiler: a tiny fusing compiler

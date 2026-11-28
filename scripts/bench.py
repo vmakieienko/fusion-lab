@@ -8,6 +8,8 @@ Usage:
     # Stage 2 experiments (see docs/stage2_profile.md):
     uv run scripts/bench.py --scope model --shapes 4x512 --xla-autotune-level 0 --out /tmp/a.json
     uv run scripts/bench.py --scope model --shapes 4x512 --torch-blas cublaslt --out /tmp/b.json
+    uv run scripts/bench.py --scope model --shapes 4x512 --contestants torch_compile_autotune \
+        --torch-blas cublaslt --out /tmp/c.json
 
 Shapes are BATCHxSEQ. See fusion_lab/bench.py for what each column means.
 """
@@ -20,7 +22,9 @@ import sys
 from pathlib import Path
 
 DEFAULT_SHAPES = ["1x128", "8x128", "1x512", "4x512"]
-CONTESTANTS = ("torch_eager", "torch_compile", "jax_jit")  # keep in sync with fusion_lab.bench
+# Keep in sync with fusion_lab.bench (imported later, after the environment is set).
+CONTESTANTS = ("torch_eager", "torch_compile", "jax_jit")
+EXTRA_CONTESTANTS = ("torch_compile_autotune",)
 
 
 def parse_shape(s: str) -> tuple[int, int]:
@@ -32,7 +36,9 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--scope", choices=["block", "model", "both"], default="both")
     parser.add_argument("--shapes", nargs="+", default=DEFAULT_SHAPES)
-    parser.add_argument("--contestants", nargs="+", choices=CONTESTANTS, default=list(CONTESTANTS))
+    parser.add_argument("--contestants", nargs="+", choices=CONTESTANTS + EXTRA_CONTESTANTS,
+                        default=list(CONTESTANTS),
+                        help="torch_compile_autotune is opt-in: minutes of autotuning per shape")
     parser.add_argument("--attn-impl", choices=["manual", "sdpa"], default="manual")
     parser.add_argument("--warmup", type=int, default=25)
     parser.add_argument("--iters", type=int, default=100)

@@ -164,10 +164,18 @@ def eval_node(n: Node, args: list[torch.Tensor]) -> torch.Tensor:
 
 @torch.no_grad()
 def interpret(g: Graph, inputs: list[torch.Tensor]) -> list[torch.Tensor]:
+    last = {}
+    for k, n in enumerate(g.nodes):
+        for i in n.inputs:
+            last[i.id] = k
+    keep = {o.id for o in g.outputs}
     env: dict[int, torch.Tensor] = {}
-    for n in g.nodes:
+    for k, n in enumerate(g.nodes):
         if n.op == "input":
             env[n.id] = inputs[n.attrs["index"]]
         else:
             env[n.id] = eval_node(n, [env[i.id] for i in n.inputs])
+        for i in n.inputs:                     # free values after their last use
+            if last.get(i.id) == k and i.id not in keep:
+                env.pop(i.id, None)
     return [env[o.id] for o in g.outputs]

@@ -8,6 +8,7 @@ dependencies = [
     "torch>=2.5",
     "transformers>=4.40",
     "jax[cuda12]>=0.4.26",
+    "cuda-bindings>=12.6",   # NVRTC + driver API for the own compiler (Stage 4)
 ]
 
 [build-system]

@@ -32,7 +32,7 @@ import sys
 from pathlib import Path
 
 METRICS = ["gpu__time_duration.sum", "dram__bytes_read.sum", "dram__bytes_write.sum"]
-CONTESTANTS = ("torch_eager", "torch_compile", "jax_jit")
+CONTESTANTS = ("torch_eager", "torch_compile", "jax_jit", "own_compile")
 
 
 def find_ncu() -> str:
@@ -60,7 +60,7 @@ def child(contestant: str, scope: str, batch: int, seq: int, blas: str, tunableo
     jax.config.update("jax_default_matmul_precision", "highest")
 
     models = Models.__new__(Models)
-    if contestant.startswith("torch"):
+    if contestant != "jax_jit":
         from fusion_lab.torch_gpt2 import GPT2
         models.torch_model = GPT2.from_pretrained("gpt2").cuda()
     else:

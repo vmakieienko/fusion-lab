@@ -19,8 +19,9 @@ Scopes:
   "block"  one transformer block (layer 0 weights), input [B, T, C] fp32
   "model"  the full 12-layer model, input [B, T] token ids -> logits
 
-Contestants: torch_eager, torch_compile (Inductor, default mode), jax_jit, and opt-in
-torch_compile_autotune (Inductor max-autotune with the small-GPU check bypassed).
+Contestants: torch_eager, torch_compile (Inductor, default mode), jax_jit, own_compile (the
+Stage 4 compiler, fusion_lab.compiler), and opt-in torch_compile_autotune (Inductor
+max-autotune with the small-GPU check bypassed).
 """
 
 from __future__ import annotations
@@ -42,7 +43,7 @@ from fusion_lab.torch_gpt2 import GPT2
 
 Runner = Callable[[], None]
 
-CONTESTANTS = ("torch_eager", "torch_compile", "jax_jit")
+CONTESTANTS = ("torch_eager", "torch_compile", "jax_jit", "own_compile")
 # Opt-in: Inductor with matmul autotuning forced on. Compiles take minutes per shape.
 EXTRA_CONTESTANTS = ("torch_compile_autotune",)
 
@@ -184,6 +185,21 @@ def make_runner(contestant: str, scope: str, models: Models, x_np: np.ndarray) -
         @torch.no_grad()
         def run() -> None:
             module(x)
+            torch.cuda.synchronize()
+        return run
+
+    if contestant == "own_compile":
+        from fusion_lab import compiler
+
+        module = models.torch_model if scope == "model" else models.torch_model.transformer.h[0]
+        x = torch.from_numpy(x_np).cuda()
+        compiled = None
+
+        def run() -> None:
+            nonlocal compiled
+            if compiled is None:               # compile on the first call, so measure() times it
+                compiled = compiler.compile(module, (x,))
+            compiled(x)
             torch.cuda.synchronize()
         return run
 

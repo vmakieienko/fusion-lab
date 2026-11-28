@@ -7,6 +7,7 @@ Hugging Face transformers (GPT2LMHeadModel, eager attention, fp32):
   eager      PyTorch eager                    attn_impl="manual" and "sdpa"
   inductor   torch.compile (TorchInductor)    attn_impl="manual" and "sdpa"
   xla        jax.jit (XLA)
+  own        the Stage 4 compiler (fusion_lab.compiler)   attn_impl="manual"
 
 Reports max |logits - reference| and the fraction of positions whose argmax agrees.
 All must be within --tol. Matmuls are kept in true fp32 (no TF32) on both sides.
@@ -26,7 +27,7 @@ from pathlib import Path
 # Let PyTorch and JAX share the GPU: no XLA up-front preallocation.
 os.environ.setdefault("XLA_PYTHON_CLIENT_PREALLOCATE", "false")
 
-IMPLS = ("eager", "inductor", "xla")
+IMPLS = ("eager", "inductor", "xla", "own")
 
 
 def compare(label: str, logits, ref, tol: float, first_call_s: float | None) -> dict:
@@ -101,6 +102,17 @@ def main() -> int:
                     del compiled, out
         del model
         torch._dynamo.reset()
+        torch.cuda.empty_cache()
+
+    if "own" in args.impl:
+        from fusion_lab import compiler
+        model = GPT2.from_pretrained("gpt2", attn_impl="manual").to(device)
+        t0 = time.perf_counter()
+        compiled = compiler.compile(model, (idx_t,))
+        out = compiled(idx_t)
+        torch.cuda.synchronize()
+        results.append(compare("own compiler", out.cpu().numpy(), ref, args.tol, time.perf_counter() - t0))
+        del model, compiled, out
         torch.cuda.empty_cache()
 
     if "xla" in args.impl:

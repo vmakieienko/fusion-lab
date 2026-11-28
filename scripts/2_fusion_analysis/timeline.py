@@ -28,7 +28,7 @@ import sys
 import time
 from pathlib import Path
 
-CONTESTANTS = ("torch_eager", "torch_compile", "jax_jit")
+CONTESTANTS = ("torch_eager", "torch_compile", "jax_jit", "own_compile")
 
 
 def main() -> int:

@@ -1,6 +1,6 @@
 """Build the comparison report docs/report/<machine>.md from the intermediate reports.
 
-Reads results/<machine>/<impl>.json for eager, inductor and xla. By default, an
+Reads results/<machine>/<impl>.json for eager, inductor, xla and own. By default, an
 implementation whose intermediate report is missing is collected first (collect.py, which
 itself resumes: only missing trials run). Every table and number in the report comes from
 those files; the Stage 2 docs link to its sections.
@@ -143,6 +143,7 @@ def build(slug: str, S: dict) -> str:
           "uv run scripts/3_pipeline/collect.py --impl eager      # ~5 min",
           "uv run scripts/3_pipeline/collect.py --impl inductor   # ~15 min (--quick: skip forced autotuning, ~9 min)",
           "uv run scripts/3_pipeline/collect.py --impl xla        # ~5 min",
+          "uv run scripts/3_pipeline/collect.py --impl own        # ~5 min",
           "uv run scripts/3_pipeline/report.py --collect none     # this file",
           "```", ""]
 
@@ -183,9 +184,18 @@ def build(slug: str, S: dict) -> str:
             rng = lambda v: f"{min(v):.2f}" if f"{min(v):.2f}" == f"{max(v):.2f}" else f"{min(v):.2f}–{max(v):.2f}"
             kn.append(f"JAX per-call cost of `x + 1`: {rng(small)} ms for outputs ≤ 2 MB, "
                       f"{rng(big)} ms for ≥ 8 MB (the step lies in between; see the table).")
+    if row("own", "default"):
+        ot = ms("own", "tunableop")
+        kn.append(f"Own compiler (Stage 4), full model: **{f(ms('own', 'default'))} ms** default, **{f(ot)} ms** with TunableOp "
+                  f"({f(pct(ot, x), '+.1f')}% vs XLA, {f(pct(ot, it), '+.1f')}% vs Inductor + TunableOp); "
+                  f"kernels per call {f(row('own', 'default')['kernels'], 'd')}. Per block (ncu, TunableOp): generated kernels "
+                  f"{f(tot('own', 'tunableop', 'generated', 'count'), 'd')}, {f(tot('own', 'tunableop', 'generated', 'time_ms'), '.2f')} ms, "
+                  f"{f(tot('own', 'tunableop', 'generated', 'dram_MB'), '.0f')} MB DRAM.")
     cx, ci, ca = (row(*a) for a in (("xla", "default"), ("inductor", "default"), ("inductor", "autotune")))
+    co = row("own", "default")
     kn.append(f"Cold compile, full model: XLA {f(cx and cx['compile_s'], '.1f')} s, Inductor {f(ci and ci['compile_s'], '.1f')} s, "
-              f"Inductor forced autotune {f(ca and ca['compile_s'], '.0f')} s.")
+              f"Inductor forced autotune {f(ca and ca['compile_s'], '.0f')} s"
+              + (f", own compiler {f(co['compile_s'], '.1f')} s." if co else "."))
     L += [f"- {k}" for k in kn] + [""]
 
     # --- accuracy
@@ -272,7 +282,7 @@ def build(slug: str, S: dict) -> str:
     # --- kernel map
     L += section("kernel-map", "Kernel map: what each compiler launches for one block")
     km = [(impl, key, ks) for impl, s in S.items() for key, ks in s["kernel_map"].items()]
-    L += ["Compiler-level launches from XLA's optimized HLO and Inductor's generated code "
+    L += ["Compiler-level launches from XLA's optimized HLO, Inductor's generated code and the own compiler's step plan "
           "(`dump_kernels.py`); cuBLASLt epilogue launches and copies don't appear here.", "",
           table(["compiler", "block shape", "kernels", "of which matmul calls"],
                 [[S[impl]["label"], key.removeprefix("block_").replace("x", "×"), len(ks),

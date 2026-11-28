@@ -25,7 +25,7 @@ from pathlib import Path
 
 DEFAULT_SHAPES = ["1x128", "8x128", "1x512", "4x512"]
 # Keep in sync with fusion_lab.bench (imported later, after the environment is set).
-CONTESTANTS = ("torch_eager", "torch_compile", "jax_jit")
+CONTESTANTS = ("torch_eager", "torch_compile", "jax_jit", "own_compile")
 EXTRA_CONTESTANTS = ("torch_compile_autotune",)
 
 

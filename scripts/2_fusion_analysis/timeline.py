@@ -16,8 +16,8 @@ Writes results/timeline_<scope>_<B>x<T>[_tag].json and, with --trace, a Chrome/P
 trace per contestant (open in https://ui.perfetto.dev).
 
 Usage:
-    uv run scripts/timeline.py --scope block --shape 4x512
-    uv run scripts/timeline.py --scope block --shape 4x512 --torch-blas cublaslt --torch-tunableop 8 --tag tunableop
+    uv run scripts/2_fusion_analysis/timeline.py --scope block --shape 4x512
+    uv run scripts/2_fusion_analysis/timeline.py --scope block --shape 4x512 --torch-blas cublaslt --torch-tunableop 8 --tag tunableop
 """
 
 import argparse

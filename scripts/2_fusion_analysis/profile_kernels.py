@@ -14,9 +14,9 @@ but they are comparable across compilers and show where each one spends time and
 Writes results/ncu_<scope>_<B>x<T>.csv and prints a per-contestant summary.
 
 Usage:
-    uv run scripts/profile_kernels.py --scope block --shape 4x512
+    uv run scripts/2_fusion_analysis/profile_kernels.py --scope block --shape 4x512
     # PyTorch matmuls through autotuned cuBLASLt (TunableOp), as XLA does:
-    uv run scripts/profile_kernels.py --contestants torch_compile --torch-blas cublaslt \
+    uv run scripts/2_fusion_analysis/profile_kernels.py --contestants torch_compile --torch-blas cublaslt \
         --torch-tunableop 8 --tag tunableop
 Needs ncu on PATH, in $NCU, or under /opt/nvidia/nsight-compute/.
 """

@@ -1,6 +1,6 @@
-# Stage 2.3: The timeline: is the GPU ever idle?
+# Fusion analysis, part 3: The timeline: is the GPU ever idle?
 
-[Stage 2.2](stage2_profile.md) measured each kernel in isolation. This page looks at whole
+[Part 2](kernel_profile.md) measured each kernel in isolation. This page looks at whole
 forward passes as they run: how much of the wall time the GPU is busy, how long it waits between
 kernels, and how much time is spent outside the kernels altogether.
 
@@ -8,7 +8,7 @@ kernels, and how much time is spent outside the kernels altogether.
 
 Under WSL2, Nsight Systems 2026.1.3 records the CUDA API calls but no GPU activity
 (`nsys stats -r cuda_gpu_trace`: "does not contain GPU trace data"; `nsys status -e`:
-"Timestamp counter supported: No"). `scripts/timeline.py` takes the same CUPTI activity
+"Timestamp counter supported: No"). `scripts/2_fusion_analysis/timeline.py` takes the same CUPTI activity
 records through `torch.profiler` instead. CUPTI sees every kernel in the process, XLA's
 included. A tiny marker kernel before each call splits the stream into calls. For 10 calls
 after warm-up, each synchronized as in `bench.py`, it reports medians of:
@@ -36,7 +36,7 @@ https://ui.perfetto.dev).
 | Inductor, TunableOp | 170 | **129.9 ms** | **128.7** | 0.37 (2.2 µs) | 0.94 |
 | XLA | 294 | 136.1 ms | 134.6 | 0.11 (0.4 µs) | **1.59** |
 
-("TunableOp" = `--torch-blas cublaslt --torch-tunableop 8`, the setup from Stage 2.2 that gives
+("TunableOp" = `--torch-blas cublaslt --torch-tunableop 8`, the setup from part 2 that gives
 PyTorch autotuned cuBLASLt matmuls.)
 
 ## What it shows
@@ -64,7 +64,7 @@ identified yet. It may be specific to WSL2 and couldn't be checked on native Lin
 
 **On the full model with equal matmuls, Inductor's lead is GPU time, not overhead.** Busy time is
 128.7 ms against 134.6 ms (−6.0 ms); per-call overhead (gaps + outside) is 1.3 vs 1.7 ms. That
-matches Stage 2.2: same matmul kernels, but Inductor's own fused kernels are faster and move
+matches part 2: same matmul kernels, but Inductor's own fused kernels are faster and move
 fewer bytes.
 
 ## Open question

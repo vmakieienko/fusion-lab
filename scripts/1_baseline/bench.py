@@ -1,16 +1,16 @@
 """Benchmark PyTorch eager, torch.compile and jax.jit on GPT-2 small.
 
 Usage:
-    uv run scripts/bench.py                       # block and full model, default shapes
-    uv run scripts/bench.py --scope block --shapes 1x128 8x128
-    uv run scripts/bench.py --out results/bench.json
+    uv run scripts/1_baseline/bench.py                       # block and full model, default shapes
+    uv run scripts/1_baseline/bench.py --scope block --shapes 1x128 8x128
+    uv run scripts/1_baseline/bench.py --out results/bench.json
 
-    # Stage 2 experiments (see docs/stage2_profile.md):
-    uv run scripts/bench.py --scope model --shapes 4x512 --xla-autotune-level 0 --out /tmp/a.json
-    uv run scripts/bench.py --scope model --shapes 4x512 --torch-blas cublaslt --out /tmp/b.json
-    uv run scripts/bench.py --scope model --shapes 4x512 --contestants torch_compile_autotune \
+    # Stage 2 experiments (see docs/2_fusion_analysis/kernel_profile.md):
+    uv run scripts/1_baseline/bench.py --scope model --shapes 4x512 --xla-autotune-level 0 --out /tmp/a.json
+    uv run scripts/1_baseline/bench.py --scope model --shapes 4x512 --torch-blas cublaslt --out /tmp/b.json
+    uv run scripts/1_baseline/bench.py --scope model --shapes 4x512 --contestants torch_compile_autotune \
         --torch-blas cublaslt --out /tmp/c.json
-    uv run scripts/bench.py --scope model --shapes 4x512 --torch-blas cublaslt --torch-tunableop 64 \
+    uv run scripts/1_baseline/bench.py --scope model --shapes 4x512 --torch-blas cublaslt --torch-tunableop 64 \
         --out /tmp/d.json
 
 Shapes are BATCHxSEQ. See fusion_lab/bench.py for what each column means.

@@ -1,8 +1,8 @@
-# Stage 2.1: Which kernel computes what
+# Fusion analysis, part 1: Which kernel computes what
 
 One GPT-2 block (layer 0 weights, fp32, GTX 1660 Ti), compiled by XLA (`jax.jit`) and
 TorchInductor (`torch.compile`, default mode). Kernel lists come from
-`uv run scripts/dump_kernels.py --scope block --shape BxT`, which writes the optimized HLO,
+`uv run scripts/2_fusion_analysis/dump_kernels.py --scope block --shape BxT`, which writes the optimized HLO,
 Inductor's generated code and a launch-ordered `kernels.md` to `results/dumps/` (git-ignored;
 regenerate to inspect). JAX operations are tagged with `jax.named_scope`, so every XLA
 fusion can be traced back to the model; Inductor's code carries FX node names from

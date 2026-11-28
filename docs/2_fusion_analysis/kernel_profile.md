@@ -1,6 +1,6 @@
-# Stage 2.2: Where the time goes
+# Fusion analysis, part 2: Where the time goes
 
-[Stage 2.1](stage2_kernel_map.md) showed that Inductor launches fewer kernels than XLA
+[Part 1](kernel_map.md) showed that Inductor launches fewer kernels than XLA
 (15 vs 22 for one block at 4×512), yet XLA runs the full model 1.8× faster at that shape.
 This page profiles every kernel to find out why.
 
@@ -12,7 +12,7 @@ XLA, because its fusion is better.
 
 ## Method
 
-`uv run scripts/profile_kernels.py --scope block --shape 4x512` runs one forward pass of one
+`uv run scripts/2_fusion_analysis/profile_kernels.py --scope block --shape 4x512` runs one forward pass of one
 block (after compilation and warm-up) for each contestant under Nsight Compute, and records each
 kernel's duration and DRAM bytes read and written. Raw data: `results/ncu_block_4x512.csv`.
 
@@ -57,7 +57,7 @@ algorithm, and for these shapes a worse one.
 
 ## Experiments: is it really the matmul algorithm?
 
-Two switches, each reproducible with `scripts/bench.py`:
+Two switches, each reproducible with `scripts/1_baseline/bench.py`:
 
 - `--xla-autotune-level 0` stops XLA from timing candidate cuBLASLt algorithms at compile time;
   it then takes the heuristic choice, as Inductor does.
@@ -86,7 +86,7 @@ search cuBLAS's algorithm list the way XLA does.
 
 ## Experiment: force Inductor's matmul autotuning
 
-Contestant `torch_compile_autotune` (opt-in in `scripts/bench.py`) compiles with
+Contestant `torch_compile_autotune` (opt-in in `scripts/1_baseline/bench.py`) compiles with
 `mode="max-autotune-no-cudagraphs"` and replaces `is_big_gpu()` so the 24-SM check passes
 (`fusion_lab/bench.py`, `force_inductor_gemm_autotune`). Inductor then times its Triton matmul
 templates against the cuBLAS call for every matmul shape and keeps the fastest.
@@ -117,9 +117,9 @@ cuBLASLt, so it is combined with `--torch-blas cublaslt`. Inductor's library `mm
 calls go through it as well.
 
 ```bash
-uv run scripts/bench.py --scope both --shapes 4x512 --contestants torch_eager torch_compile \
+uv run scripts/1_baseline/bench.py --scope both --shapes 4x512 --contestants torch_eager torch_compile \
     --torch-blas cublaslt --torch-tunableop 8
-uv run scripts/profile_kernels.py --contestants torch_eager torch_compile \
+uv run scripts/2_fusion_analysis/profile_kernels.py --contestants torch_eager torch_compile \
     --torch-blas cublaslt --torch-tunableop 8 --tag tunableop
 ```
 
@@ -160,7 +160,7 @@ next step.
   to fusion but isn't fusion. Forcing Inductor's own autotuning doesn't close the gap; giving
   PyTorch autotuned cuBLASLt (TunableOp) does, and then Inductor is ahead.
 - On those generated kernels, **Inductor's fusion is better** for this block: 9 kernels and
-  263 MB of traffic against XLA's 16 kernels and 356 MB. The differences are where Stage 2.1
+  263 MB of traffic against XLA's 16 kernels and 356 MB. The differences are where part 1
   pointed: LayerNorm (1 kernel vs 5) and softmax (1 vs 3).
 - XLA's design of pushing bias, residual and scale into the matmul epilogue costs it little: two
   extra 0.09 ms `cublasLt::globalKernel` epilogue launches.

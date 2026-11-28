@@ -10,7 +10,7 @@ and reports max |logits - reference| for each. All must be within --tol.
 Matmuls are kept in true fp32 (no TF32) on both sides.
 
 Usage:
-    uv run scripts/check_compilers.py [--batch 4] [--seq 128] [--tol 1e-3]
+    uv run scripts/1_baseline/check_compilers.py [--batch 4] [--seq 128] [--tol 1e-3]
 """
 
 import argparse

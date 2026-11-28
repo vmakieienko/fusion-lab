@@ -7,7 +7,7 @@ Both must agree with the HF reference within 1e-3.
 Also prints a short greedy continuation to confirm coherent output.
 
 Usage:
-  uv run scripts/check_jax_gpt2.py
+  uv run scripts/1_baseline/check_jax_gpt2.py
 """
 
 import os

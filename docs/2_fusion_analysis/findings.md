@@ -1,12 +1,12 @@
-# Stage 2 findings: XLA vs TorchInductor on GPT-2 small
+# Fusion analysis findings: XLA vs TorchInductor on GPT-2 small
 
 GPT-2 small (124M), fp32, inference, fixed shapes, on a GeForce GTX 1660 Ti (Turing, sm_75,
 24 SMs, 6 GB, no tensor cores) under WSL2. JAX 0.12.1 (XLA), PyTorch 2.14.1 (Inductor),
 CUDA 12.6. Unless noted, numbers are for batch 4 × sequence 512, the shape with the largest gap.
 
 Details and raw data:
-[kernel map](stage2_kernel_map.md) · [per-kernel profile and experiments](stage2_profile.md) ·
-[timeline](stage2_timeline.md) · `results/`.
+[kernel map](kernel_map.md) · [per-kernel profile and experiments](kernel_profile.md) ·
+[timeline](timeline.md) · `results/`.
 
 ## Summary
 
@@ -126,19 +126,19 @@ fp32 matmuls this size are limited by memory traffic, so tile size decides.
 - Inference only, fixed shapes, no CUDA graphs on the PyTorch side (`max-autotune-no-cudagraphs`
   was used for the autotune variant so launch behaviour stays comparable).
 - The JAX model is a separate port of the PyTorch model. Outputs agree within 2.2e-4 and the
-  operation sequence is mirrored, but the graphs aren't bit-identical. The README's "fourth
-  contestant" (running the PyTorch model itself through XLA) would remove that variable.
+  operation sequence is mirrored, but the graphs aren't bit-identical. The README's "PyTorch
+  through XLA" item (running the PyTorch model itself through XLA) would remove that variable.
 
 ## Reproduce
 
 ```bash
-uv run scripts/check_compilers.py                                   # numerical agreement
-uv run scripts/bench.py --scope model --shapes 4x512                # default configurations
-uv run scripts/bench.py --scope model --shapes 4x512 --contestants jax_jit --xla-autotune-level 0
-uv run scripts/bench.py --scope model --shapes 4x512 --contestants torch_eager torch_compile \
+uv run scripts/1_baseline/check_compilers.py                                   # numerical agreement
+uv run scripts/1_baseline/bench.py --scope model --shapes 4x512                # default configurations
+uv run scripts/1_baseline/bench.py --scope model --shapes 4x512 --contestants jax_jit --xla-autotune-level 0
+uv run scripts/1_baseline/bench.py --scope model --shapes 4x512 --contestants torch_eager torch_compile \
     --torch-blas cublaslt --torch-tunableop 8
-uv run scripts/bench.py --scope model --shapes 4x512 --contestants torch_compile_autotune
-uv run scripts/dump_kernels.py --scope block --shape 4x512           # HLO, Inductor code, kernel map
-uv run scripts/profile_kernels.py --scope block --shape 4x512        # per-kernel ncu profile
-uv run scripts/timeline.py --scope model --shape 4x512               # busy / gaps / overhead
+uv run scripts/1_baseline/bench.py --scope model --shapes 4x512 --contestants torch_compile_autotune
+uv run scripts/2_fusion_analysis/dump_kernels.py --scope block --shape 4x512           # HLO, Inductor code, kernel map
+uv run scripts/2_fusion_analysis/profile_kernels.py --scope block --shape 4x512        # per-kernel ncu profile
+uv run scripts/2_fusion_analysis/timeline.py --scope model --shape 4x512               # busy / gaps / overhead
 ```

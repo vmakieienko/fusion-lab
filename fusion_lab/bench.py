@@ -5,7 +5,7 @@ pass on a fixed input and returns once the GPU has finished. The harness
 measures all runners the same way:
 
   compile_s     wall time of the first call (tracing + compilation + one run);
-                scripts/bench.py disables Inductor's on-disk caches so this is a
+                scripts/1_baseline/bench.py disables Inductor's on-disk caches so this is a
                 cold compile for both compilers
   latency       per-call wall time after warm-up, synchronized each call;
                 median and p90 over `iters` calls

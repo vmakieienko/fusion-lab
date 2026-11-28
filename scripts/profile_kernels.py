@@ -1,0 +1,133 @@
+"""Per-kernel GPU time and DRAM traffic with Nsight Compute.
+
+For each contestant, runs one forward pass (after compilation and warm-up) under `ncu`,
+restricted to that single call with cudaProfilerStart/Stop, and records per kernel:
+
+  time_us     gpu__time_duration.sum
+  read_MB     dram__bytes_read.sum
+  write_MB    dram__bytes_write.sum
+
+ncu replays each kernel in isolation with caches flushed, so these are cold-cache,
+per-kernel numbers: they add up to more than the steady-state latency in bench.py,
+but they are comparable across compilers and show where each one spends time and bytes.
+
+Writes results/ncu_<scope>_<B>x<T>.csv and prints a per-contestant summary.
+
+Usage:
+    uv run scripts/profile_kernels.py --scope block --shape 4x512
+Needs ncu on PATH, in $NCU, or under /opt/nvidia/nsight-compute/.
+"""
+
+import argparse
+import csv
+import glob
+import io
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+METRICS = ["gpu__time_duration.sum", "dram__bytes_read.sum", "dram__bytes_write.sum"]
+CONTESTANTS = ("torch_eager", "torch_compile", "jax_jit")
+
+
+def find_ncu() -> str:
+    if os.environ.get("NCU"):
+        return os.environ["NCU"]
+    if (p := shutil.which("ncu")):
+        return p
+    found = sorted(glob.glob("/opt/nvidia/nsight-compute/*/ncu"))
+    if not found:
+        sys.exit("ncu not found: put it on PATH or set NCU=/path/to/ncu")
+    return found[-1]
+
+
+def child(contestant: str, scope: str, batch: int, seq: int) -> None:
+    """Runs inside ncu: compile, warm up, then profile exactly one call."""
+    os.environ.setdefault("XLA_PYTHON_CLIENT_PREALLOCATE", "false")
+    import jax
+    import torch
+
+    from fusion_lab.bench import Models, _inputs, make_runner
+
+    torch.backends.cuda.matmul.allow_tf32 = False
+    torch.backends.cudnn.allow_tf32 = False
+    jax.config.update("jax_default_matmul_precision", "highest")
+
+    models = Models.__new__(Models)
+    if contestant.startswith("torch"):
+        from fusion_lab.torch_gpt2 import GPT2
+        models.torch_model = GPT2.from_pretrained("gpt2").cuda()
+    else:
+        from fusion_lab import jax_gpt2
+        params = jax_gpt2.load_params()
+        models.jax_params = params if scope == "model" else {"blocks": [params["blocks"][0]]}
+
+    run = make_runner(contestant, scope, models, _inputs(scope, batch, seq))
+    for _ in range(3):
+        run()
+    torch.cuda.synchronize()
+    torch.cuda.profiler.start()
+    run()
+    torch.cuda.profiler.stop()
+
+
+def profile(ncu: str, contestant: str, scope: str, batch: int, seq: int) -> list[dict]:
+    cmd = [ncu, "--profile-from-start", "off", "--metrics", ",".join(METRICS),
+           "--csv", "--print-units", "base", "--page", "raw",
+           sys.executable, __file__, "--child", contestant, "--scope", scope, "--shape", f"{batch}x{seq}"]
+    proc = subprocess.run(cmd, capture_output=True, text=True,
+                          env={**os.environ, "TORCHINDUCTOR_FORCE_DISABLE_CACHES": "1"})
+    lines = [l for l in proc.stdout.splitlines() if l.startswith('"')]
+    if proc.returncode != 0 or not lines:
+        sys.stderr.write(proc.stdout[-3000:] + proc.stderr[-3000:])
+        sys.exit(f"ncu failed for {contestant}")
+    rows = list(csv.DictReader(io.StringIO("\n".join(lines))))
+    rows = [r for r in rows if r.get("ID", "").isdigit()]  # drop the units row
+    return [{
+        "contestant": contestant,
+        "idx": i,
+        "kernel": r["Kernel Name"],
+        "grid": r.get("Grid Size", ""),
+        "block": r.get("Block Size", ""),
+        "time_us": float(r["gpu__time_duration.sum"]) / 1e3,
+        "read_MB": float(r["dram__bytes_read.sum"]) / 1e6,
+        "write_MB": float(r["dram__bytes_write.sum"]) / 1e6,
+    } for i, r in enumerate(rows)]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--scope", choices=["block", "model"], default="block")
+    parser.add_argument("--shape", default="4x512")
+    parser.add_argument("--contestants", nargs="+", choices=CONTESTANTS, default=list(CONTESTANTS))
+    parser.add_argument("--child", choices=CONTESTANTS, help=argparse.SUPPRESS)
+    args = parser.parse_args()
+    batch, seq = (int(v) for v in args.shape.lower().split("x"))
+
+    if args.child:
+        child(args.child, args.scope, batch, seq)
+        return 0
+
+    ncu = find_ncu()
+    rows = []
+    print(f"{'contestant':<14} {'kernels':>7} {'sum time ms':>11} {'read MB':>9} {'write MB':>9}")
+    for c in args.contestants:
+        r = profile(ncu, c, args.scope, batch, seq)
+        rows += r
+        print(f"{c:<14} {len(r):>7} {sum(x['time_us'] for x in r) / 1e3:>11.3f} "
+              f"{sum(x['read_MB'] for x in r):>9.1f} {sum(x['write_MB'] for x in r):>9.1f}")
+
+    out = Path(f"results/ncu_{args.scope}_{batch}x{seq}.csv")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    print(f"wrote {out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

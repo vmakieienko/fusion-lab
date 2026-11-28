@@ -33,7 +33,7 @@ concrete.
 
 - [x] Dump XLA's optimized HLO (`XLA_FLAGS=--xla_dump_to=...`) and Inductor's generated Triton code (`TORCH_LOGS=output_code`)
 - [x] Map each compiler's kernels back to model operations (attention, MLP, LayerNorm, residuals, GELU): [docs/stage2_kernel_map.md](docs/stage2_kernel_map.md)
-- [ ] Estimate global-memory traffic per kernel and per block; identify fusion opportunities each compiler takes or misses
+- [x] Estimate global-memory traffic per kernel and per block; identify fusion opportunities each compiler takes or misses: [docs/stage2_profile.md](docs/stage2_profile.md)
 - [ ] Profile with Nsight Systems / Nsight Compute
 - [ ] Write up findings, with per-block tables and diagrams
 
@@ -95,6 +95,9 @@ GTX 1660 Ti, fp32, `attn_impl="manual"`, cold compiles (Inductor caches disabled
 
 What stands out so far, to be explained in Stage 2:
 
+- **Explained in [docs/stage2_profile.md](docs/stage2_profile.md):** XLA's lead comes from compile-time
+  matmul autotuning, not fusion. With autotuning off it is as slow as Inductor; on the kernels
+  each compiler generates itself, Inductor's fusion moves 26% fewer bytes.
 - **XLA is fastest at every shape but the smallest**, by up to ~1.6× on the full model, even though it
   launches the **most** kernels (e.g. 281 vs 158 for Inductor at 4×512). Fewer kernels is not the
   whole story; what each kernel reads and writes matters more.
@@ -144,6 +147,9 @@ uv run scripts/check_compilers.py
 # Compile time, latency, kernel count, throughput; writes results/bench.json
 uv run scripts/bench.py
 
+# Per-kernel time and DRAM traffic under Nsight Compute (results/ncu_<scope>_<shape>.csv)
+uv run scripts/profile_kernels.py --scope block --shape 4x512
+
 # Dump XLA HLO + Inductor code and a launch-ordered kernel list (results/dumps/)
 uv run scripts/dump_kernels.py --scope block --shape 4x512
 ```
@@ -164,11 +170,14 @@ scripts/
   check_compilers.py
   bench.py
   dump_kernels.py
+  profile_kernels.py
 results/
   bench.json       latest benchmark run
+  ncu_*.csv        per-kernel Nsight Compute metrics
   dumps/           per-shape HLO, Inductor code and kernels.md (generated, git-ignored)
 docs/
   stage2_kernel_map.md   which kernel computes which model operation, XLA vs Inductor
+  stage2_profile.md      where the time goes: matmul selection, not fusion, decides it here
 ```
 
 ## Status

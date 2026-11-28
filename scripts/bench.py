@@ -5,6 +5,10 @@ Usage:
     uv run scripts/bench.py --scope block --shapes 1x128 8x128
     uv run scripts/bench.py --out results/bench.json
 
+    # Stage 2 experiments (see docs/stage2_profile.md):
+    uv run scripts/bench.py --scope model --shapes 4x512 --xla-autotune-level 0 --out /tmp/a.json
+    uv run scripts/bench.py --scope model --shapes 4x512 --torch-blas cublaslt --out /tmp/b.json
+
 Shapes are BATCHxSEQ. See fusion_lab/bench.py for what each column means.
 """
 
@@ -15,17 +19,8 @@ import platform
 import sys
 from pathlib import Path
 
-os.environ.setdefault("XLA_PYTHON_CLIENT_PREALLOCATE", "false")
-# Measure cold compiles: Inductor otherwise reuses graphs cached on disk by earlier
-# runs, while JAX (no persistent cache configured) always compiles from scratch.
-os.environ.setdefault("TORCHINDUCTOR_FORCE_DISABLE_CACHES", "1")
-
-import jax
-import torch
-
-from fusion_lab.bench import CONTESTANTS, HEADER, Models, run_benchmark
-
 DEFAULT_SHAPES = ["1x128", "8x128", "1x512", "4x512"]
+CONTESTANTS = ("torch_eager", "torch_compile", "jax_jit")  # keep in sync with fusion_lab.bench
 
 
 def parse_shape(s: str) -> tuple[int, int]:
@@ -41,8 +36,29 @@ def main() -> int:
     parser.add_argument("--attn-impl", choices=["manual", "sdpa"], default="manual")
     parser.add_argument("--warmup", type=int, default=25)
     parser.add_argument("--iters", type=int, default=100)
+    parser.add_argument("--torch-blas", choices=["default", "cublas", "cublaslt"], default="default",
+                        help="BLAS library PyTorch uses for matmuls (eager and Inductor's extern mm)")
+    parser.add_argument("--xla-autotune-level", type=int, default=None,
+                        help="XLA --xla_gpu_autotune_level; 0 disables GEMM algorithm autotuning")
     parser.add_argument("--out", type=Path, default=Path("results/bench.json"))
     args = parser.parse_args()
+
+    # Environment must be set before jax / torch are imported.
+    os.environ.setdefault("XLA_PYTHON_CLIENT_PREALLOCATE", "false")
+    # Measure cold compiles: Inductor otherwise reuses graphs cached on disk by earlier
+    # runs, while JAX (no persistent cache configured) always compiles from scratch.
+    os.environ.setdefault("TORCHINDUCTOR_FORCE_DISABLE_CACHES", "1")
+    if args.xla_autotune_level is not None:
+        os.environ["XLA_FLAGS"] = (os.environ.get("XLA_FLAGS", "") +
+                                   f" --xla_gpu_autotune_level={args.xla_autotune_level}").strip()
+
+    import jax
+    import torch
+
+    from fusion_lab.bench import HEADER, Models, run_benchmark
+
+    if args.torch_blas != "default":
+        torch.backends.cuda.preferred_blas_library(args.torch_blas)
 
     shapes = [parse_shape(s) for s in args.shapes]
     scopes = ["block", "model"] if args.scope == "both" else [args.scope]
@@ -53,6 +69,8 @@ def main() -> int:
         "jax": jax.__version__,
         "python": platform.python_version(),
         "attn_impl": args.attn_impl,
+        "torch_blas": str(torch.backends.cuda.preferred_blas_library()),
+        "xla_flags": os.environ.get("XLA_FLAGS", ""),
         "inductor_caches_disabled": os.environ["TORCHINDUCTOR_FORCE_DISABLE_CACHES"] == "1",
         "warmup": args.warmup,
         "iters": args.iters,

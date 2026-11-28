@@ -274,6 +274,7 @@ docs/
   5_pytorch_through_xla/ findings.md: the unchanged PyTorch model through XLA
   6_guided_optimization/ plan.md, findings.md: predicted vs measured optimization gains
   7_thunderkittens/    design.md: the TK backend, bf16, the short profile for the H100
+  prerequisites.md     what to learn to understand the project end to end (syllabus)
   report/<machine>/    generated comparison reports: <model>.md, summary.md
 ```
 

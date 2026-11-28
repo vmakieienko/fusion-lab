@@ -136,9 +136,9 @@ QUICK=1 MODELS=gpt2 scripts/remote/gcp_h100.sh     # a short first run
 scripts/remote/gcp_h100.sh                         # everything; the VM is deleted at the end
 ```
 
-`scripts/remote/gcp_h100.sh prices` (or `python3 scripts/remote/gcp_prices.py`) lists the hourly
+`scripts/remote/gcp_prices.py` (standalone, standard library only) lists the hourly
 list price of the machine per zone, Spot and on-demand, from the Cloud Billing Catalog API
-(`gcloud services enable cloudbilling.googleapis.com` once); without `REGIONS` set, `up` tries
+(it enables that API in the project if needed); without `REGIONS` set, `up` tries
 the European zones cheapest first.
 
 It ships the committed HEAD, not uncommitted changes. Results collected earlier for the same

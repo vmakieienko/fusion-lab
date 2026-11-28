@@ -1,17 +1,19 @@
+#!/usr/bin/env python3
 """Hourly price of a Google Cloud GPU machine type in every zone that offers it.
 
 The Compute API lists where a machine type exists but not what it costs; prices come from the
 Cloud Billing Catalog API as SKUs per region. An a3-highgpu-1g is billed as its parts: the H100,
 the vCPUs and the RAM, each with an on-demand and a Spot SKU. This script adds them up.
 
-Usage:
-    python3 scripts/remote/gcp_prices.py                         # a3-highgpu-1g, all regions, USD
-    python3 scripts/remote/gcp_prices.py --regions europe- --currency CHF
-    python3 scripts/remote/gcp_prices.py --zones                 # zones only, cheapest Spot first
-    python3 scripts/remote/gcp_prices.py --show-skus             # the SKUs that were matched
+Usage (standalone: Python standard library only, no uv needed):
+    scripts/remote/gcp_prices.py                                 # a3-highgpu-1g, European zones, USD
+    scripts/remote/gcp_prices.py --regions '' --currency CHF     # all regions, in CHF
+    scripts/remote/gcp_prices.py --zones                         # zones only, cheapest Spot first
+    scripts/remote/gcp_prices.py --show-skus                     # the SKUs that were matched
 
-Needs gcloud logged in with a default project, and the Cloud Billing API enabled in it:
-    gcloud services enable cloudbilling.googleapis.com
+Needs gcloud logged in (`gcloud auth login`) with a default project (`gcloud config set
+project <id>`). If the Cloud Billing API is not enabled in that project, the script enables it
+(free; the same as `gcloud services enable cloudbilling.googleapis.com`).
 List prices only: discounts, credits and taxes are not applied. Spot prices change over time.
 """
 
@@ -20,6 +22,7 @@ import json
 import re
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -46,6 +49,20 @@ def gcloud(*args: str) -> str:
 
 
 def fetch_skus(token: str, project: str, currency: str) -> list[dict]:
+    for attempt in range(7):
+        try:
+            return _fetch_skus(token, project, currency)
+        except PermissionError as e:
+            if attempt == 0:
+                print(f"Cloud Billing API is not enabled in project {project}; enabling it", file=sys.stderr)
+                gcloud("services", "enable", "cloudbilling.googleapis.com")
+            elif attempt == 6:
+                sys.exit(f"Billing Catalog API still refuses after enabling it: {e}")
+            time.sleep(10)  # enabling takes a moment to propagate
+    raise AssertionError
+
+
+def _fetch_skus(token: str, project: str, currency: str) -> list[dict]:
     skus, page = [], ""
     while True:
         q = urllib.parse.urlencode({"currencyCode": currency, "pageSize": 5000, "pageToken": page})
@@ -56,9 +73,9 @@ def fetch_skus(token: str, project: str, currency: str) -> list[dict]:
                 data = json.load(r)
         except urllib.error.HTTPError as e:
             body = e.read().decode(errors="replace")
-            hint = ("\nEnable the API first: gcloud services enable cloudbilling.googleapis.com"
-                    if e.code == 403 else "")
-            sys.exit(f"Billing Catalog API: HTTP {e.code}: {body[:400]}{hint}")
+            if e.code == 403 and ("SERVICE_DISABLED" in body or "has not been used" in body):
+                raise PermissionError(body[:300]) from None
+            sys.exit(f"Billing Catalog API: HTTP {e.code}: {body[:400]}")
         skus += data.get("skus", [])
         page = data.get("nextPageToken", "")
         if not page:
@@ -93,7 +110,8 @@ def classify(sku: dict, family: str, gpu: str) -> tuple[str, str] | None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--machine-type", default="a3-highgpu-1g")
-    ap.add_argument("--regions", default="", help="region prefix filter, e.g. 'europe-' or 'europe-west4'")
+    ap.add_argument("--regions", default="europe-",
+                    help="region prefix filter, e.g. 'europe-west4'; '' for all regions (default: europe-)")
     ap.add_argument("--currency", default="USD")
     ap.add_argument("--zones", action="store_true", help="print only zone names, cheapest Spot first")
     ap.add_argument("--show-skus", action="store_true")
@@ -107,7 +125,11 @@ def main() -> None:
     project = gcloud("config", "get-value", "project")
     if not project:
         sys.exit("no default project: gcloud config set project <id>")
-    token = gcloud("auth", "print-access-token")
+    try:
+        token = subprocess.run(["gcloud", "auth", "print-access-token"], capture_output=True, text=True,
+                               check=True).stdout.strip()
+    except subprocess.CalledProcessError:
+        sys.exit("gcloud is not logged in: gcloud auth login")
 
     flt = f"name={args.machine_type}" + (f" AND zone~^{args.regions}" if args.regions else "")
     zones = gcloud("compute", "machine-types", "list", f"--filter={flt}", "--format=value(zone)").split()

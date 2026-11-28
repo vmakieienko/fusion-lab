@@ -9,7 +9,9 @@ Entry points:
   forward(params, idx, config)    -> logits [B, T, vocab_size]
 
 The forward function is a pure JAX function and can be wrapped with
-jax.jit directly.
+jax.jit directly. Operations are tagged with jax.named_scope (h3/attn/softmax,
+h3/mlp/gelu, ...); this only changes op_name metadata in the HLO, which makes
+compiled kernels easy to map back to the model.
 """
 
 import math
@@ -76,31 +78,51 @@ def _attention(x, p, config: GPT2Config):
     B, T, C = x.shape
     n_head, head_dim = config.n_head, config.head_dim
 
-    qkv = x @ p["c_attn_w"].T + p["c_attn_b"]          # [B, T, 3C]
-    q, k, v = jnp.split(qkv, 3, axis=-1)                # each [B, T, C]
+    with jax.named_scope("qkv"):
+        qkv = x @ p["c_attn_w"].T + p["c_attn_b"]          # [B, T, 3C]
+        q, k, v = jnp.split(qkv, 3, axis=-1)                # each [B, T, C]
 
-    # [B, T, C] -> [B, n_head, T, head_dim]
-    q = q.reshape(B, T, n_head, head_dim).transpose(0, 2, 1, 3)
-    k = k.reshape(B, T, n_head, head_dim).transpose(0, 2, 1, 3)
-    v = v.reshape(B, T, n_head, head_dim).transpose(0, 2, 1, 3)
+        # [B, T, C] -> [B, n_head, T, head_dim]
+        q = q.reshape(B, T, n_head, head_dim).transpose(0, 2, 1, 3)
+        k = k.reshape(B, T, n_head, head_dim).transpose(0, 2, 1, 3)
+        v = v.reshape(B, T, n_head, head_dim).transpose(0, 2, 1, 3)
 
-    att = (q @ k.transpose(0, 1, 3, 2)) * (1.0 / math.sqrt(head_dim))  # [B, nh, T, T]
-    mask = jnp.tril(jnp.ones((T, T), dtype=jnp.bool_))
-    att = jnp.where(mask[None, None], att, jnp.finfo(jnp.float32).min)
-    att = jax.nn.softmax(att, axis=-1)
+    with jax.named_scope("scores"):
+        att = (q @ k.transpose(0, 1, 3, 2)) * (1.0 / math.sqrt(head_dim))  # [B, nh, T, T]
+    with jax.named_scope("softmax"):
+        mask = jnp.tril(jnp.ones((T, T), dtype=jnp.bool_))
+        att = jnp.where(mask[None, None], att, jnp.finfo(jnp.float32).min)
+        att = jax.nn.softmax(att, axis=-1)
 
-    y = (att @ v).transpose(0, 2, 1, 3).reshape(B, T, C)
-    return y @ p["c_proj_w"].T + p["c_proj_b"]
+    with jax.named_scope("att_v"):
+        y = (att @ v).transpose(0, 2, 1, 3).reshape(B, T, C)
+    with jax.named_scope("proj"):
+        return y @ p["c_proj_w"].T + p["c_proj_b"]
 
 
 def _mlp(x, p):
-    return _gelu(x @ p["c_fc_w"].T + p["c_fc_b"]) @ p["c_proj_w"].T + p["c_proj_b"]
+    with jax.named_scope("fc"):
+        h = x @ p["c_fc_w"].T + p["c_fc_b"]
+    with jax.named_scope("gelu"):
+        h = _gelu(h)
+    with jax.named_scope("proj"):
+        return h @ p["c_proj_w"].T + p["c_proj_b"]
 
 
 def _block(x, p, config: GPT2Config):
     eps = config.layer_norm_eps
-    x = x + _attention(_layer_norm(x, p["ln_1"]["scale"], p["ln_1"]["bias"], eps), p["attn"], config)
-    x = x + _mlp(_layer_norm(x, p["ln_2"]["scale"], p["ln_2"]["bias"], eps), p["mlp"])
+    with jax.named_scope("ln_1"):
+        h = _layer_norm(x, p["ln_1"]["scale"], p["ln_1"]["bias"], eps)
+    with jax.named_scope("attn"):
+        h = _attention(h, p["attn"], config)
+    with jax.named_scope("residual_1"):
+        x = x + h
+    with jax.named_scope("ln_2"):
+        h = _layer_norm(x, p["ln_2"]["scale"], p["ln_2"]["bias"], eps)
+    with jax.named_scope("mlp"):
+        h = _mlp(h, p["mlp"])
+    with jax.named_scope("residual_2"):
+        x = x + h
     return x
 
 
@@ -112,8 +134,12 @@ def forward(params: dict, idx, config: GPT2Config = GPT2_SMALL):
     """idx: [B, T] int32 -> logits [B, T, vocab_size]."""
     B, T = idx.shape
     pos = jnp.arange(T)
-    x = params["wte"][idx] + params["wpe"][pos]
-    for block_p in params["blocks"]:
-        x = _block(x, block_p, config)
-    x = _layer_norm(x, params["ln_f"]["scale"], params["ln_f"]["bias"], config.layer_norm_eps)
-    return x @ params["wte"].T  # tied output projection
+    with jax.named_scope("embed"):
+        x = params["wte"][idx] + params["wpe"][pos]
+    for i, block_p in enumerate(params["blocks"]):
+        with jax.named_scope(f"h{i}"):
+            x = _block(x, block_p, config)
+    with jax.named_scope("ln_f"):
+        x = _layer_norm(x, params["ln_f"]["scale"], params["ln_f"]["bias"], config.layer_norm_eps)
+    with jax.named_scope("lm_head"):
+        return x @ params["wte"].T  # tied output projection

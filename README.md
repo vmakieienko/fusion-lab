@@ -31,7 +31,7 @@ concrete.
 
 ### Stage 2 — Analysis: what got fused and why
 
-- [ ] Dump XLA's optimized HLO (`XLA_FLAGS=--xla_dump_to=...`) and Inductor's generated Triton code (`TORCH_LOGS=output_code`)
+- [x] Dump XLA's optimized HLO (`XLA_FLAGS=--xla_dump_to=...`) and Inductor's generated Triton code (`TORCH_LOGS=output_code`)
 - [ ] Map each compiler's kernels back to model operations (attention, MLP, LayerNorm, residuals, GELU)
 - [ ] Estimate global-memory traffic per kernel and per block; identify fusion opportunities each compiler takes or misses
 - [ ] Profile with Nsight Systems / Nsight Compute
@@ -143,6 +143,9 @@ uv run scripts/check_compilers.py
 
 # Compile time, latency, kernel count, throughput; writes results/bench.json
 uv run scripts/bench.py
+
+# Dump XLA HLO + Inductor code and a launch-ordered kernel list (results/dumps/)
+uv run scripts/dump_kernels.py --scope block --shape 4x512
 ```
 
 ## Layout
@@ -160,8 +163,10 @@ scripts/
   check_jax_gpt2.py
   check_compilers.py
   bench.py
+  dump_kernels.py
 results/
   bench.json       latest benchmark run
+  dumps/           per-shape HLO, Inductor code and kernels.md
 ```
 
 ## Status

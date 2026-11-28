@@ -1,0 +1,362 @@
+{
+  "jax": "0.12.1",
+  "iters": 200,
+  "warmup": 20,
+  "function": "jax.jit(lambda x: x + 1), float32 vector",
+  "settings": {
+    "bfc": {
+      "env": {
+        "XLA_PYTHON_CLIENT_ALLOCATOR": "default",
+        "XLA_PYTHON_CLIENT_PREALLOCATE": "false"
+      },
+      "rows": [
+        {
+          "size_mb": 0.25,
+          "hold_median_ms": 0.2158010029233992,
+          "hold_p90_ms": 0.2834000042639673,
+          "free_median_ms": 0.21845049923285842,
+          "free_p90_ms": 0.25900099717546254,
+          "pipelined_ms_per_call": 0.07598414002131904
+        },
+        {
+          "size_mb": 0.5,
+          "hold_median_ms": 0.19435050489846617,
+          "hold_p90_ms": 0.23260000307345763,
+          "free_median_ms": 0.1918005000334233,
+          "free_p90_ms": 0.2260999972349964,
+          "pipelined_ms_per_call": 0.07878114000050118
+        },
+        {
+          "size_mb": 1.0,
+          "hold_median_ms": 0.21685050160158426,
+          "hold_p90_ms": 0.24740100343478844,
+          "free_median_ms": 0.2129005006281659,
+          "free_p90_ms": 0.2623000036692247,
+          "pipelined_ms_per_call": 0.07808263999322662
+        },
+        {
+          "size_mb": 2.0,
+          "hold_median_ms": 0.286201000562869,
+          "hold_p90_ms": 1.3209020034992136,
+          "free_median_ms": 0.2569505013525486,
+          "free_p90_ms": 1.2936019993503578,
+          "pipelined_ms_per_call": 0.09244467000826262
+        },
+        {
+          "size_mb": 3.0,
+          "hold_median_ms": 0.5159510001249146,
+          "hold_p90_ms": 1.4591029976145364,
+          "free_median_ms": 1.3864524989912752,
+          "free_p90_ms": 1.4425030021811835,
+          "pipelined_ms_per_call": 0.13778374501271173
+        },
+        {
+          "size_mb": 4.0,
+          "hold_median_ms": 0.6247009987419005,
+          "hold_p90_ms": 1.6636029977235012,
+          "free_median_ms": 0.9287515022151638,
+          "free_p90_ms": 1.5020029968582094,
+          "pipelined_ms_per_call": 0.07631563497852767
+        },
+        {
+          "size_mb": 6.0,
+          "hold_median_ms": 1.4314529980765656,
+          "hold_p90_ms": 1.5035030010039918,
+          "free_median_ms": 1.4707519985677209,
+          "free_p90_ms": 1.7917029981617816,
+          "pipelined_ms_per_call": 0.1584852849919116
+        },
+        {
+          "size_mb": 8.0,
+          "hold_median_ms": 1.4535520022036508,
+          "hold_p90_ms": 1.5053030001581647,
+          "free_median_ms": 1.4399030005733948,
+          "free_p90_ms": 1.5044030005810782,
+          "pipelined_ms_per_call": 0.08429764999164036
+        },
+        {
+          "size_mb": 16.0,
+          "hold_median_ms": 1.4467025030171499,
+          "hold_p90_ms": 1.510203001089394,
+          "free_median_ms": 1.4365024981088936,
+          "free_p90_ms": 1.506202999735251,
+          "pipelined_ms_per_call": 0.14296876001026249
+        },
+        {
+          "size_mb": 32.0,
+          "hold_median_ms": 1.4523019999614917,
+          "hold_p90_ms": 1.520502999483142,
+          "free_median_ms": 1.4100025000516325,
+          "free_p90_ms": 1.4957029998186044,
+          "pipelined_ms_per_call": 0.28453601498767966
+        }
+      ]
+    },
+    "bfc_prealloc": {
+      "env": {
+        "XLA_PYTHON_CLIENT_ALLOCATOR": "default",
+        "XLA_PYTHON_CLIENT_PREALLOCATE": "true",
+        "XLA_PYTHON_CLIENT_MEM_FRACTION": "0.25"
+      },
+      "rows": [
+        {
+          "size_mb": 0.25,
+          "hold_median_ms": 0.20440049775061198,
+          "hold_p90_ms": 0.24149999808287248,
+          "free_median_ms": 0.2056005032500252,
+          "free_p90_ms": 0.24839999969117343,
+          "pipelined_ms_per_call": 0.08559365498513216
+        },
+        {
+          "size_mb": 0.5,
+          "hold_median_ms": 0.2085999949485995,
+          "hold_p90_ms": 0.24359999952139333,
+          "free_median_ms": 0.20404999668244272,
+          "free_p90_ms": 0.22980100038694218,
+          "pipelined_ms_per_call": 0.07259263500600355
+        },
+        {
+          "size_mb": 1.0,
+          "hold_median_ms": 0.21600000036414713,
+          "hold_p90_ms": 0.2431009997962974,
+          "free_median_ms": 0.20824999955948442,
+          "free_p90_ms": 0.22980000358074903,
+          "pipelined_ms_per_call": 0.07709814002737403
+        },
+        {
+          "size_mb": 2.0,
+          "hold_median_ms": 0.3560510012903251,
+          "hold_p90_ms": 1.4241030003177002,
+          "free_median_ms": 0.2611499985505361,
+          "free_p90_ms": 1.2826029997086152,
+          "pipelined_ms_per_call": 0.0766751399714849
+        },
+        {
+          "size_mb": 3.0,
+          "hold_median_ms": 0.3342509990034159,
+          "hold_p90_ms": 1.3968019993626513,
+          "free_median_ms": 0.32475099942530505,
+          "free_p90_ms": 1.3739030036958866,
+          "pipelined_ms_per_call": 0.1462947649997659
+        },
+        {
+          "size_mb": 4.0,
+          "hold_median_ms": 1.352803003101144,
+          "hold_p90_ms": 1.4576030007447116,
+          "free_median_ms": 1.3496530009433627,
+          "free_p90_ms": 1.432202996511478,
+          "pipelined_ms_per_call": 0.07946064499265049
+        },
+        {
+          "size_mb": 6.0,
+          "hold_median_ms": 1.748752998537384,
+          "hold_p90_ms": 1.8596040026750416,
+          "free_median_ms": 1.7321034974884242,
+          "free_p90_ms": 1.9154039982822724,
+          "pipelined_ms_per_call": 0.1157767050244729
+        },
+        {
+          "size_mb": 8.0,
+          "hold_median_ms": 1.5042524973978288,
+          "hold_p90_ms": 1.8005039964918979,
+          "free_median_ms": 1.5009025009931065,
+          "free_p90_ms": 1.5360019970103167,
+          "pipelined_ms_per_call": 0.09962767999240896
+        },
+        {
+          "size_mb": 16.0,
+          "hold_median_ms": 1.4403524983208627,
+          "hold_p90_ms": 1.5153029962675646,
+          "free_median_ms": 1.4291024999693036,
+          "free_p90_ms": 1.4976029997342266,
+          "pipelined_ms_per_call": 0.14482575999863911
+        },
+        {
+          "size_mb": 32.0,
+          "hold_median_ms": 1.8296029993507545,
+          "hold_p90_ms": 1.8930029982584529,
+          "free_median_ms": 1.8309029983356595,
+          "free_p90_ms": 1.9167040009051561,
+          "pipelined_ms_per_call": 0.2883690199814737
+        }
+      ]
+    },
+    "platform": {
+      "env": {
+        "XLA_PYTHON_CLIENT_ALLOCATOR": "platform",
+        "XLA_PYTHON_CLIENT_PREALLOCATE": "false"
+      },
+      "rows": [
+        {
+          "size_mb": 0.25,
+          "hold_median_ms": 0.9825515007833019,
+          "hold_p90_ms": 1.0479020056664012,
+          "free_median_ms": 0.6088010013627354,
+          "free_p90_ms": 0.675201001286041,
+          "pipelined_ms_per_call": 1.038777374997153
+        },
+        {
+          "size_mb": 0.5,
+          "hold_median_ms": 0.9763020025275182,
+          "hold_p90_ms": 1.9430030006333254,
+          "free_median_ms": 0.6025010006851517,
+          "free_p90_ms": 0.6674010001006536,
+          "pipelined_ms_per_call": 0.9932642949934234
+        },
+        {
+          "size_mb": 1.0,
+          "hold_median_ms": 0.9815519988478627,
+          "hold_p90_ms": 1.919003996590618,
+          "free_median_ms": 0.6109509995440021,
+          "free_p90_ms": 1.6602030009380542,
+          "pipelined_ms_per_call": 1.1016224899867666
+        },
+        {
+          "size_mb": 2.0,
+          "hold_median_ms": 1.0083015004056506,
+          "hold_p90_ms": 2.1005040034651756,
+          "free_median_ms": 0.6386514978657942,
+          "free_p90_ms": 1.7011029995046556,
+          "pipelined_ms_per_call": 1.2732368099750602
+        },
+        {
+          "size_mb": 3.0,
+          "hold_median_ms": 2.0611034997273237,
+          "hold_p90_ms": 2.2244040010264143,
+          "free_median_ms": 1.6736529978516046,
+          "free_p90_ms": 1.7581040010554716,
+          "pipelined_ms_per_call": 1.879815909996978
+        },
+        {
+          "size_mb": 4.0,
+          "hold_median_ms": 2.0801540013053454,
+          "hold_p90_ms": 2.2552040027221665,
+          "free_median_ms": 1.6289529994537588,
+          "free_p90_ms": 1.6885029981494881,
+          "pipelined_ms_per_call": 1.7860717450093944
+        },
+        {
+          "size_mb": 6.0,
+          "hold_median_ms": 2.064903499558568,
+          "hold_p90_ms": 2.2900040057720616,
+          "free_median_ms": 1.7126530001405627,
+          "free_p90_ms": 1.8700040018302388,
+          "pipelined_ms_per_call": 2.1610234249965288
+        },
+        {
+          "size_mb": 8.0,
+          "hold_median_ms": 2.080254002066795,
+          "hold_p90_ms": 2.1686030013370328,
+          "free_median_ms": 1.6787530003057327,
+          "free_p90_ms": 1.7324029977316968,
+          "pipelined_ms_per_call": 2.117446345000644
+        },
+        {
+          "size_mb": 16.0,
+          "hold_median_ms": 2.069604001007974,
+          "hold_p90_ms": 2.15280400152551,
+          "free_median_ms": 1.768002999597229,
+          "free_p90_ms": 1.8864029989345,
+          "pipelined_ms_per_call": 2.0478592200015555
+        },
+        {
+          "size_mb": 32.0,
+          "hold_median_ms": 3.9864570026111323,
+          "hold_p90_ms": 5.888910993235186,
+          "free_median_ms": 3.1215054987114854,
+          "free_p90_ms": 3.3112060045823455,
+          "pipelined_ms_per_call": 3.8072549150092527
+        }
+      ]
+    },
+    "cuda_async": {
+      "env": {
+        "XLA_PYTHON_CLIENT_ALLOCATOR": "cuda_async",
+        "XLA_PYTHON_CLIENT_PREALLOCATE": "false"
+      },
+      "rows": [
+        {
+          "size_mb": 0.25,
+          "hold_median_ms": 0.18865049787564203,
+          "hold_p90_ms": 0.22190000163391232,
+          "free_median_ms": 0.20014999608974904,
+          "free_p90_ms": 0.23120100377127528,
+          "pipelined_ms_per_call": 0.0895061600022018
+        },
+        {
+          "size_mb": 0.5,
+          "hold_median_ms": 0.21614999786834233,
+          "hold_p90_ms": 0.2593000026536174,
+          "free_median_ms": 0.1904500022646971,
+          "free_p90_ms": 0.2437009970890358,
+          "pipelined_ms_per_call": 0.07779113999276888
+        },
+        {
+          "size_mb": 1.0,
+          "hold_median_ms": 0.2002000001084525,
+          "hold_p90_ms": 0.2679999961401336,
+          "free_median_ms": 0.18480000289855525,
+          "free_p90_ms": 0.22970099962549284,
+          "pipelined_ms_per_call": 0.12684622997767292
+        },
+        {
+          "size_mb": 2.0,
+          "hold_median_ms": 0.28820049919886515,
+          "hold_p90_ms": 1.2823030047002248,
+          "free_median_ms": 0.297550497634802,
+          "free_p90_ms": 1.3593019975814968,
+          "pipelined_ms_per_call": 0.08855415999278193
+        },
+        {
+          "size_mb": 3.0,
+          "hold_median_ms": 0.3193004995409865,
+          "hold_p90_ms": 1.3802020039292984,
+          "free_median_ms": 0.3216010009055026,
+          "free_p90_ms": 1.3990020015626214,
+          "pipelined_ms_per_call": 0.08632715500425547
+        },
+        {
+          "size_mb": 4.0,
+          "hold_median_ms": 0.3829509987554047,
+          "hold_p90_ms": 1.4260030002333224,
+          "free_median_ms": 0.8713515017007012,
+          "free_p90_ms": 1.4166020046104677,
+          "pipelined_ms_per_call": 0.08099714497802779
+        },
+        {
+          "size_mb": 6.0,
+          "hold_median_ms": 1.4518030002363957,
+          "hold_p90_ms": 1.5225030001602136,
+          "free_median_ms": 1.4217019997886382,
+          "free_p90_ms": 1.494803000241518,
+          "pipelined_ms_per_call": 0.14667526498669758
+        },
+        {
+          "size_mb": 8.0,
+          "hold_median_ms": 1.436402500985423,
+          "hold_p90_ms": 1.505602995166555,
+          "free_median_ms": 1.8047029989247676,
+          "free_p90_ms": 1.9241039990447462,
+          "pipelined_ms_per_call": 0.14381776498339605
+        },
+        {
+          "size_mb": 16.0,
+          "hold_median_ms": 1.451602998713497,
+          "hold_p90_ms": 1.5246030015987344,
+          "free_median_ms": 1.4330524973047432,
+          "free_p90_ms": 1.5018020058050752,
+          "pipelined_ms_per_call": 0.1415627599999425
+        },
+        {
+          "size_mb": 32.0,
+          "hold_median_ms": 1.446302998374449,
+          "hold_p90_ms": 1.516701995569747,
+          "free_median_ms": 1.4636525011155754,
+          "free_p90_ms": 1.5253029996529222,
+          "pipelined_ms_per_call": 0.29016803000558866
+        }
+      ]
+    }
+  },
+  "failed": {}
+}

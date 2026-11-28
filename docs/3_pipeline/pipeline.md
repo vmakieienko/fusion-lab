@@ -74,7 +74,7 @@ collect.py --impl xla --force                   # re-run every trial
 collect.py --impl xla --summarize-only          # rebuild xla.json/.md from raw outputs
 report.py --collect none                        # rebuild the report only
 report.py --collect inductor                    # finish missing inductor trials, then rebuild
-report.py --collect all --force                 # everything from scratch (about an hour)
+report.py --collect all --force                 # everything from scratch (about 25 minutes)
 ```
 
 `collect.py` skips trials that already have output. A failed trial is logged and recorded in

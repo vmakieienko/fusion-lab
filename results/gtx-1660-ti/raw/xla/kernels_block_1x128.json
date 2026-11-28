@@ -1,0 +1,198 @@
+{
+  "scope": "block",
+  "batch": 1,
+  "seq": 128,
+  "xla": [
+    {
+      "name": "input_reduce_fusion.2",
+      "kind": "kInput",
+      "shape": "f32[128]",
+      "ops": [
+        "ln_1: reduce_sum"
+      ]
+    },
+    {
+      "name": "input_reduce_fusion.1",
+      "kind": "kInput",
+      "shape": "f32[128]",
+      "ops": [
+        "ln_1: reduce_sum",
+        "ln_1: div",
+        "ln_1: sub",
+        "ln_1: integer_pow"
+      ]
+    },
+    {
+      "name": "loop_add_fusion.1",
+      "kind": "kLoop",
+      "shape": "f32[1,128,768]",
+      "ops": [
+        "ln_1: mul",
+        "ln_1: reduce_sum",
+        "ln_1: div",
+        "ln_1: sub",
+        "ln_1: add",
+        "ln_1: rsqrt"
+      ]
+    },
+    {
+      "name": "wrapped_broadcast",
+      "kind": "kLoop",
+      "shape": "f32[128,2304]",
+      "ops": []
+    },
+    {
+      "name": "cublas-lt-matmul.9",
+      "kind": "cuBLASLt matmul",
+      "shape": "f32[128,2304]",
+      "ops": [
+        "attn/qkv: dot_general"
+      ]
+    },
+    {
+      "name": "input_transpose_fusion",
+      "kind": "kInput",
+      "shape": "f32[12,1,128,64]",
+      "ops": [
+        "attn/qkv: split"
+      ]
+    },
+    {
+      "name": "dynamic_slice_fusion",
+      "kind": "kCustom (cuBLASLt matmul inside)",
+      "shape": "f32[12,128,128]",
+      "ops": [
+        "attn/qkv: split",
+        "attn/scores: transpose",
+        "attn/qkv: transpose",
+        "attn/scores: dot_general"
+      ]
+    },
+    {
+      "name": "input_reduce_fusion.4",
+      "kind": "kInput",
+      "shape": "f32[12,128]",
+      "ops": [
+        "attn/softmax: iota",
+        "attn/softmax: ge",
+        "attn/softmax: broadcast_in_dim",
+        "attn/softmax: select_n",
+        "attn/softmax: reduce_max"
+      ]
+    },
+    {
+      "name": "input_reduce_fusion.3",
+      "kind": "kInput",
+      "shape": "f32[12,128]",
+      "ops": [
+        "attn/softmax: iota",
+        "attn/softmax: ge",
+        "attn/softmax: broadcast_in_dim",
+        "attn/softmax: select_n",
+        "attn/softmax: sub",
+        "attn/softmax: exp",
+        "attn/softmax: reduce_sum"
+      ]
+    },
+    {
+      "name": "loop_divide_fusion",
+      "kind": "kLoop",
+      "shape": "f32[12,128,128]",
+      "ops": [
+        "attn/softmax: iota",
+        "attn/softmax: ge",
+        "attn/softmax: broadcast_in_dim",
+        "attn/softmax: select_n",
+        "attn/softmax: sub",
+        "attn/softmax: exp",
+        "attn/softmax: div"
+      ]
+    },
+    {
+      "name": "custom-call.10",
+      "kind": "cuBLASLt matmul",
+      "shape": "f32[12,128,64]",
+      "ops": [
+        "attn/att_v: dot_general"
+      ]
+    },
+    {
+      "name": "loop_transpose_fusion",
+      "kind": "kLoop",
+      "shape": "f32[1,128,12,64]",
+      "ops": [
+        "attn/att_v: dot_general",
+        "attn/att_v: transpose"
+      ]
+    },
+    {
+      "name": "cublas-lt-matmul.10",
+      "kind": "cuBLASLt matmul",
+      "shape": "f32[128,768]",
+      "ops": [
+        "attn/proj: dot_general"
+      ]
+    },
+    {
+      "name": "input_reduce_fusion.5",
+      "kind": "kInput",
+      "shape": "f32[128]",
+      "ops": [
+        "ln_2: reduce_sum"
+      ]
+    },
+    {
+      "name": "input_reduce_fusion",
+      "kind": "kInput",
+      "shape": "f32[128]",
+      "ops": [
+        "residual_1: add",
+        "ln_2: reduce_sum",
+        "ln_2: div",
+        "ln_2: sub",
+        "ln_2: integer_pow"
+      ]
+    },
+    {
+      "name": "loop_add_fusion",
+      "kind": "kLoop",
+      "shape": "f32[1,128,768]",
+      "ops": [
+        "ln_2: mul",
+        "residual_1: add",
+        "ln_2: reduce_sum",
+        "ln_2: div",
+        "ln_2: sub",
+        "ln_2: add",
+        "ln_2: rsqrt"
+      ]
+    },
+    {
+      "name": "cublas-lt-matmul.11",
+      "kind": "cuBLASLt matmul",
+      "shape": "f32[128,3072]",
+      "ops": [
+        "mlp/fc: dot_general"
+      ]
+    },
+    {
+      "name": "loop_multiply_fusion",
+      "kind": "kLoop",
+      "shape": "f32[128,3072]",
+      "ops": [
+        "mlp/gelu: mul",
+        "mlp/gelu: integer_pow",
+        "mlp/gelu: add",
+        "mlp/gelu: tanh"
+      ]
+    },
+    {
+      "name": "cublas-lt-matmul.12",
+      "kind": "cuBLASLt matmul",
+      "shape": "f32[128,768]",
+      "ops": [
+        "mlp/proj: dot_general"
+      ]
+    }
+  ]
+}

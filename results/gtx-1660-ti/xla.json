@@ -1,0 +1,2035 @@
+{
+  "impl": "xla",
+  "label": "XLA (jax.jit)",
+  "generated_at": "2026-11-28T12:48:18+01:00",
+  "machine": {
+    "slug": "gtx-1660-ti",
+    "gpu": "NVIDIA GeForce GTX 1660 Ti",
+    "driver": "610.88",
+    "gpu_memory": "6144 MiB",
+    "compute_capability": "7.5",
+    "cpu": "Intel(R) Core(TM) i7-4790K CPU @ 4.00GHz",
+    "os": "Linux-6.6.114.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+    "wsl": true,
+    "python": "3.14.4",
+    "packages": {
+      "torch": "2.14.1+cu126",
+      "triton": "3.8.0",
+      "jax": "0.12.1",
+      "jaxlib": "0.12.1",
+      "jax-cuda12-plugin": "0.12.1",
+      "transformers": "5.24.1",
+      "numpy": "2.5.5"
+    }
+  },
+  "configs": [
+    {
+      "name": "default",
+      "label": "XLA",
+      "contestant": "jax_jit",
+      "what": "jax.jit defaults: cuBLASLt with compile-time algorithm autotuning, command buffers",
+      "torch_args": [],
+      "xla_flags": "",
+      "bench": "all",
+      "ncu": true,
+      "timeline": true,
+      "slow": false
+    },
+    {
+      "name": "no_autotune",
+      "label": "XLA no-autotune",
+      "contestant": "jax_jit",
+      "what": "--xla_gpu_autotune_level=0: cuBLASLt, heuristic algorithm",
+      "torch_args": [],
+      "xla_flags": "--xla_gpu_autotune_level=0",
+      "bench": "all",
+      "ncu": true,
+      "timeline": false,
+      "slow": false
+    },
+    {
+      "name": "no_cmdbuf",
+      "label": "XLA no-cmdbuf",
+      "contestant": "jax_jit",
+      "what": "--xla_gpu_enable_command_buffer= : no CUDA graphs, one launch per kernel",
+      "torch_args": [],
+      "xla_flags": "--xla_gpu_enable_command_buffer=",
+      "bench": "all",
+      "ncu": false,
+      "timeline": true,
+      "slow": false
+    }
+  ],
+  "trials": {
+    "accuracy": {
+      "status": "ok",
+      "seconds": 9.4,
+      "finished": "2026-11-28T12:42:15+01:00",
+      "git": {
+        "commit": "e8fa5cf",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --impl xla --out results/gtx-1660-ti/raw/xla/accuracy.json",
+      "xla_flags": ""
+    },
+    "bench_default": {
+      "status": "ok",
+      "seconds": 49.7,
+      "finished": "2026-11-28T12:43:05+01:00",
+      "git": {
+        "commit": "e8fa5cf",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/1_baseline/bench.py --scope both --shapes 1x128 8x128 1x512 4x512 --contestants jax_jit --out results/gtx-1660-ti/raw/xla/bench_default.json",
+      "xla_flags": ""
+    },
+    "ncu_default": {
+      "status": "ok",
+      "seconds": 11.7,
+      "finished": "2026-11-28T12:43:17+01:00",
+      "git": {
+        "commit": "e8fa5cf",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --scope block --shape 4x512 --contestants jax_jit --out results/gtx-1660-ti/raw/xla/ncu_default.csv",
+      "xla_flags": ""
+    },
+    "timeline_default_block": {
+      "status": "ok",
+      "seconds": 9.4,
+      "finished": "2026-11-28T12:43:26+01:00",
+      "git": {
+        "commit": "e8fa5cf",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --scope block --shape 4x512 --contestants jax_jit --out results/gtx-1660-ti/raw/xla/timeline_default_block.json",
+      "xla_flags": ""
+    },
+    "timeline_default_model": {
+      "status": "ok",
+      "seconds": 15.4,
+      "finished": "2026-11-28T12:43:42+01:00",
+      "git": {
+        "commit": "e8fa5cf",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --scope model --shape 4x512 --contestants jax_jit --out results/gtx-1660-ti/raw/xla/timeline_default_model.json",
+      "xla_flags": ""
+    },
+    "bench_no_autotune": {
+      "status": "ok",
+      "seconds": 66.2,
+      "finished": "2026-11-28T12:44:48+01:00",
+      "git": {
+        "commit": "e8fa5cf",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/1_baseline/bench.py --scope both --shapes 1x128 8x128 1x512 4x512 --contestants jax_jit --out results/gtx-1660-ti/raw/xla/bench_no_autotune.json",
+      "xla_flags": "--xla_gpu_autotune_level=0"
+    },
+    "ncu_no_autotune": {
+      "status": "ok",
+      "seconds": 11.0,
+      "finished": "2026-11-28T12:44:59+01:00",
+      "git": {
+        "commit": "e8fa5cf",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --scope block --shape 4x512 --contestants jax_jit --out results/gtx-1660-ti/raw/xla/ncu_no_autotune.csv",
+      "xla_flags": "--xla_gpu_autotune_level=0"
+    },
+    "bench_no_cmdbuf": {
+      "status": "ok",
+      "seconds": 50.2,
+      "finished": "2026-11-28T12:45:49+01:00",
+      "git": {
+        "commit": "e8fa5cf",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/1_baseline/bench.py --scope both --shapes 1x128 8x128 1x512 4x512 --contestants jax_jit --out results/gtx-1660-ti/raw/xla/bench_no_cmdbuf.json",
+      "xla_flags": "--xla_gpu_enable_command_buffer="
+    },
+    "timeline_no_cmdbuf_block": {
+      "status": "ok",
+      "seconds": 9.5,
+      "finished": "2026-11-28T12:45:59+01:00",
+      "git": {
+        "commit": "e8fa5cf",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --scope block --shape 4x512 --contestants jax_jit --out results/gtx-1660-ti/raw/xla/timeline_no_cmdbuf_block.json",
+      "xla_flags": "--xla_gpu_enable_command_buffer="
+    },
+    "timeline_no_cmdbuf_model": {
+      "status": "ok",
+      "seconds": 15.8,
+      "finished": "2026-11-28T12:46:14+01:00",
+      "git": {
+        "commit": "e8fa5cf",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --scope model --shape 4x512 --contestants jax_jit --out results/gtx-1660-ti/raw/xla/timeline_no_cmdbuf_model.json",
+      "xla_flags": "--xla_gpu_enable_command_buffer="
+    },
+    "kernels_block_1x128": {
+      "status": "ok",
+      "seconds": 7.2,
+      "finished": "2026-11-28T12:46:22+01:00",
+      "git": {
+        "commit": "e8fa5cf",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/2_fusion_analysis/dump_kernels.py --compiler xla --scope block --shape 1x128 --out results/gtx-1660-ti/raw/xla/dumps --json results/gtx-1660-ti/raw/xla/kernels_block_1x128.json",
+      "xla_flags": ""
+    },
+    "kernels_block_4x512": {
+      "status": "ok",
+      "seconds": 7.3,
+      "finished": "2026-11-28T12:46:29+01:00",
+      "git": {
+        "commit": "e8fa5cf",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/2_fusion_analysis/dump_kernels.py --compiler xla --scope block --shape 4x512 --out results/gtx-1660-ti/raw/xla/dumps --json results/gtx-1660-ti/raw/xla/kernels_block_4x512.json",
+      "xla_flags": ""
+    },
+    "jax_overhead": {
+      "status": "ok",
+      "seconds": 31.6,
+      "finished": "2026-11-28T12:47:00+01:00",
+      "git": {
+        "commit": "e8fa5cf",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/2_fusion_analysis/jax_overhead.py --out results/gtx-1660-ti/raw/xla/jax_overhead.json",
+      "xla_flags": ""
+    }
+  },
+  "accuracy": {
+    "reference": "transformers GPT2LMHeadModel (eager attention, fp32)",
+    "batch": 4,
+    "seq": 128,
+    "tol": 0.001,
+    "results": [
+      {
+        "variant": "jax.jit",
+        "max_abs_diff": 0.0002593994140625,
+        "argmax_agree": 1.0,
+        "ok": true,
+        "first_call_s": 1.5164299620009842
+      }
+    ]
+  },
+  "bench": [
+    {
+      "impl": "xla",
+      "config": "default",
+      "contestant": "jax_jit",
+      "scope": "block",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 0.7109117209984106,
+      "latency_ms_median": 1.4853024986223318,
+      "latency_ms_p90": 1.6067030010162853,
+      "tokens_per_s": 86177.73155214128,
+      "kernels": 22,
+      "mem_ops": 3
+    },
+    {
+      "impl": "xla",
+      "config": "default",
+      "contestant": "jax_jit",
+      "scope": "block",
+      "batch": 8,
+      "seq": 128,
+      "compile_s": 0.7186104360007448,
+      "latency_ms_median": 4.848708998906659,
+      "latency_ms_p90": 4.968610002833884,
+      "tokens_per_s": 211190.23645900443,
+      "kernels": 24,
+      "mem_ops": 3
+    },
+    {
+      "impl": "xla",
+      "config": "default",
+      "contestant": "jax_jit",
+      "scope": "block",
+      "batch": 1,
+      "seq": 512,
+      "compile_s": 0.5690860579998116,
+      "latency_ms_median": 2.6623550002113916,
+      "latency_ms_p90": 2.8212059987708926,
+      "tokens_per_s": 192310.94274029837,
+      "kernels": 21,
+      "mem_ops": 1
+    },
+    {
+      "impl": "xla",
+      "config": "default",
+      "contestant": "jax_jit",
+      "scope": "block",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 0.7890627669985406,
+      "latency_ms_median": 9.329317501396872,
+      "latency_ms_p90": 10.014819003117736,
+      "tokens_per_s": 219523.0250973187,
+      "kernels": 24,
+      "mem_ops": 1
+    },
+    {
+      "impl": "xla",
+      "config": "default",
+      "contestant": "jax_jit",
+      "scope": "model",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 0.8814353910056525,
+      "latency_ms_median": 11.065607501222985,
+      "latency_ms_p90": 11.68730800418416,
+      "tokens_per_s": 11567.372147064974,
+      "kernels": 256,
+      "mem_ops": 36
+    },
+    {
+      "impl": "xla",
+      "config": "default",
+      "contestant": "jax_jit",
+      "scope": "model",
+      "batch": 8,
+      "seq": 128,
+      "compile_s": 1.2052352149985381,
+      "latency_ms_median": 62.38071150073665,
+      "latency_ms_p90": 63.39931299589807,
+      "tokens_per_s": 16415.33056236314,
+      "kernels": 294,
+      "mem_ops": 24
+    },
+    {
+      "impl": "xla",
+      "config": "default",
+      "contestant": "jax_jit",
+      "scope": "model",
+      "batch": 1,
+      "seq": 512,
+      "compile_s": 1.1391841290023876,
+      "latency_ms_median": 35.30032499838853,
+      "latency_ms_p90": 36.25746499892557,
+      "tokens_per_s": 14504.115755970317,
+      "kernels": 255,
+      "mem_ops": 12
+    },
+    {
+      "impl": "xla",
+      "config": "default",
+      "contestant": "jax_jit",
+      "scope": "model",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 1.770943098999851,
+      "latency_ms_median": 137.27003399981186,
+      "latency_ms_p90": 138.84773099562153,
+      "tokens_per_s": 14919.498016608686,
+      "kernels": 292,
+      "mem_ops": 0
+    },
+    {
+      "impl": "xla",
+      "config": "no_autotune",
+      "contestant": "jax_jit",
+      "scope": "block",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 0.21176674799789907,
+      "latency_ms_median": 1.5296524979930837,
+      "latency_ms_p90": 1.6968019990599714,
+      "tokens_per_s": 83679.13638420297,
+      "kernels": 22,
+      "mem_ops": 3
+    },
+    {
+      "impl": "xla",
+      "config": "no_autotune",
+      "contestant": "jax_jit",
+      "scope": "block",
+      "batch": 8,
+      "seq": 128,
+      "compile_s": 0.18019389599794522,
+      "latency_ms_median": 7.077811005729018,
+      "latency_ms_p90": 7.246111999847926,
+      "tokens_per_s": 144677.49974831767,
+      "kernels": 24,
+      "mem_ops": 3
+    },
+    {
+      "impl": "xla",
+      "config": "no_autotune",
+      "contestant": "jax_jit",
+      "scope": "block",
+      "batch": 1,
+      "seq": 512,
+      "compile_s": 0.18374450199917192,
+      "latency_ms_median": 3.774507000343874,
+      "latency_ms_p90": 3.866606995870825,
+      "tokens_per_s": 135646.85400062962,
+      "kernels": 21,
+      "mem_ops": 2
+    },
+    {
+      "impl": "xla",
+      "config": "no_autotune",
+      "contestant": "jax_jit",
+      "scope": "block",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 0.18850030900648562,
+      "latency_ms_median": 17.142378001153702,
+      "latency_ms_p90": 17.932028997165617,
+      "tokens_per_s": 119470.0058452898,
+      "kernels": 24,
+      "mem_ops": 1
+    },
+    {
+      "impl": "xla",
+      "config": "no_autotune",
+      "contestant": "jax_jit",
+      "scope": "model",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 0.5815913530022954,
+      "latency_ms_median": 12.48057049815543,
+      "latency_ms_p90": 13.28452199959429,
+      "tokens_per_s": 10255.94142662932,
+      "kernels": 256,
+      "mem_ops": 36
+    },
+    {
+      "impl": "xla",
+      "config": "no_autotune",
+      "contestant": "jax_jit",
+      "scope": "model",
+      "batch": 8,
+      "seq": 128,
+      "compile_s": 0.6299681509990478,
+      "latency_ms_median": 88.50455400170176,
+      "latency_ms_p90": 90.11966000252869,
+      "tokens_per_s": 11570.026102615133,
+      "kernels": 294,
+      "mem_ops": 24
+    },
+    {
+      "impl": "xla",
+      "config": "no_autotune",
+      "contestant": "jax_jit",
+      "scope": "model",
+      "batch": 1,
+      "seq": 512,
+      "compile_s": 0.6448680389949004,
+      "latency_ms_median": 47.46563400112791,
+      "latency_ms_p90": 48.47228599828668,
+      "tokens_per_s": 10786.751526121689,
+      "kernels": 255,
+      "mem_ops": 12
+    },
+    {
+      "impl": "xla",
+      "config": "no_autotune",
+      "contestant": "jax_jit",
+      "scope": "model",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 0.8367479829976219,
+      "latency_ms_median": 251.02105750193004,
+      "latency_ms_p90": 253.03956199786626,
+      "tokens_per_s": 8158.678082153539,
+      "kernels": 290,
+      "mem_ops": 0
+    },
+    {
+      "impl": "xla",
+      "config": "no_cmdbuf",
+      "contestant": "jax_jit",
+      "scope": "block",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 0.6634344209960545,
+      "latency_ms_median": 1.770102997397771,
+      "latency_ms_p90": 1.9379039949853905,
+      "tokens_per_s": 72312.1762904039,
+      "kernels": 21,
+      "mem_ops": 4
+    },
+    {
+      "impl": "xla",
+      "config": "no_cmdbuf",
+      "contestant": "jax_jit",
+      "scope": "block",
+      "batch": 8,
+      "seq": 128,
+      "compile_s": 0.7455964719993062,
+      "latency_ms_median": 4.283958001906285,
+      "latency_ms_p90": 5.155709994141944,
+      "tokens_per_s": 239031.28824893667,
+      "kernels": 24,
+      "mem_ops": 2
+    },
+    {
+      "impl": "xla",
+      "config": "no_cmdbuf",
+      "contestant": "jax_jit",
+      "scope": "block",
+      "batch": 1,
+      "seq": 512,
+      "compile_s": 0.5649061309959507,
+      "latency_ms_median": 3.067655001359526,
+      "latency_ms_p90": 3.4456070061423816,
+      "tokens_per_s": 166902.73181732997,
+      "kernels": 21,
+      "mem_ops": 2
+    },
+    {
+      "impl": "xla",
+      "config": "no_cmdbuf",
+      "contestant": "jax_jit",
+      "scope": "block",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 0.8006322610017378,
+      "latency_ms_median": 9.641068001656095,
+      "latency_ms_p90": 9.901617995637935,
+      "tokens_per_s": 212424.5985660722,
+      "kernels": 24,
+      "mem_ops": 1
+    },
+    {
+      "impl": "xla",
+      "config": "no_cmdbuf",
+      "contestant": "jax_jit",
+      "scope": "model",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 0.8863734170008684,
+      "latency_ms_median": 11.408270998799708,
+      "latency_ms_p90": 18.739833998552058,
+      "tokens_per_s": 11219.92982227256,
+      "kernels": 256,
+      "mem_ops": 36
+    },
+    {
+      "impl": "xla",
+      "config": "no_cmdbuf",
+      "contestant": "jax_jit",
+      "scope": "model",
+      "batch": 8,
+      "seq": 128,
+      "compile_s": 1.2115754109981935,
+      "latency_ms_median": 62.75986549735535,
+      "latency_ms_p90": 63.494916998024564,
+      "tokens_per_s": 16316.159887932688,
+      "kernels": 294,
+      "mem_ops": 12
+    },
+    {
+      "impl": "xla",
+      "config": "no_cmdbuf",
+      "contestant": "jax_jit",
+      "scope": "model",
+      "batch": 1,
+      "seq": 512,
+      "compile_s": 1.1542470220010728,
+      "latency_ms_median": 36.051614999450976,
+      "latency_ms_p90": 37.06896700168727,
+      "tokens_per_s": 14201.860305226191,
+      "kernels": 255,
+      "mem_ops": 12
+    },
+    {
+      "impl": "xla",
+      "config": "no_cmdbuf",
+      "contestant": "jax_jit",
+      "scope": "model",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 1.7676884929969674,
+      "latency_ms_median": 137.40329800202744,
+      "latency_ms_p90": 138.52605000283802,
+      "tokens_per_s": 14905.027970797186,
+      "kernels": 292,
+      "mem_ops": 0
+    }
+  ],
+  "bench_env": {
+    "default": {
+      "gpu": "NVIDIA GeForce GTX 1660 Ti",
+      "torch": "2.14.1+cu126",
+      "jax": "0.12.1",
+      "python": "3.14.4",
+      "attn_impl": "manual",
+      "torch_blas": "_BlasBackend.Cublas",
+      "torch_tunableop_algos": 0,
+      "xla_flags": "",
+      "inductor_caches_disabled": true,
+      "warmup": 25,
+      "iters": 100
+    },
+    "no_autotune": {
+      "gpu": "NVIDIA GeForce GTX 1660 Ti",
+      "torch": "2.14.1+cu126",
+      "jax": "0.12.1",
+      "python": "3.14.4",
+      "attn_impl": "manual",
+      "torch_blas": "_BlasBackend.Cublas",
+      "torch_tunableop_algos": 0,
+      "xla_flags": "--xla_gpu_autotune_level=0",
+      "inductor_caches_disabled": true,
+      "warmup": 25,
+      "iters": 100
+    },
+    "no_cmdbuf": {
+      "gpu": "NVIDIA GeForce GTX 1660 Ti",
+      "torch": "2.14.1+cu126",
+      "jax": "0.12.1",
+      "python": "3.14.4",
+      "attn_impl": "manual",
+      "torch_blas": "_BlasBackend.Cublas",
+      "torch_tunableop_algos": 0,
+      "xla_flags": "--xla_gpu_enable_command_buffer=",
+      "inductor_caches_disabled": true,
+      "warmup": 25,
+      "iters": 100
+    }
+  },
+  "ncu": {
+    "default": {
+      "scope": "block",
+      "shape": "4x512",
+      "kernels": [
+        {
+          "idx": 0,
+          "kernel": "input_reduce_fusion_5",
+          "category": "generated",
+          "op": "",
+          "grid": "(512, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 27.616,
+          "read_MB": 6.408096,
+          "write_MB": 0.090784
+        },
+        {
+          "idx": 1,
+          "kernel": "loop_multiply_fusion_1",
+          "category": "generated",
+          "op": "",
+          "grid": "(16, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 2.496,
+          "read_MB": 0.026784,
+          "write_MB": 0.000256
+        },
+        {
+          "idx": 2,
+          "kernel": "input_reduce_fusion_4",
+          "category": "generated",
+          "op": "",
+          "grid": "(512, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 29.216,
+          "read_MB": 6.40144,
+          "write_MB": 0.601664
+        },
+        {
+          "idx": 3,
+          "kernel": "loop_rsqrt_fusion_1",
+          "category": "generated",
+          "op": "",
+          "grid": "(16, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 2.464,
+          "read_MB": 0.071968,
+          "write_MB": 0.00064
+        },
+        {
+          "idx": 4,
+          "kernel": "loop_add_fusion_1",
+          "category": "generated",
+          "op": "",
+          "grid": "(3072, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 54.912,
+          "read_MB": 6.637696,
+          "write_MB": 6.185472
+        },
+        {
+          "idx": 5,
+          "kernel": "volta_sgemm_128x128_tn",
+          "category": "matmul",
+          "op": "qkv",
+          "grid": "(18, 16, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 1427.328,
+          "read_MB": 56.79424,
+          "write_MB": 18.683712
+        },
+        {
+          "idx": 6,
+          "kernel": "input_transpose_fusion",
+          "category": "generated",
+          "op": "",
+          "grid": "(1536, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 181.504,
+          "read_MB": 19.388672,
+          "write_MB": 18.70576
+        },
+        {
+          "idx": 7,
+          "kernel": "volta_sgemm_32x128_nt",
+          "category": "matmul",
+          "op": "q\u00b7k\u1d40",
+          "grid": "(16, 4, 48)",
+          "block": "(256, 1, 1)",
+          "time_us": 525.312,
+          "read_MB": 12.887616,
+          "write_MB": 50.2184
+        },
+        {
+          "idx": 8,
+          "kernel": "input_reduce_fusion_1",
+          "category": "generated",
+          "op": "",
+          "grid": "(3072, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 196.448,
+          "read_MB": 51.0568,
+          "write_MB": 0.692832
+        },
+        {
+          "idx": 9,
+          "kernel": "input_reduce_fusion_2",
+          "category": "generated",
+          "op": "",
+          "grid": "(3072, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 196.608,
+          "read_MB": 50.9608,
+          "write_MB": 0.726912
+        },
+        {
+          "idx": 10,
+          "kernel": "loop_divide_fusion",
+          "category": "generated",
+          "op": "",
+          "grid": "(24576, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 420.512,
+          "read_MB": 52.213696,
+          "write_MB": 50.202592
+        },
+        {
+          "idx": 11,
+          "kernel": "void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)",
+          "category": "matmul",
+          "op": "att\u00b7v",
+          "grid": "(1, 8, 48)",
+          "block": "(8, 16, 1)",
+          "time_us": 550.272,
+          "read_MB": 59.293504,
+          "write_MB": 6.403712
+        },
+        {
+          "idx": 12,
+          "kernel": "wrapped_transpose",
+          "category": "generated",
+          "op": "",
+          "grid": "(3072, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 53.504,
+          "read_MB": 6.514336,
+          "write_MB": 6.174976
+        },
+        {
+          "idx": 13,
+          "kernel": "volta_sgemm_128x128_tn",
+          "category": "matmul",
+          "op": "attn proj",
+          "grid": "(6, 16, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 496.192,
+          "read_MB": 25.630656,
+          "write_MB": 6.21568
+        },
+        {
+          "idx": 14,
+          "kernel": "void cublasLt::globalKernel<8, 32, float, float, float, 1, 1, 1>(int, int, long, T3 *, cublasLtEpilogue_t, int, T4 *, long, void *, long, long, long, T5 *, long, int *)",
+          "category": "epilogue",
+          "op": "attn proj epilogue",
+          "grid": "(96, 6, 1)",
+          "block": "(8, 32, 1)",
+          "time_us": 89.92,
+          "read_MB": 6.56352,
+          "write_MB": 6.254912
+        },
+        {
+          "idx": 15,
+          "kernel": "input_reduce_fusion",
+          "category": "generated",
+          "op": "",
+          "grid": "(512, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 29.824,
+          "read_MB": 6.434784,
+          "write_MB": 0.659648
+        },
+        {
+          "idx": 16,
+          "kernel": "loop_multiply_fusion_1",
+          "category": "generated",
+          "op": "",
+          "grid": "(16, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 2.4,
+          "read_MB": 0.011168,
+          "write_MB": 0.00064
+        },
+        {
+          "idx": 17,
+          "kernel": "input_reduce_fusion_3",
+          "category": "generated",
+          "op": "",
+          "grid": "(512, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 29.024,
+          "read_MB": 6.307488,
+          "write_MB": 0.604768
+        },
+        {
+          "idx": 18,
+          "kernel": "loop_rsqrt_fusion_1",
+          "category": "generated",
+          "op": "",
+          "grid": "(16, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 2.4,
+          "read_MB": 0.010912,
+          "write_MB": 0.000256
+        },
+        {
+          "idx": 19,
+          "kernel": "loop_add_fusion",
+          "category": "generated",
+          "op": "",
+          "grid": "(3072, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 52.192,
+          "read_MB": 6.351232,
+          "write_MB": 6.144512
+        },
+        {
+          "idx": 20,
+          "kernel": "volta_sgemm_128x128_tn",
+          "category": "matmul",
+          "op": "mlp fc",
+          "grid": "(24, 16, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 1906.112,
+          "read_MB": 79.409728,
+          "write_MB": 24.979712
+        },
+        {
+          "idx": 21,
+          "kernel": "loop_multiply_fusion",
+          "category": "generated",
+          "op": "",
+          "grid": "(12288, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 211.456,
+          "read_MB": 26.243872,
+          "write_MB": 25.015776
+        },
+        {
+          "idx": 22,
+          "kernel": "volta_sgemm_128x128_tn",
+          "category": "matmul",
+          "op": "mlp proj",
+          "grid": "(6, 16, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 1843.36,
+          "read_MB": 72.858368,
+          "write_MB": 6.125728
+        },
+        {
+          "idx": 23,
+          "kernel": "void cublasLt::globalKernel<8, 32, float, float, float, 1, 1, 1>(int, int, long, T3 *, cublasLtEpilogue_t, int, T4 *, long, void *, long, long, long, T5 *, long, int *)",
+          "category": "epilogue",
+          "op": "mlp proj epilogue",
+          "grid": "(96, 6, 1)",
+          "block": "(8, 32, 1)",
+          "time_us": 91.008,
+          "read_MB": 6.3568,
+          "write_MB": 6.203168
+        }
+      ],
+      "totals": {
+        "matmul_library": {
+          "count": 8,
+          "time_ms": 6.929504,
+          "read_MB": 319.794432,
+          "write_MB": 125.085024,
+          "dram_MB": 444.879456
+        },
+        "matmul_epilogue": {
+          "count": 2,
+          "time_ms": 0.180928,
+          "read_MB": 12.92032,
+          "write_MB": 12.458079999999999,
+          "dram_MB": 25.3784
+        },
+        "generated": {
+          "count": 16,
+          "time_ms": 1.4925760000000001,
+          "read_MB": 245.039744,
+          "write_MB": 115.807488,
+          "dram_MB": 360.847232
+        },
+        "all": {
+          "count": 24,
+          "time_ms": 8.42208,
+          "read_MB": 564.834176,
+          "write_MB": 240.892512,
+          "dram_MB": 805.726688
+        }
+      }
+    },
+    "no_autotune": {
+      "scope": "block",
+      "shape": "4x512",
+      "kernels": [
+        {
+          "idx": 0,
+          "kernel": "input_reduce_fusion_5",
+          "category": "generated",
+          "op": "",
+          "grid": "(512, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 31.232,
+          "read_MB": 6.667296,
+          "write_MB": 0.57856
+        },
+        {
+          "idx": 1,
+          "kernel": "loop_multiply_fusion_1",
+          "category": "generated",
+          "op": "",
+          "grid": "(16, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 2.368,
+          "read_MB": 0.021664,
+          "write_MB": 0.000256
+        },
+        {
+          "idx": 2,
+          "kernel": "input_reduce_fusion_4",
+          "category": "generated",
+          "op": "",
+          "grid": "(512, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 28.992,
+          "read_MB": 6.306976,
+          "write_MB": 0.600576
+        },
+        {
+          "idx": 3,
+          "kernel": "loop_rsqrt_fusion_1",
+          "category": "generated",
+          "op": "",
+          "grid": "(16, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 2.432,
+          "read_MB": 0.010656,
+          "write_MB": 0.000256
+        },
+        {
+          "idx": 4,
+          "kernel": "loop_add_fusion_1",
+          "category": "generated",
+          "op": "",
+          "grid": "(3072, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 52.608,
+          "read_MB": 6.364032,
+          "write_MB": 6.141696
+        },
+        {
+          "idx": 5,
+          "kernel": "void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)",
+          "category": "matmul",
+          "op": "qkv",
+          "grid": "(36, 32, 1)",
+          "block": "(8, 16, 1)",
+          "time_us": 2531.808,
+          "read_MB": 244.602624,
+          "write_MB": 18.451392
+        },
+        {
+          "idx": 6,
+          "kernel": "input_transpose_fusion",
+          "category": "generated",
+          "op": "",
+          "grid": "(1536, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 176.512,
+          "read_MB": 18.95616,
+          "write_MB": 18.681056
+        },
+        {
+          "idx": 7,
+          "kernel": "volta_sgemm_32x128_nt",
+          "category": "matmul",
+          "op": "q\u00b7k\u1d40",
+          "grid": "(16, 4, 48)",
+          "block": "(256, 1, 1)",
+          "time_us": 525.216,
+          "read_MB": 14.365248,
+          "write_MB": 50.23696
+        },
+        {
+          "idx": 8,
+          "kernel": "input_reduce_fusion_1",
+          "category": "generated",
+          "op": "",
+          "grid": "(3072, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 197.344,
+          "read_MB": 51.238816,
+          "write_MB": 0.691936
+        },
+        {
+          "idx": 9,
+          "kernel": "input_reduce_fusion_2",
+          "category": "generated",
+          "op": "",
+          "grid": "(3072, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 194.976,
+          "read_MB": 50.63952,
+          "write_MB": 0.750624
+        },
+        {
+          "idx": 10,
+          "kernel": "loop_divide_fusion",
+          "category": "generated",
+          "op": "",
+          "grid": "(24576, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 410.176,
+          "read_MB": 50.815616,
+          "write_MB": 50.148768
+        },
+        {
+          "idx": 11,
+          "kernel": "volta_sgemm_32x128_tn",
+          "category": "matmul",
+          "op": "att\u00b7v",
+          "grid": "(2, 4, 48)",
+          "block": "(256, 1, 1)",
+          "time_us": 647.872,
+          "read_MB": 79.6544,
+          "write_MB": 6.478848
+        },
+        {
+          "idx": 12,
+          "kernel": "wrapped_transpose",
+          "category": "generated",
+          "op": "",
+          "grid": "(3072, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 52.384,
+          "read_MB": 6.321568,
+          "write_MB": 6.120928
+        },
+        {
+          "idx": 13,
+          "kernel": "volta_sgemm_64x64_tn",
+          "category": "matmul",
+          "op": "attn proj",
+          "grid": "(12, 32, 1)",
+          "block": "(64, 1, 1)",
+          "time_us": 667.648,
+          "read_MB": 59.906368,
+          "write_MB": 6.47792
+        },
+        {
+          "idx": 14,
+          "kernel": "void cublasLt::globalKernel<8, 32, float, float, float, 1, 1, 1>(int, int, long, T3 *, cublasLtEpilogue_t, int, T4 *, long, void *, long, long, long, T5 *, long, int *)",
+          "category": "epilogue",
+          "op": "attn proj epilogue",
+          "grid": "(96, 6, 1)",
+          "block": "(8, 32, 1)",
+          "time_us": 86.304,
+          "read_MB": 6.332352,
+          "write_MB": 6.204096
+        },
+        {
+          "idx": 15,
+          "kernel": "input_reduce_fusion",
+          "category": "generated",
+          "op": "",
+          "grid": "(512, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 29.728,
+          "read_MB": 6.50128,
+          "write_MB": 0.60528
+        },
+        {
+          "idx": 16,
+          "kernel": "loop_multiply_fusion_1",
+          "category": "generated",
+          "op": "",
+          "grid": "(16, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 2.336,
+          "read_MB": 0.011168,
+          "write_MB": 0.000256
+        },
+        {
+          "idx": 17,
+          "kernel": "input_reduce_fusion_3",
+          "category": "generated",
+          "op": "",
+          "grid": "(512, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 29.216,
+          "read_MB": 6.347168,
+          "write_MB": 0.605664
+        },
+        {
+          "idx": 18,
+          "kernel": "loop_rsqrt_fusion_1",
+          "category": "generated",
+          "op": "",
+          "grid": "(16, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 2.528,
+          "read_MB": 0.01168,
+          "write_MB": 0.000256
+        },
+        {
+          "idx": 19,
+          "kernel": "loop_add_fusion",
+          "category": "generated",
+          "op": "",
+          "grid": "(3072, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 52.608,
+          "read_MB": 6.393344,
+          "write_MB": 6.11648
+        },
+        {
+          "idx": 20,
+          "kernel": "void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)",
+          "category": "matmul",
+          "op": "mlp fc",
+          "grid": "(48, 32, 1)",
+          "block": "(8, 16, 1)",
+          "time_us": 3392.352,
+          "read_MB": 315.083392,
+          "write_MB": 25.338752
+        },
+        {
+          "idx": 21,
+          "kernel": "loop_multiply_fusion",
+          "category": "generated",
+          "op": "",
+          "grid": "(12288, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 210.752,
+          "read_MB": 25.964448,
+          "write_MB": 24.993216
+        },
+        {
+          "idx": 22,
+          "kernel": "volta_sgemm_64x64_tn",
+          "category": "matmul",
+          "op": "mlp proj",
+          "grid": "(12, 32, 1)",
+          "block": "(64, 1, 1)",
+          "time_us": 6295.68,
+          "read_MB": 670.56,
+          "write_MB": 6.756864
+        },
+        {
+          "idx": 23,
+          "kernel": "void cublasLt::globalKernel<8, 32, float, float, float, 1, 1, 1>(int, int, long, T3 *, cublasLtEpilogue_t, int, T4 *, long, void *, long, long, long, T5 *, long, int *)",
+          "category": "epilogue",
+          "op": "mlp proj epilogue",
+          "grid": "(96, 6, 1)",
+          "block": "(8, 32, 1)",
+          "time_us": 83.84,
+          "read_MB": 6.313792,
+          "write_MB": 5.610496
+        }
+      ],
+      "totals": {
+        "matmul_library": {
+          "count": 8,
+          "time_ms": 14.23072,
+          "read_MB": 1396.818176,
+          "write_MB": 125.555328,
+          "dram_MB": 1522.373504
+        },
+        "matmul_epilogue": {
+          "count": 2,
+          "time_ms": 0.17014400000000002,
+          "read_MB": 12.646144,
+          "write_MB": 11.814592000000001,
+          "dram_MB": 24.460736
+        },
+        "generated": {
+          "count": 16,
+          "time_ms": 1.476192,
+          "read_MB": 242.571392,
+          "write_MB": 116.035808,
+          "dram_MB": 358.6072
+        },
+        "all": {
+          "count": 24,
+          "time_ms": 15.706912,
+          "read_MB": 1639.3895679999998,
+          "write_MB": 241.591136,
+          "dram_MB": 1880.9807039999998
+        }
+      }
+    }
+  },
+  "timeline": {
+    "default": {
+      "block": {
+        "kernels_per_call": 25,
+        "wall_ms": 9.353116500278702,
+        "span_ms": 8.241937000000005,
+        "busy_ms": 8.233600499999985,
+        "gaps_ms": 0.008336499999989755,
+        "outside_ms": 1.147715000189204,
+        "largest_gap_ms": 0.0015359999999927823,
+        "largest_gap_between": [
+          "volta_sgemm_128x128_tn",
+          "input_transpose_fusion"
+        ],
+        "mean_gap_us": 0.3473541666662398
+      },
+      "model": {
+        "kernels_per_call": 294,
+        "wall_ms": 136.04538700383273,
+        "span_ms": 134.54015399999997,
+        "busy_ms": 134.4275574999994,
+        "gaps_ms": 0.10894949999929793,
+        "outside_ms": 1.6169090030843165,
+        "largest_gap_ms": 0.005313000000081956,
+        "largest_gap_between": [
+          "volta_sgemm_32x128_nt",
+          "input_reduce_fusion_35"
+        ],
+        "mean_gap_us": 0.3718412969259315
+      }
+    },
+    "no_cmdbuf": {
+      "block": {
+        "kernels_per_call": 24,
+        "wall_ms": 9.39391700012493,
+        "span_ms": 8.330596500000002,
+        "busy_ms": 8.262181999999978,
+        "gaps_ms": 0.06826950000000576,
+        "outside_ms": 0.9490560012305549,
+        "largest_gap_ms": 0.03027100000000064,
+        "largest_gap_between": [
+          "loop_rsqrt_fusion_1",
+          "loop_add_fusion_1"
+        ],
+        "mean_gap_us": 2.968239130435033
+      },
+      "model": {
+        "kernels_per_call": 294,
+        "wall_ms": 137.07159849946038,
+        "span_ms": 135.5345575,
+        "busy_ms": 135.03609549999885,
+        "gaps_ms": 0.5004964999997981,
+        "outside_ms": 1.6591545002408452,
+        "largest_gap_ms": 0.020160999999963677,
+        "largest_gap_between": [
+          "loop_add_fusion_24",
+          "volta_sgemm_128x128_tn"
+        ],
+        "mean_gap_us": 1.7081791808866829
+      }
+    }
+  },
+  "kernel_map": {
+    "block_1x128": [
+      {
+        "name": "input_reduce_fusion.2",
+        "kind": "kInput",
+        "shape": "f32[128]",
+        "ops": [
+          "ln_1: reduce_sum"
+        ]
+      },
+      {
+        "name": "input_reduce_fusion.1",
+        "kind": "kInput",
+        "shape": "f32[128]",
+        "ops": [
+          "ln_1: reduce_sum",
+          "ln_1: div",
+          "ln_1: sub",
+          "ln_1: integer_pow"
+        ]
+      },
+      {
+        "name": "loop_add_fusion.1",
+        "kind": "kLoop",
+        "shape": "f32[1,128,768]",
+        "ops": [
+          "ln_1: mul",
+          "ln_1: reduce_sum",
+          "ln_1: div",
+          "ln_1: sub",
+          "ln_1: add",
+          "ln_1: rsqrt"
+        ]
+      },
+      {
+        "name": "wrapped_broadcast",
+        "kind": "kLoop",
+        "shape": "f32[128,2304]",
+        "ops": []
+      },
+      {
+        "name": "cublas-lt-matmul.9",
+        "kind": "cuBLASLt matmul",
+        "shape": "f32[128,2304]",
+        "ops": [
+          "attn/qkv: dot_general"
+        ]
+      },
+      {
+        "name": "input_transpose_fusion",
+        "kind": "kInput",
+        "shape": "f32[12,1,128,64]",
+        "ops": [
+          "attn/qkv: split"
+        ]
+      },
+      {
+        "name": "dynamic_slice_fusion",
+        "kind": "kCustom (cuBLASLt matmul inside)",
+        "shape": "f32[12,128,128]",
+        "ops": [
+          "attn/qkv: split",
+          "attn/scores: transpose",
+          "attn/qkv: transpose",
+          "attn/scores: dot_general"
+        ]
+      },
+      {
+        "name": "input_reduce_fusion.4",
+        "kind": "kInput",
+        "shape": "f32[12,128]",
+        "ops": [
+          "attn/softmax: iota",
+          "attn/softmax: ge",
+          "attn/softmax: broadcast_in_dim",
+          "attn/softmax: select_n",
+          "attn/softmax: reduce_max"
+        ]
+      },
+      {
+        "name": "input_reduce_fusion.3",
+        "kind": "kInput",
+        "shape": "f32[12,128]",
+        "ops": [
+          "attn/softmax: iota",
+          "attn/softmax: ge",
+          "attn/softmax: broadcast_in_dim",
+          "attn/softmax: select_n",
+          "attn/softmax: sub",
+          "attn/softmax: exp",
+          "attn/softmax: reduce_sum"
+        ]
+      },
+      {
+        "name": "loop_divide_fusion",
+        "kind": "kLoop",
+        "shape": "f32[12,128,128]",
+        "ops": [
+          "attn/softmax: iota",
+          "attn/softmax: ge",
+          "attn/softmax: broadcast_in_dim",
+          "attn/softmax: select_n",
+          "attn/softmax: sub",
+          "attn/softmax: exp",
+          "attn/softmax: div"
+        ]
+      },
+      {
+        "name": "custom-call.10",
+        "kind": "cuBLASLt matmul",
+        "shape": "f32[12,128,64]",
+        "ops": [
+          "attn/att_v: dot_general"
+        ]
+      },
+      {
+        "name": "loop_transpose_fusion",
+        "kind": "kLoop",
+        "shape": "f32[1,128,12,64]",
+        "ops": [
+          "attn/att_v: dot_general",
+          "attn/att_v: transpose"
+        ]
+      },
+      {
+        "name": "cublas-lt-matmul.10",
+        "kind": "cuBLASLt matmul",
+        "shape": "f32[128,768]",
+        "ops": [
+          "attn/proj: dot_general"
+        ]
+      },
+      {
+        "name": "input_reduce_fusion.5",
+        "kind": "kInput",
+        "shape": "f32[128]",
+        "ops": [
+          "ln_2: reduce_sum"
+        ]
+      },
+      {
+        "name": "input_reduce_fusion",
+        "kind": "kInput",
+        "shape": "f32[128]",
+        "ops": [
+          "residual_1: add",
+          "ln_2: reduce_sum",
+          "ln_2: div",
+          "ln_2: sub",
+          "ln_2: integer_pow"
+        ]
+      },
+      {
+        "name": "loop_add_fusion",
+        "kind": "kLoop",
+        "shape": "f32[1,128,768]",
+        "ops": [
+          "ln_2: mul",
+          "residual_1: add",
+          "ln_2: reduce_sum",
+          "ln_2: div",
+          "ln_2: sub",
+          "ln_2: add",
+          "ln_2: rsqrt"
+        ]
+      },
+      {
+        "name": "cublas-lt-matmul.11",
+        "kind": "cuBLASLt matmul",
+        "shape": "f32[128,3072]",
+        "ops": [
+          "mlp/fc: dot_general"
+        ]
+      },
+      {
+        "name": "loop_multiply_fusion",
+        "kind": "kLoop",
+        "shape": "f32[128,3072]",
+        "ops": [
+          "mlp/gelu: mul",
+          "mlp/gelu: integer_pow",
+          "mlp/gelu: add",
+          "mlp/gelu: tanh"
+        ]
+      },
+      {
+        "name": "cublas-lt-matmul.12",
+        "kind": "cuBLASLt matmul",
+        "shape": "f32[128,768]",
+        "ops": [
+          "mlp/proj: dot_general"
+        ]
+      }
+    ],
+    "block_4x512": [
+      {
+        "name": "input_reduce_fusion.5",
+        "kind": "kInput",
+        "shape": "f32[4,512]",
+        "ops": [
+          "ln_1: reduce_sum"
+        ]
+      },
+      {
+        "name": "loop_multiply_fusion.1",
+        "kind": "kLoop",
+        "shape": "f32[4,512]",
+        "ops": [
+          "ln_1: div"
+        ]
+      },
+      {
+        "name": "input_reduce_fusion.4",
+        "kind": "kInput",
+        "shape": "f32[4,512]",
+        "ops": [
+          "ln_1: sub",
+          "ln_1: integer_pow",
+          "ln_1: reduce_sum"
+        ]
+      },
+      {
+        "name": "loop_rsqrt_fusion.1",
+        "kind": "kLoop",
+        "shape": "f32[4,512]",
+        "ops": [
+          "ln_1: div",
+          "ln_1: add",
+          "ln_1: rsqrt"
+        ]
+      },
+      {
+        "name": "loop_add_fusion.1",
+        "kind": "kLoop",
+        "shape": "f32[4,512,768]",
+        "ops": [
+          "ln_1: mul",
+          "ln_1: sub",
+          "ln_1: add"
+        ]
+      },
+      {
+        "name": "cublas-lt-matmul.8",
+        "kind": "cuBLASLt matmul",
+        "shape": "f32[2048,2304]",
+        "ops": [
+          "attn/qkv: dot_general"
+        ]
+      },
+      {
+        "name": "input_transpose_fusion",
+        "kind": "kInput",
+        "shape": "f32[4,768,512]",
+        "ops": [
+          "attn/qkv: add",
+          "attn/qkv: split"
+        ]
+      },
+      {
+        "name": "custom-call.10",
+        "kind": "cuBLASLt matmul",
+        "shape": "f32[4,12,512,512]",
+        "ops": [
+          "attn/scores: dot_general"
+        ]
+      },
+      {
+        "name": "input_reduce_fusion.1",
+        "kind": "kInput",
+        "shape": "f32[4,12,512]",
+        "ops": [
+          "attn/softmax: iota",
+          "attn/softmax: ge",
+          "attn/softmax: broadcast_in_dim",
+          "attn/softmax: select_n",
+          "attn/softmax: reduce_max"
+        ]
+      },
+      {
+        "name": "input_reduce_fusion.2",
+        "kind": "kInput",
+        "shape": "f32[4,12,512]",
+        "ops": [
+          "attn/softmax: iota",
+          "attn/softmax: ge",
+          "attn/softmax: broadcast_in_dim",
+          "attn/softmax: select_n",
+          "attn/softmax: sub",
+          "attn/softmax: exp",
+          "attn/softmax: reduce_sum"
+        ]
+      },
+      {
+        "name": "loop_divide_fusion",
+        "kind": "kLoop",
+        "shape": "f32[4,12,512,512]",
+        "ops": [
+          "attn/softmax: iota",
+          "attn/softmax: ge",
+          "attn/softmax: broadcast_in_dim",
+          "attn/softmax: select_n",
+          "attn/softmax: sub",
+          "attn/softmax: exp",
+          "attn/softmax: div"
+        ]
+      },
+      {
+        "name": "custom-call.11",
+        "kind": "cuBLASLt matmul",
+        "shape": "f32[4,12,512,64]",
+        "ops": [
+          "attn/att_v: dot_general"
+        ]
+      },
+      {
+        "name": "wrapped_transpose",
+        "kind": "kLoop",
+        "shape": "f32[4,512,12,64]",
+        "ops": []
+      },
+      {
+        "name": "cublas-lt-matmul.9",
+        "kind": "cuBLASLt matmul",
+        "shape": "f32[2048,768]",
+        "ops": [
+          "attn/proj: dot_general"
+        ]
+      },
+      {
+        "name": "input_reduce_fusion",
+        "kind": "kInput",
+        "shape": "f32[4,512]",
+        "ops": [
+          "residual_1: add",
+          "ln_2: reduce_sum"
+        ]
+      },
+      {
+        "name": "loop_multiply_fusion.2",
+        "kind": "kLoop",
+        "shape": "f32[4,512]",
+        "ops": [
+          "ln_2: div"
+        ]
+      },
+      {
+        "name": "input_reduce_fusion.3",
+        "kind": "kInput",
+        "shape": "f32[4,512]",
+        "ops": [
+          "residual_1: add",
+          "ln_2: sub",
+          "ln_2: integer_pow",
+          "ln_2: reduce_sum"
+        ]
+      },
+      {
+        "name": "loop_rsqrt_fusion",
+        "kind": "kLoop",
+        "shape": "f32[4,512]",
+        "ops": [
+          "ln_2: div",
+          "ln_2: add",
+          "ln_2: rsqrt"
+        ]
+      },
+      {
+        "name": "loop_add_fusion",
+        "kind": "kLoop",
+        "shape": "f32[4,512,768]",
+        "ops": [
+          "ln_2: mul",
+          "residual_1: add",
+          "ln_2: sub",
+          "ln_2: add"
+        ]
+      },
+      {
+        "name": "cublas-lt-matmul.10",
+        "kind": "cuBLASLt matmul",
+        "shape": "f32[2048,3072]",
+        "ops": [
+          "mlp/fc: dot_general"
+        ]
+      },
+      {
+        "name": "loop_multiply_fusion",
+        "kind": "kLoop",
+        "shape": "f32[4,512,3072]",
+        "ops": [
+          "mlp/fc: add",
+          "mlp/gelu: mul",
+          "mlp/gelu: integer_pow",
+          "mlp/gelu: add",
+          "mlp/gelu: tanh"
+        ]
+      },
+      {
+        "name": "cublas-lt-matmul.11",
+        "kind": "cuBLASLt matmul",
+        "shape": "f32[2048,768]",
+        "ops": [
+          "mlp/proj: dot_general"
+        ]
+      }
+    ]
+  },
+  "jax_overhead": {
+    "jax": "0.12.1",
+    "iters": 200,
+    "warmup": 20,
+    "function": "jax.jit(lambda x: x + 1), float32 vector",
+    "settings": {
+      "bfc": {
+        "env": {
+          "XLA_PYTHON_CLIENT_ALLOCATOR": "default",
+          "XLA_PYTHON_CLIENT_PREALLOCATE": "false"
+        },
+        "rows": [
+          {
+            "size_mb": 0.25,
+            "hold_median_ms": 0.2158010029233992,
+            "hold_p90_ms": 0.2834000042639673,
+            "free_median_ms": 0.21845049923285842,
+            "free_p90_ms": 0.25900099717546254,
+            "pipelined_ms_per_call": 0.07598414002131904
+          },
+          {
+            "size_mb": 0.5,
+            "hold_median_ms": 0.19435050489846617,
+            "hold_p90_ms": 0.23260000307345763,
+            "free_median_ms": 0.1918005000334233,
+            "free_p90_ms": 0.2260999972349964,
+            "pipelined_ms_per_call": 0.07878114000050118
+          },
+          {
+            "size_mb": 1.0,
+            "hold_median_ms": 0.21685050160158426,
+            "hold_p90_ms": 0.24740100343478844,
+            "free_median_ms": 0.2129005006281659,
+            "free_p90_ms": 0.2623000036692247,
+            "pipelined_ms_per_call": 0.07808263999322662
+          },
+          {
+            "size_mb": 2.0,
+            "hold_median_ms": 0.286201000562869,
+            "hold_p90_ms": 1.3209020034992136,
+            "free_median_ms": 0.2569505013525486,
+            "free_p90_ms": 1.2936019993503578,
+            "pipelined_ms_per_call": 0.09244467000826262
+          },
+          {
+            "size_mb": 3.0,
+            "hold_median_ms": 0.5159510001249146,
+            "hold_p90_ms": 1.4591029976145364,
+            "free_median_ms": 1.3864524989912752,
+            "free_p90_ms": 1.4425030021811835,
+            "pipelined_ms_per_call": 0.13778374501271173
+          },
+          {
+            "size_mb": 4.0,
+            "hold_median_ms": 0.6247009987419005,
+            "hold_p90_ms": 1.6636029977235012,
+            "free_median_ms": 0.9287515022151638,
+            "free_p90_ms": 1.5020029968582094,
+            "pipelined_ms_per_call": 0.07631563497852767
+          },
+          {
+            "size_mb": 6.0,
+            "hold_median_ms": 1.4314529980765656,
+            "hold_p90_ms": 1.5035030010039918,
+            "free_median_ms": 1.4707519985677209,
+            "free_p90_ms": 1.7917029981617816,
+            "pipelined_ms_per_call": 0.1584852849919116
+          },
+          {
+            "size_mb": 8.0,
+            "hold_median_ms": 1.4535520022036508,
+            "hold_p90_ms": 1.5053030001581647,
+            "free_median_ms": 1.4399030005733948,
+            "free_p90_ms": 1.5044030005810782,
+            "pipelined_ms_per_call": 0.08429764999164036
+          },
+          {
+            "size_mb": 16.0,
+            "hold_median_ms": 1.4467025030171499,
+            "hold_p90_ms": 1.510203001089394,
+            "free_median_ms": 1.4365024981088936,
+            "free_p90_ms": 1.506202999735251,
+            "pipelined_ms_per_call": 0.14296876001026249
+          },
+          {
+            "size_mb": 32.0,
+            "hold_median_ms": 1.4523019999614917,
+            "hold_p90_ms": 1.520502999483142,
+            "free_median_ms": 1.4100025000516325,
+            "free_p90_ms": 1.4957029998186044,
+            "pipelined_ms_per_call": 0.28453601498767966
+          }
+        ]
+      },
+      "bfc_prealloc": {
+        "env": {
+          "XLA_PYTHON_CLIENT_ALLOCATOR": "default",
+          "XLA_PYTHON_CLIENT_PREALLOCATE": "true",
+          "XLA_PYTHON_CLIENT_MEM_FRACTION": "0.25"
+        },
+        "rows": [
+          {
+            "size_mb": 0.25,
+            "hold_median_ms": 0.20440049775061198,
+            "hold_p90_ms": 0.24149999808287248,
+            "free_median_ms": 0.2056005032500252,
+            "free_p90_ms": 0.24839999969117343,
+            "pipelined_ms_per_call": 0.08559365498513216
+          },
+          {
+            "size_mb": 0.5,
+            "hold_median_ms": 0.2085999949485995,
+            "hold_p90_ms": 0.24359999952139333,
+            "free_median_ms": 0.20404999668244272,
+            "free_p90_ms": 0.22980100038694218,
+            "pipelined_ms_per_call": 0.07259263500600355
+          },
+          {
+            "size_mb": 1.0,
+            "hold_median_ms": 0.21600000036414713,
+            "hold_p90_ms": 0.2431009997962974,
+            "free_median_ms": 0.20824999955948442,
+            "free_p90_ms": 0.22980000358074903,
+            "pipelined_ms_per_call": 0.07709814002737403
+          },
+          {
+            "size_mb": 2.0,
+            "hold_median_ms": 0.3560510012903251,
+            "hold_p90_ms": 1.4241030003177002,
+            "free_median_ms": 0.2611499985505361,
+            "free_p90_ms": 1.2826029997086152,
+            "pipelined_ms_per_call": 0.0766751399714849
+          },
+          {
+            "size_mb": 3.0,
+            "hold_median_ms": 0.3342509990034159,
+            "hold_p90_ms": 1.3968019993626513,
+            "free_median_ms": 0.32475099942530505,
+            "free_p90_ms": 1.3739030036958866,
+            "pipelined_ms_per_call": 0.1462947649997659
+          },
+          {
+            "size_mb": 4.0,
+            "hold_median_ms": 1.352803003101144,
+            "hold_p90_ms": 1.4576030007447116,
+            "free_median_ms": 1.3496530009433627,
+            "free_p90_ms": 1.432202996511478,
+            "pipelined_ms_per_call": 0.07946064499265049
+          },
+          {
+            "size_mb": 6.0,
+            "hold_median_ms": 1.748752998537384,
+            "hold_p90_ms": 1.8596040026750416,
+            "free_median_ms": 1.7321034974884242,
+            "free_p90_ms": 1.9154039982822724,
+            "pipelined_ms_per_call": 0.1157767050244729
+          },
+          {
+            "size_mb": 8.0,
+            "hold_median_ms": 1.5042524973978288,
+            "hold_p90_ms": 1.8005039964918979,
+            "free_median_ms": 1.5009025009931065,
+            "free_p90_ms": 1.5360019970103167,
+            "pipelined_ms_per_call": 0.09962767999240896
+          },
+          {
+            "size_mb": 16.0,
+            "hold_median_ms": 1.4403524983208627,
+            "hold_p90_ms": 1.5153029962675646,
+            "free_median_ms": 1.4291024999693036,
+            "free_p90_ms": 1.4976029997342266,
+            "pipelined_ms_per_call": 0.14482575999863911
+          },
+          {
+            "size_mb": 32.0,
+            "hold_median_ms": 1.8296029993507545,
+            "hold_p90_ms": 1.8930029982584529,
+            "free_median_ms": 1.8309029983356595,
+            "free_p90_ms": 1.9167040009051561,
+            "pipelined_ms_per_call": 0.2883690199814737
+          }
+        ]
+      },
+      "platform": {
+        "env": {
+          "XLA_PYTHON_CLIENT_ALLOCATOR": "platform",
+          "XLA_PYTHON_CLIENT_PREALLOCATE": "false"
+        },
+        "rows": [
+          {
+            "size_mb": 0.25,
+            "hold_median_ms": 0.9825515007833019,
+            "hold_p90_ms": 1.0479020056664012,
+            "free_median_ms": 0.6088010013627354,
+            "free_p90_ms": 0.675201001286041,
+            "pipelined_ms_per_call": 1.038777374997153
+          },
+          {
+            "size_mb": 0.5,
+            "hold_median_ms": 0.9763020025275182,
+            "hold_p90_ms": 1.9430030006333254,
+            "free_median_ms": 0.6025010006851517,
+            "free_p90_ms": 0.6674010001006536,
+            "pipelined_ms_per_call": 0.9932642949934234
+          },
+          {
+            "size_mb": 1.0,
+            "hold_median_ms": 0.9815519988478627,
+            "hold_p90_ms": 1.919003996590618,
+            "free_median_ms": 0.6109509995440021,
+            "free_p90_ms": 1.6602030009380542,
+            "pipelined_ms_per_call": 1.1016224899867666
+          },
+          {
+            "size_mb": 2.0,
+            "hold_median_ms": 1.0083015004056506,
+            "hold_p90_ms": 2.1005040034651756,
+            "free_median_ms": 0.6386514978657942,
+            "free_p90_ms": 1.7011029995046556,
+            "pipelined_ms_per_call": 1.2732368099750602
+          },
+          {
+            "size_mb": 3.0,
+            "hold_median_ms": 2.0611034997273237,
+            "hold_p90_ms": 2.2244040010264143,
+            "free_median_ms": 1.6736529978516046,
+            "free_p90_ms": 1.7581040010554716,
+            "pipelined_ms_per_call": 1.879815909996978
+          },
+          {
+            "size_mb": 4.0,
+            "hold_median_ms": 2.0801540013053454,
+            "hold_p90_ms": 2.2552040027221665,
+            "free_median_ms": 1.6289529994537588,
+            "free_p90_ms": 1.6885029981494881,
+            "pipelined_ms_per_call": 1.7860717450093944
+          },
+          {
+            "size_mb": 6.0,
+            "hold_median_ms": 2.064903499558568,
+            "hold_p90_ms": 2.2900040057720616,
+            "free_median_ms": 1.7126530001405627,
+            "free_p90_ms": 1.8700040018302388,
+            "pipelined_ms_per_call": 2.1610234249965288
+          },
+          {
+            "size_mb": 8.0,
+            "hold_median_ms": 2.080254002066795,
+            "hold_p90_ms": 2.1686030013370328,
+            "free_median_ms": 1.6787530003057327,
+            "free_p90_ms": 1.7324029977316968,
+            "pipelined_ms_per_call": 2.117446345000644
+          },
+          {
+            "size_mb": 16.0,
+            "hold_median_ms": 2.069604001007974,
+            "hold_p90_ms": 2.15280400152551,
+            "free_median_ms": 1.768002999597229,
+            "free_p90_ms": 1.8864029989345,
+            "pipelined_ms_per_call": 2.0478592200015555
+          },
+          {
+            "size_mb": 32.0,
+            "hold_median_ms": 3.9864570026111323,
+            "hold_p90_ms": 5.888910993235186,
+            "free_median_ms": 3.1215054987114854,
+            "free_p90_ms": 3.3112060045823455,
+            "pipelined_ms_per_call": 3.8072549150092527
+          }
+        ]
+      },
+      "cuda_async": {
+        "env": {
+          "XLA_PYTHON_CLIENT_ALLOCATOR": "cuda_async",
+          "XLA_PYTHON_CLIENT_PREALLOCATE": "false"
+        },
+        "rows": [
+          {
+            "size_mb": 0.25,
+            "hold_median_ms": 0.18865049787564203,
+            "hold_p90_ms": 0.22190000163391232,
+            "free_median_ms": 0.20014999608974904,
+            "free_p90_ms": 0.23120100377127528,
+            "pipelined_ms_per_call": 0.0895061600022018
+          },
+          {
+            "size_mb": 0.5,
+            "hold_median_ms": 0.21614999786834233,
+            "hold_p90_ms": 0.2593000026536174,
+            "free_median_ms": 0.1904500022646971,
+            "free_p90_ms": 0.2437009970890358,
+            "pipelined_ms_per_call": 0.07779113999276888
+          },
+          {
+            "size_mb": 1.0,
+            "hold_median_ms": 0.2002000001084525,
+            "hold_p90_ms": 0.2679999961401336,
+            "free_median_ms": 0.18480000289855525,
+            "free_p90_ms": 0.22970099962549284,
+            "pipelined_ms_per_call": 0.12684622997767292
+          },
+          {
+            "size_mb": 2.0,
+            "hold_median_ms": 0.28820049919886515,
+            "hold_p90_ms": 1.2823030047002248,
+            "free_median_ms": 0.297550497634802,
+            "free_p90_ms": 1.3593019975814968,
+            "pipelined_ms_per_call": 0.08855415999278193
+          },
+          {
+            "size_mb": 3.0,
+            "hold_median_ms": 0.3193004995409865,
+            "hold_p90_ms": 1.3802020039292984,
+            "free_median_ms": 0.3216010009055026,
+            "free_p90_ms": 1.3990020015626214,
+            "pipelined_ms_per_call": 0.08632715500425547
+          },
+          {
+            "size_mb": 4.0,
+            "hold_median_ms": 0.3829509987554047,
+            "hold_p90_ms": 1.4260030002333224,
+            "free_median_ms": 0.8713515017007012,
+            "free_p90_ms": 1.4166020046104677,
+            "pipelined_ms_per_call": 0.08099714497802779
+          },
+          {
+            "size_mb": 6.0,
+            "hold_median_ms": 1.4518030002363957,
+            "hold_p90_ms": 1.5225030001602136,
+            "free_median_ms": 1.4217019997886382,
+            "free_p90_ms": 1.494803000241518,
+            "pipelined_ms_per_call": 0.14667526498669758
+          },
+          {
+            "size_mb": 8.0,
+            "hold_median_ms": 1.436402500985423,
+            "hold_p90_ms": 1.505602995166555,
+            "free_median_ms": 1.8047029989247676,
+            "free_p90_ms": 1.9241039990447462,
+            "pipelined_ms_per_call": 0.14381776498339605
+          },
+          {
+            "size_mb": 16.0,
+            "hold_median_ms": 1.451602998713497,
+            "hold_p90_ms": 1.5246030015987344,
+            "free_median_ms": 1.4330524973047432,
+            "free_p90_ms": 1.5018020058050752,
+            "pipelined_ms_per_call": 0.1415627599999425
+          },
+          {
+            "size_mb": 32.0,
+            "hold_median_ms": 1.446302998374449,
+            "hold_p90_ms": 1.516701995569747,
+            "free_median_ms": 1.4636525011155754,
+            "free_p90_ms": 1.5253029996529222,
+            "pipelined_ms_per_call": 0.29016803000558866
+          }
+        ]
+      }
+    },
+    "failed": {}
+  }
+}

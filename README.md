@@ -48,18 +48,19 @@ Scripts in `scripts/2_fusion_analysis/`, write-up in `docs/2_fusion_analysis/`.
 Scripts in `scripts/3_pipeline/`. Stages 1 and 2 were partly driven by hand; this stage makes
 every number in the docs reproducible without an agent or manual steps.
 
-- [ ] `collect.py --impl {eager,inductor,xla}`: runs every check and measurement for one
+- [x] `collect.py --impl {eager,inductor,xla}`: runs every check and measurement for one
   implementation, in all of its configurations (matmul library, TunableOp, autotuning, XLA flags):
   accuracy, benchmark at all shapes, per-kernel Nsight Compute profile, timeline, kernel map, and
   for XLA the per-call overhead sweep. Writes raw outputs plus an intermediate report per
   implementation: `results/<machine>/<impl>.json` (machine-readable) and `<impl>.md` (readable).
   Resumable: finished trials are skipped unless `--force`.
-- [ ] `report.py`: builds the comparison report `docs/report/<machine>.md` from the intermediate
-  reports, collecting any that are missing first, or all of them with `--collect all`.
-- [ ] Move the measurements done by hand in Stage 2 into scripts: per-category ncu summary,
+- [x] `report.py`: builds the comparison report `docs/report/<machine>.md` from the intermediate
+  reports, collecting any that are missing first, or all of them with `--collect all`:
+  [report for the GTX 1660 Ti](docs/report/gtx-1660-ti.md), [how to use it](docs/3_pipeline/pipeline.md)
+- [x] Move the measurements done by hand in Stage 2 into scripts: per-category ncu summary,
   per-matmul comparison, the JAX per-call overhead sweep
-- [ ] Results kept per machine (`results/<machine>/`), so runs on other GPUs don't overwrite each other
-- [ ] Run the pipeline, commit the results and report, and make the Stage 2 docs reference the
+- [x] Results kept per machine (`results/<machine>/`), so runs on other GPUs don't overwrite each other
+- [x] Run the pipeline, commit the results and report, and make the Stage 2 docs reference the
   report's tables instead of numbers typed in by hand
 
 ### Stage 4 — Own fusing compiler: a tiny compiler as a fourth contestant
@@ -85,57 +86,25 @@ by TorchTPU, which targets TPUs only. Two remaining options:
 If the resulting HLO matches the JAX port, it confirms the comparison is fair; if it differs, the
 difference is a finding for the fusion analysis.
 
-## First results (Stage 1, baseline)
+## Results
 
-> The fusion analysis explains these numbers: see [findings](docs/2_fusion_analysis/findings.md).
+All measurements are in the generated **[comparison report](docs/report/gtx-1660-ti.md)**
+(GTX 1660 Ti, fp32). It covers accuracy, the baseline benchmark at four shapes, every
+configuration, per-kernel profiles, the kernel map, the timeline and JAX's per-call overhead.
+The [fusion-analysis findings](docs/2_fusion_analysis/findings.md) explain the numbers.
 
-GTX 1660 Ti, fp32, `attn_impl="manual"`, cold compiles (Inductor caches disabled), median of
-100 calls after 25 warm-up calls. Raw data in `results/bench.json`; regenerate with
-`uv run scripts/1_baseline/bench.py`.
+In short:
 
-| scope | B×T | contestant | compile s | median ms | tokens/s | kernels |
-|---|---|---|--:|--:|--:|--:|
-| block | 1×128 | torch_eager | 0.14 | 1.27 | 101185 | 16 |
-| block | 1×128 | torch_compile | 5.64 | 1.10 | 116109 | 12 |
-| block | 1×128 | jax_jit | 0.37 | 1.55 | 82604 | 21 |
-| block | 8×128 | torch_eager | 0.01 | 5.92 | 173093 | 19 |
-| block | 8×128 | torch_compile | 2.94 | 6.01 | 170501 | 15 |
-| block | 8×128 | jax_jit | 0.42 | 4.86 | 210739 | 24 |
-| block | 1×512 | torch_eager | 0.00 | 3.24 | 158150 | 16 |
-| block | 1×512 | torch_compile | 1.53 | 3.00 | 170498 | 12 |
-| block | 1×512 | jax_jit | 0.34 | 2.66 | 192267 | 21 |
-| block | 4×512 | torch_eager | 0.01 | 13.72 | 149234 | 19 |
-| block | 4×512 | torch_compile | 2.41 | 15.87 | 129026 | 14 |
-| block | 4×512 | jax_jit | 0.52 | 9.70 | 211045 | 24 |
-| model | 1×128 | torch_eager | 0.02 | 15.54 | 8234 | 197 |
-| model | 1×128 | torch_compile | 7.55 | 11.73 | 10909 | 133 |
-| model | 1×128 | jax_jit | 0.71 | 10.26 | 12475 | 255 |
-| model | 8×128 | torch_eager | 0.09 | 87.08 | 11760 | 232 |
-| model | 8×128 | torch_compile | 9.74 | 86.51 | 11836 | 166 |
-| model | 8×128 | jax_jit | 1.14 | 62.12 | 16483 | 291 |
-| model | 1×512 | torch_eager | 0.05 | 51.46 | 9950 | 193 |
-| model | 1×512 | torch_compile | 7.44 | 48.09 | 10647 | 128 |
-| model | 1×512 | jax_jit | 0.97 | 35.54 | 14405 | 250 |
-| model | 4×512 | torch_eager | 0.22 | 222.99 | 9184 | 226 |
-| model | 4×512 | torch_compile | 10.22 | 244.33 | 8382 | 158 |
-| model | 4×512 | jax_jit | 1.72 | 137.40 | 14906 | 281 |
+- **Out of the box, XLA beats Inductor** at every shape except the smallest block, while launching
+  more kernels.
+- **The reason is matmul selection, not fusion.** XLA autotunes its cuBLASLt algorithms at
+  compile time. Inductor uses cuBLAS heuristics and skips GEMM autotuning on GPUs with fewer
+  than 68 SMs. With XLA's autotuning off, the two are about even.
+- **With equal autotuned matmuls (PyTorch TunableOp), Inductor beats XLA.** Its fused kernels
+  are faster and move less memory: one-pass LayerNorm and an online softmax, against XLA's
+  split reductions.
 
-What stands out so far, explained by the fusion analysis:
-
-- **Explained in [kernel profile](docs/2_fusion_analysis/kernel_profile.md):** XLA's lead comes from compile-time
-  matmul autotuning, not fusion. With autotuning off it is as slow as Inductor. Give PyTorch
-  autotuned cuBLASLt matmuls too (TunableOp) and Inductor wins: 131.7 vs 136.1 ms for the full
-  model at 4×512, since its fused kernels are 25% faster and move 26% fewer bytes.
-- **XLA is fastest at every shape but the smallest**, by up to ~1.6× on the full model, even though it
-  launches the **most** kernels (e.g. 281 vs 158 for Inductor at 4×512). Fewer kernels is not the
-  whole story; what each kernel reads and writes matters more.
-- **Inductor is slower than eager at 4×512** (244 vs 223 ms, reproducible). Its fused kernels or its
-  choice of matmul kernels lose at this shape.
-- XLA splits LayerNorm and softmax into several `input_reduce_fusion` kernels and adds cuBLASLt
-  epilogue kernels, which explains much of its higher kernel count.
-- Inductor's cold compile is 5–10 s for the full model, XLA's about 1–2 s.
-- Kernel counts are stable within a process but can differ by a few kernels between processes,
-  most likely because cuBLAS picks a different matmul algorithm.
+To reproduce everything, see [docs/3_pipeline/pipeline.md](docs/3_pipeline/pipeline.md).
 
 ## Methodology
 
@@ -163,26 +132,27 @@ pulled from the CUDA 12.6 wheel index (configured in `pyproject.toml`).
 ```bash
 uv sync   # creates .venv and installs everything from uv.lock
 
-# PyTorch GPT-2 vs Hugging Face reference: logits must match, then a short greedy generation
-uv run scripts/1_baseline/check_torch_gpt2.py
+# Everything, reproducibly: all checks and measurements per implementation, then the report
+uv run scripts/3_pipeline/collect.py --impl eager
+uv run scripts/3_pipeline/collect.py --impl inductor
+uv run scripts/3_pipeline/collect.py --impl xla
+uv run scripts/3_pipeline/report.py              # docs/report/<machine>.md
+```
 
-# JAX port vs Hugging Face, eager and jax.jit
-uv run scripts/1_baseline/check_jax_gpt2.py
+The individual scripts also run on their own and write to `results/adhoc/` (git-ignored):
 
-# Same batch through PyTorch eager, torch.compile and jax.jit: logits must agree
-uv run scripts/1_baseline/check_compilers.py
+```bash
+# Stage 1, baseline
+uv run scripts/1_baseline/check_torch_gpt2.py     # PyTorch GPT-2 vs Hugging Face, plus greedy generation
+uv run scripts/1_baseline/check_jax_gpt2.py       # JAX port vs Hugging Face, eager and jax.jit
+uv run scripts/1_baseline/check_compilers.py      # every implementation vs Hugging Face
+uv run scripts/1_baseline/bench.py                # compile time, latency, kernel count, throughput
 
-# Compile time, latency, kernel count, throughput; writes results/bench.json
-uv run scripts/1_baseline/bench.py
-
-# Per-kernel time and DRAM traffic under Nsight Compute (results/ncu_<scope>_<shape>.csv)
-uv run scripts/2_fusion_analysis/profile_kernels.py --scope block --shape 4x512
-
-# Per-call GPU timeline: busy, gaps between kernels, overhead outside (results/timeline_*.json)
-uv run scripts/2_fusion_analysis/timeline.py --scope model --shape 4x512
-
-# Dump XLA HLO + Inductor code and a launch-ordered kernel list (results/dumps/)
-uv run scripts/2_fusion_analysis/dump_kernels.py --scope block --shape 4x512
+# Stage 2, fusion analysis
+uv run scripts/2_fusion_analysis/dump_kernels.py --scope block --shape 4x512     # HLO, Inductor code, kernel map
+uv run scripts/2_fusion_analysis/profile_kernels.py --scope block --shape 4x512  # per-kernel time and DRAM traffic (ncu)
+uv run scripts/2_fusion_analysis/timeline.py --scope model --shape 4x512         # busy / gaps / overhead per call
+uv run scripts/2_fusion_analysis/jax_overhead.py                                 # JAX per-call cost vs output size
 ```
 
 ## Layout
@@ -195,22 +165,25 @@ fusion_lab/
   torch_gpt2.py    PyTorch model, inference only; attention: "manual" (default) or "sdpa"
   jax_gpt2.py      the same model in pure JAX
   bench.py         benchmark harness (shared measurement for all contestants)
+  pipeline.py      Stage 3: configurations, trials, intermediate reports
 scripts/
   1_baseline/          check_torch_gpt2.py, check_jax_gpt2.py, check_compilers.py, bench.py
-  2_fusion_analysis/   dump_kernels.py, profile_kernels.py, timeline.py
+  2_fusion_analysis/   dump_kernels.py, profile_kernels.py, timeline.py, jax_overhead.py
+  3_pipeline/          collect.py, report.py
 results/
-  bench.json       latest benchmark run
-  ncu_*.csv        per-kernel Nsight Compute metrics
-  timeline_*.json  per-call busy / gap / overhead breakdown
-  exp_*.json       fusion-analysis experiment runs (autotuning, TunableOp)
-  dumps/           per-shape HLO, Inductor code and kernels.md (generated, git-ignored)
-docs/2_fusion_analysis/
-  findings.md         summary: tables, diagrams, conclusions
-  kernel_map.md       which kernel computes which model operation, XLA vs Inductor
-  kernel_profile.md   where the time goes: matmul selection, not fusion, decides it here
-  timeline.md         GPU busy vs idle per call; XLA's fixed per-call overhead
+  <machine>/           one folder per GPU, e.g. gtx-1660-ti/
+    machine.json       GPU, driver, OS, package versions
+    <impl>.json/.md    intermediate report per implementation (eager, inductor, xla)
+    raw/<impl>/        raw output of every trial; dumps/ and logs/ are git-ignored
+  adhoc/               output of scripts run by hand (git-ignored)
+docs/
+  2_fusion_analysis/   findings.md, kernel_map.md, kernel_profile.md, timeline.md
+  3_pipeline/          pipeline.md: how to reproduce everything
+  report/<machine>.md  generated comparison report
 ```
 
 ## Status
 
-Stages 1 (baseline) and 2 (fusion analysis) done; findings in [docs/2_fusion_analysis/findings.md](docs/2_fusion_analysis/findings.md). Next: Stage 3, the reproducible pipeline.
+Stages 1 (baseline), 2 (fusion analysis) and 3 (reproducible pipeline) done. Results:
+[comparison report](docs/report/gtx-1660-ti.md); explanations:
+[findings](docs/2_fusion_analysis/findings.md). Next: Stage 4, the own fusing compiler.

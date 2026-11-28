@@ -2,11 +2,17 @@
 
 One GPT-2 block (layer 0 weights, fp32, GTX 1660 Ti), compiled by XLA (`jax.jit`) and
 TorchInductor (`torch.compile`, default mode). Kernel lists come from
-`uv run scripts/2_fusion_analysis/dump_kernels.py --scope block --shape BxT`, which writes the optimized HLO,
-Inductor's generated code and a launch-ordered `kernels.md` to `results/dumps/` (git-ignored;
-regenerate to inspect). JAX operations are tagged with `jax.named_scope`, so every XLA
-fusion can be traced back to the model; Inductor's code carries FX node names from
+`scripts/2_fusion_analysis/dump_kernels.py`, which the pipeline runs for blocks at 1×128 and
+4×512. The full launch-ordered lists are in the report's
+[kernel map](../report/gtx-1660-ti.md#kernel-map). The optimized HLO and Inductor's generated
+code are written to `results/<machine>/raw/<impl>/dumps/` (git-ignored; re-run the
+`kernels_*` trials to inspect them). JAX operations are tagged with `jax.named_scope`, so every
+XLA fusion can be traced back to the model; Inductor's code carries FX node names from
 `torch_gpt2.py`.
+
+Kernel counts on this page are compiler-level launches from the generated code and depend only
+on the compiler versions (JAX 0.12.1, PyTorch 2.14.1). The tables describe the structure; times
+and bytes are in [part 2](kernel_profile.md).
 
 ## Block at 4×512
 
@@ -25,8 +31,9 @@ fusion can be traced back to the model; Inductor's code carries FX node names fr
 | **gelu** | 1 elementwise fusion | 1 Triton elementwise, **also adds the fc bias** |
 | **mlp proj + residual_2** | cuBLASLt matmul, bias in epilogue, residual via β = 1 | `mm` + 1 Triton elementwise: bias + both residual terms |
 
-The profiler counts 24 XLA kernels for this block (`results/bench.json`): two of the
-epilogue matmuls launch a separate `cublasLt::epilogue::impl::globalKernel`.
+The profiler counts two more XLA kernels for this block than the HLO has
+([baseline](../report/gtx-1660-ti.md#baseline), kernels column): two of the epilogue matmuls
+launch a separate `cublasLt::epilogue::impl::globalKernel`.
 
 ## What changes at 1×128
 
@@ -53,9 +60,9 @@ epilogues, and pulls each bias and residual add into the next Triton kernel it g
 Every LayerNorm and softmax is a single kernel: one Welford-style pass for LayerNorm, an
 online softmax for attention.
 
-Counting kernels favours Inductor, 15 vs 22. The benchmark favours XLA: on the full model at
-4×512 it is 1.8× faster than Inductor (137 vs 244 ms). The gap must come from what the kernels
-do, not how many there are. The matmuls are the obvious suspect: they dominate the FLOPs, and
-the two compilers call different libraries (cuBLASLt vs cuBLAS) with different layouts, for
-example XLA's qkv output is column-major at 1×128. Next steps: per-kernel GPU time and memory
-traffic, to find where the 107 ms go.
+Counting kernels favours Inductor. The benchmark favours XLA: on the full model at 4×512 it is
+much faster than Inductor ([key numbers](../report/gtx-1660-ti.md#key-numbers)). The gap must
+come from what the kernels do, not how many there are. The matmuls are the obvious suspect:
+they dominate the FLOPs, and the two compilers call different libraries (cuBLASLt vs cuBLAS)
+with different layouts; for example, XLA's qkv output is column-major at 1×128.
+[Part 2](kernel_profile.md) measures per-kernel GPU time and memory traffic.

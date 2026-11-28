@@ -116,7 +116,7 @@ def main() -> int:
 
     out = args.out or Path(f"results/adhoc/timeline_{args.scope}_{batch}x{seq}{'_' + args.tag if args.tag else ''}.json")
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({"config": vars(args) | {"trace": str(args.trace), "out": str(out), "XLA_FLAGS": os.environ.get("XLA_FLAGS", "")}, "results": results}, indent=2))
+    out.write_text(json.dumps({"config": vars(args) | {"trace": str(args.trace), "out": os.path.relpath(out), "XLA_FLAGS": os.environ.get("XLA_FLAGS", "")}, "results": results}, indent=2))
     print(f"wrote {out}")
     return 0
 

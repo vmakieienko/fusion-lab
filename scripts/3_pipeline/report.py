@@ -9,7 +9,7 @@ Usage:
     uv run scripts/3_pipeline/report.py                          # collect what's missing, build
     uv run scripts/3_pipeline/report.py --collect none           # build from existing results only
     uv run scripts/3_pipeline/report.py --collect xla            # re-collect xla (missing trials), build
-    uv run scripts/3_pipeline/report.py --collect all --force    # re-run every trial (~1 h), build
+    uv run scripts/3_pipeline/report.py --collect all --force    # re-run every trial (~25 min), build
     uv run scripts/3_pipeline/report.py --quick                  # pass --quick to collect.py
 """
 
@@ -140,9 +140,9 @@ def build(slug: str, S: dict) -> str:
     L += ["Trials per implementation (each one process; raw outputs and logs in `results/" + slug + "/raw/`):", "",
           table(["implementation", "ok", "failed", "code commit", "collected", "intermediate report"], trows, "lrllll"), ""]
     L += ["Reproduce:", "", "```bash",
-          "uv run scripts/3_pipeline/collect.py --impl eager      # ~10 min",
-          "uv run scripts/3_pipeline/collect.py --impl inductor   # ~25 min (--quick: skip forced autotuning)",
-          "uv run scripts/3_pipeline/collect.py --impl xla        # ~10 min",
+          "uv run scripts/3_pipeline/collect.py --impl eager      # ~5 min",
+          "uv run scripts/3_pipeline/collect.py --impl inductor   # ~15 min (--quick: skip forced autotuning, ~9 min)",
+          "uv run scripts/3_pipeline/collect.py --impl xla        # ~5 min",
           "uv run scripts/3_pipeline/report.py --collect none     # this file",
           "```", ""]
 
@@ -178,10 +178,10 @@ def build(slug: str, S: dict) -> str:
     if o and "bfc" in o["settings"]:
         rows = o["settings"]["bfc"]["rows"]
         small = [r["hold_median_ms"] for r in rows if r["size_mb"] <= 2]
-        big = [r["hold_median_ms"] for r in rows if r["size_mb"] >= 4]
+        big = [r["hold_median_ms"] for r in rows if r["size_mb"] >= 8]
         if small and big:
             kn.append(f"JAX per-call cost of `x + 1`: {min(small):.2f}–{max(small):.2f} ms for outputs ≤ 2 MB, "
-                      f"{min(big):.2f}–{max(big):.2f} ms for ≥ 4 MB.")
+                      f"{min(big):.2f}–{max(big):.2f} ms for ≥ 8 MB (the step lies in between; see the table).")
     cx, ci, ca = (row(*a) for a in (("xla", "default"), ("inductor", "default"), ("inductor", "autotune")))
     kn.append(f"Cold compile, full model: XLA {f(cx and cx['compile_s'], '.1f')} s, Inductor {f(ci and ci['compile_s'], '.1f')} s, "
               f"Inductor forced autotune {f(ca and ca['compile_s'], '.0f')} s.")

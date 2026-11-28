@@ -1,0 +1,145 @@
+{
+  "accuracy": {
+    "status": "ok",
+    "seconds": 9.4,
+    "finished": "2026-11-28T12:42:15+01:00",
+    "git": {
+      "commit": "e8fa5cf",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --impl xla --out results/gtx-1660-ti/raw/xla/accuracy.json",
+    "xla_flags": ""
+  },
+  "bench_default": {
+    "status": "ok",
+    "seconds": 49.7,
+    "finished": "2026-11-28T12:43:05+01:00",
+    "git": {
+      "commit": "e8fa5cf",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/bench.py --scope both --shapes 1x128 8x128 1x512 4x512 --contestants jax_jit --out results/gtx-1660-ti/raw/xla/bench_default.json",
+    "xla_flags": ""
+  },
+  "ncu_default": {
+    "status": "ok",
+    "seconds": 11.7,
+    "finished": "2026-11-28T12:43:17+01:00",
+    "git": {
+      "commit": "e8fa5cf",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --scope block --shape 4x512 --contestants jax_jit --out results/gtx-1660-ti/raw/xla/ncu_default.csv",
+    "xla_flags": ""
+  },
+  "timeline_default_block": {
+    "status": "ok",
+    "seconds": 9.4,
+    "finished": "2026-11-28T12:43:26+01:00",
+    "git": {
+      "commit": "e8fa5cf",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --scope block --shape 4x512 --contestants jax_jit --out results/gtx-1660-ti/raw/xla/timeline_default_block.json",
+    "xla_flags": ""
+  },
+  "timeline_default_model": {
+    "status": "ok",
+    "seconds": 15.4,
+    "finished": "2026-11-28T12:43:42+01:00",
+    "git": {
+      "commit": "e8fa5cf",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --scope model --shape 4x512 --contestants jax_jit --out results/gtx-1660-ti/raw/xla/timeline_default_model.json",
+    "xla_flags": ""
+  },
+  "bench_no_autotune": {
+    "status": "ok",
+    "seconds": 66.2,
+    "finished": "2026-11-28T12:44:48+01:00",
+    "git": {
+      "commit": "e8fa5cf",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/bench.py --scope both --shapes 1x128 8x128 1x512 4x512 --contestants jax_jit --out results/gtx-1660-ti/raw/xla/bench_no_autotune.json",
+    "xla_flags": "--xla_gpu_autotune_level=0"
+  },
+  "ncu_no_autotune": {
+    "status": "ok",
+    "seconds": 11.0,
+    "finished": "2026-11-28T12:44:59+01:00",
+    "git": {
+      "commit": "e8fa5cf",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --scope block --shape 4x512 --contestants jax_jit --out results/gtx-1660-ti/raw/xla/ncu_no_autotune.csv",
+    "xla_flags": "--xla_gpu_autotune_level=0"
+  },
+  "bench_no_cmdbuf": {
+    "status": "ok",
+    "seconds": 50.2,
+    "finished": "2026-11-28T12:45:49+01:00",
+    "git": {
+      "commit": "e8fa5cf",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/bench.py --scope both --shapes 1x128 8x128 1x512 4x512 --contestants jax_jit --out results/gtx-1660-ti/raw/xla/bench_no_cmdbuf.json",
+    "xla_flags": "--xla_gpu_enable_command_buffer="
+  },
+  "timeline_no_cmdbuf_block": {
+    "status": "ok",
+    "seconds": 9.5,
+    "finished": "2026-11-28T12:45:59+01:00",
+    "git": {
+      "commit": "e8fa5cf",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --scope block --shape 4x512 --contestants jax_jit --out results/gtx-1660-ti/raw/xla/timeline_no_cmdbuf_block.json",
+    "xla_flags": "--xla_gpu_enable_command_buffer="
+  },
+  "timeline_no_cmdbuf_model": {
+    "status": "ok",
+    "seconds": 15.8,
+    "finished": "2026-11-28T12:46:14+01:00",
+    "git": {
+      "commit": "e8fa5cf",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --scope model --shape 4x512 --contestants jax_jit --out results/gtx-1660-ti/raw/xla/timeline_no_cmdbuf_model.json",
+    "xla_flags": "--xla_gpu_enable_command_buffer="
+  },
+  "kernels_block_1x128": {
+    "status": "ok",
+    "seconds": 7.2,
+    "finished": "2026-11-28T12:46:22+01:00",
+    "git": {
+      "commit": "e8fa5cf",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/dump_kernels.py --compiler xla --scope block --shape 1x128 --out results/gtx-1660-ti/raw/xla/dumps --json results/gtx-1660-ti/raw/xla/kernels_block_1x128.json",
+    "xla_flags": ""
+  },
+  "kernels_block_4x512": {
+    "status": "ok",
+    "seconds": 7.3,
+    "finished": "2026-11-28T12:46:29+01:00",
+    "git": {
+      "commit": "e8fa5cf",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/dump_kernels.py --compiler xla --scope block --shape 4x512 --out results/gtx-1660-ti/raw/xla/dumps --json results/gtx-1660-ti/raw/xla/kernels_block_4x512.json",
+    "xla_flags": ""
+  },
+  "jax_overhead": {
+    "status": "ok",
+    "seconds": 31.6,
+    "finished": "2026-11-28T12:47:00+01:00",
+    "git": {
+      "commit": "e8fa5cf",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/jax_overhead.py --out results/gtx-1660-ti/raw/xla/jax_overhead.json",
+    "xla_flags": ""
+  }
+}

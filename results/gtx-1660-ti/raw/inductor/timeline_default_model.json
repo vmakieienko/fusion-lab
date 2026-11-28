@@ -1,0 +1,34 @@
+{
+  "config": {
+    "scope": "model",
+    "shape": "4x512",
+    "contestants": [
+      "torch_compile"
+    ],
+    "iters": 10,
+    "warmup": 25,
+    "torch_blas": "default",
+    "torch_tunableop": 0,
+    "xla_flags": "",
+    "tag": "",
+    "trace": "None",
+    "out": "results/gtx-1660-ti/raw/inductor/timeline_default_model.json",
+    "XLA_FLAGS": ""
+  },
+  "results": {
+    "torch_compile": {
+      "kernels_per_call": 170,
+      "wall_ms": 243.46274850176997,
+      "span_ms": 242.57424249999994,
+      "busy_ms": 242.23931550000088,
+      "gaps_ms": 0.339800999999639,
+      "outside_ms": 0.9426639980061395,
+      "largest_gap_ms": 0.12131600000010803,
+      "largest_gap_between": [
+        "triton_per_fused_add_arange_embedding_native_layer_norm_0",
+        "void magma_sgemmEx_kernel<float, float, float, true, false, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, float const*, float const*, float, float, int, cublasLtEpilogue_t, int, void const*, long)"
+      ],
+      "mean_gap_us": 2.0106568047315916
+    }
+  }
+}

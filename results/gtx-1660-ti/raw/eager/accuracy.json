@@ -1,0 +1,22 @@
+{
+  "reference": "transformers GPT2LMHeadModel (eager attention, fp32)",
+  "batch": 4,
+  "seq": 128,
+  "tol": 0.001,
+  "results": [
+    {
+      "variant": "torch eager (manual)",
+      "max_abs_diff": 0.000232696533203125,
+      "argmax_agree": 1.0,
+      "ok": true,
+      "first_call_s": null
+    },
+    {
+      "variant": "torch eager (sdpa)",
+      "max_abs_diff": 0.000232696533203125,
+      "argmax_agree": 1.0,
+      "ok": true,
+      "first_call_s": null
+    }
+  ]
+}

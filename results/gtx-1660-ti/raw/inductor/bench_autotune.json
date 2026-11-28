@@ -1,0 +1,47 @@
+{
+  "env": {
+    "gpu": "NVIDIA GeForce GTX 1660 Ti",
+    "torch": "2.14.1+cu126",
+    "jax": "0.12.1",
+    "python": "3.14.4",
+    "attn_impl": "manual",
+    "torch_blas": "_BlasBackend.Cublas",
+    "torch_tunableop_algos": 0,
+    "xla_flags": "",
+    "inductor_caches_disabled": true,
+    "warmup": 25,
+    "iters": 100
+  },
+  "results": [
+    {
+      "contestant": "torch_compile_autotune",
+      "scope": "model",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 224.17768188799528,
+      "latency_ms_median": 214.73938000417547,
+      "latency_ms_p90": 216.25179200054845,
+      "tokens_per_s": 9537.142185844898,
+      "kernels": 170,
+      "mem_ops": 0,
+      "kernel_names": {
+        "triton_per_fused_add_arange_embedding_native_layer_norm_0": 1,
+        "void magma_sgemmEx_kernel<float, float, float, true, false, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, float const*, float const*, float, float, int, cublasLtEpilogue_t, int, void const*, long)": 25,
+        "triton_poi_fused_addmm_clone_split_transpose_view_1": 12,
+        "triton_poi_fused_addmm_clone_split_transpose_view_2": 12,
+        "triton_tem_fused__unsafe_view_addmm_bmm_clone_split_transpose_view_3": 12,
+        "triton_per_fused__softmax_bitwise_not_masked_fill_mul_prepare_softmax_online_slice_view_4": 12,
+        "triton_poi_fused_addmm_clone_split_transpose_view_5": 12,
+        "triton_tem_fused__softmax__unsafe_view_addmm_bitwise_not_bmm_clone_masked_fill_mul_slice_split_transpose_view_6": 12,
+        "triton_poi_fused_clone_transpose_view_7": 12,
+        "volta_sgemm_64x64_tn": 12,
+        "triton_per_fused_add_addmm_arange_embedding_native_layer_norm_view_8": 1,
+        "triton_poi_fused_addmm_gelu_view_9": 12,
+        "triton_tem_fused_addmm_gelu_t_view_10": 12,
+        "triton_per_fused_add_addmm_native_layer_norm_view_11": 11,
+        "triton_per_fused_add_addmm_native_layer_norm_view_12": 11,
+        "triton_per_fused_add_addmm_native_layer_norm_view_13": 1
+      }
+    }
+  ]
+}

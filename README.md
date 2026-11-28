@@ -134,9 +134,14 @@ TK targets Hopper and Blackwell (Ampere is legacy) and needs CUDA 12.8+ and C++2
 around tensor cores, which the GTX 1660 Ti lacks, so this stage runs on a rented H100 (see
 [TODO](#todo)).
 
-- [ ] TK code generation for the kernels where it pays off: matmuls with fused epilogues
-  (bias, GELU, residual) and attention; keep the CUDA C path for the rest
-- [ ] Switch the comparison to bf16 on Hopper (tensor cores), with tolerances adjusted and stated
+Design, build and status: [docs/7_thunderkittens/design.md](docs/7_thunderkittens/design.md).
+
+- [x] TK backend (`compile(..., backend="tk")`): GEMMs with bias / GELU (tanh and erf)
+  epilogues and flash attention as TK kernels from a prebuilt sm_90a library, the CUDA C path for
+  the rest; residuals stay folded into the norm row kernels. Cross-compiled locally, shipped to
+  the VM (`scripts/7_thunderkittens/build_tk.py`), checked there first (`check_tk.py`)
+- [x] bf16 for every implementation (`FUSION_LAB_DTYPE=bf16`), bound stated relative to eager
+  bf16's own error; short pipeline profile (best configurations only) for the rented GPU
 - [ ] Run every implementation (eager, Inductor, XLA, own with CUDA C, own with TK) on the H100
   into `results/<machine>/` (e.g. `h100-80gb-hbm3`), and generate its report next to the GTX 1660 Ti one
 - [ ] Write up what TK changes: kernel time, achieved tensor-core utilization, and how much of the
@@ -241,16 +246,19 @@ fusion_lab/
   bench.py         benchmark harness (shared measurement for all contestants)
   pipeline.py      Stage 3: configurations, trials, intermediate reports
   compiler/        Stage 4: capture, ir, passes, fusion, codegen, runtime;
-                   Stage 6: options (flags), patterns (epilogues, fused attention)
+                   Stage 6: options (flags), patterns (epilogues, fused attention);
+                   Stage 7: tk/ (ThunderKittens kernels.cu and its ctypes binding)
+  precision.py     fp32 / bf16 run precision (FUSION_LAB_DTYPE) and the bf16 accuracy bound
   estimate.py      Stage 6: cost model predicting a configuration's time from one profile
   ablation.py      Stage 6: toggles, combinations, Shapley values, order curves
   torchax_gpt2.py  Stage 5: the PyTorch model through XLA via torchax
 scripts/
   1_baseline/          check_torch_gpt2.py, check_jax_gpt2.py, check_compilers.py, bench.py
   2_fusion_analysis/   dump_kernels.py, profile_kernels.py, timeline.py, jax_overhead.py
-  3_pipeline/          collect.py, report.py, summary.py
+  3_pipeline/          collect.py, report.py, summary.py, report_short.py
   4_own_compiler/      check_own_compiler.py
   6_guided_optimization/ profile_steps.py, estimate.py, ablation.py, guided_report.py
+  7_thunderkittens/    build_tk.py (cross-compile for sm_90a), check_tk.py (kernel checks, H100)
   remote/              gcp_h100.sh: the pipeline on a Google Cloud Spot H100
 results/
   <machine>/           one folder per GPU, e.g. gtx-1660-ti/
@@ -265,19 +273,21 @@ docs/
   4_own_compiler/      own_compiler.md: design and results of the own compiler
   5_pytorch_through_xla/ findings.md: the unchanged PyTorch model through XLA
   6_guided_optimization/ plan.md, findings.md: predicted vs measured optimization gains
+  7_thunderkittens/    design.md: the TK backend, bf16, the short profile for the H100
   report/<machine>/    generated comparison reports: <model>.md, summary.md
 ```
 
 ## Status
 
-Stages 1 (baseline), 2 (fusion analysis), 3 (reproducible pipeline), 4 (own fusing
+Stage 7 code written and verified as far as possible without an H100 (see its design doc);
+waiting for the first H100 run. Stages 1 (baseline), 2 (fusion analysis), 3 (reproducible pipeline), 4 (own fusing
 compiler), 5 (PyTorch through XLA) and 6 (guided optimization) done, on GPT-2, SmolLM2 and BERT.
 Results: [conclusions](docs/conclusions.md), [all models](docs/report/gtx-1660-ti/summary.md),
 [GPT-2 report](docs/report/gtx-1660-ti/gpt2.md);
 explanations: [findings](docs/2_fusion_analysis/findings.md),
 [own compiler](docs/4_own_compiler/own_compiler.md),
 [PyTorch through XLA](docs/5_pytorch_through_xla/findings.md),
-[guided optimization](docs/6_guided_optimization/findings.md). Next: Stage 7, ThunderKittens on
+[guided optimization](docs/6_guided_optimization/findings.md). Next: the Stage 7 run on the
 H100 (needs the remote setup below).
 
 ### TODO
@@ -289,4 +299,6 @@ H100 (needs the remote setup below).
   - check on the first run: the Deep Learning VM image family it picks, gVNIC and `pd-balanced`
     on A3, that the driver reload opens the performance counters for `ncu`, the CUDA/`nvcc`
     version (TK needs 12.8+), how long the full pipeline takes and what it costs
+  - the first run: `uv run scripts/7_thunderkittens/build_tk.py`, then `scripts/remote/gcp_h100.sh`
+    (short profile, bf16); if `check_tk.py` fails there, the own_tk numbers don't count
   - optional: register the VM as a GitHub self-hosted runner and start runs from Actions

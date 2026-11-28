@@ -132,9 +132,15 @@ local checkout. It needs `gcloud` logged in, a default project and Spot H100 quo
 and subcommands are in the script's header.
 
 ```bash
-QUICK=1 MODELS=gpt2 scripts/remote/gcp_h100.sh     # a short first run
-scripts/remote/gcp_h100.sh                         # everything; the VM is deleted at the end
+uv run scripts/7_thunderkittens/build_tk.py        # prebuild the ThunderKittens library (shipped)
+MODELS=gpt2 scripts/remote/gcp_h100.sh             # a first run on one model
+scripts/remote/gcp_h100.sh                         # every model; the VM is deleted at the end
+PROFILE=full DTYPE=fp32 scripts/remote/gcp_h100.sh # the full GTX-style pipeline instead (hours)
 ```
+
+By default a remote run uses the short profile in bf16 (`collect.py --profile short`, every
+implementation in its best configuration, own + TK included on Hopper) and writes one report,
+`docs/report/<machine>-bf16/summary.md`; see [Stage 7](../7_thunderkittens/design.md#the-h100-run).
 
 `scripts/remote/gcp_prices.py` (standalone, standard library only) lists the hourly
 list price of the machine per zone, Spot and on-demand, from the Cloud Billing Catalog API

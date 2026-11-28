@@ -1,0 +1,96 @@
+{
+  "env": {
+    "model": "gpt2",
+    "gpu": "NVIDIA GeForce GTX 1660 Ti",
+    "torch": "2.14.1+cu126",
+    "jax": "0.12.1",
+    "python": "3.14.4",
+    "attn_impl": "manual",
+    "torch_blas": "_BlasBackend.Cublaslt",
+    "torch_tunableop_algos": 8,
+    "xla_flags": "",
+    "inductor_caches_disabled": true,
+    "warmup": 25,
+    "iters": 100
+  },
+  "results": [
+    {
+      "contestant": "own_compile",
+      "scope": "block",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 1.5836896570108365,
+      "latency_ms_median": 1.0730040012276731,
+      "latency_ms_p90": 1.1662040051305667,
+      "tokens_per_s": 119291.26066030446,
+      "kernels": 9,
+      "mem_ops": 0,
+      "kernel_names": {
+        "own_row_ln_1_0": 1,
+        "void magma_sgemmEx_kernel<float, __nv_bfloat16, __nv_bfloat16, true, false, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, float const*, float const*, float, float, int, cublasLtEpilogue_t, int, void const*, long)": 4,
+        "own_attention_1": 1,
+        "own_row_add_ln_2_2": 1,
+        "void cublasLt::epilogue::impl::globalKernel<8, 32, __nv_bfloat16, __nv_bfloat16, float, true, false, 1>(int, int, long, __nv_bfloat16*, cublasLtEpilogue_t, int, __nv_bfloat16*, long, void*, long, long, long, float*, long, int*)": 1,
+        "own_pointwise_add_3": 1
+      }
+    },
+    {
+      "contestant": "own_compile",
+      "scope": "block",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 1.520403393995366,
+      "latency_ms_median": 10.604839502775576,
+      "latency_ms_p90": 11.09044199984055,
+      "tokens_per_s": 193119.37719226987,
+      "kernels": 9,
+      "mem_ops": 0,
+      "kernel_names": {
+        "own_row_ln_1_0": 1,
+        "void magma_sgemmEx_kernel<float, __nv_bfloat16, __nv_bfloat16, true, false, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, float const*, float const*, float, float, int, cublasLtEpilogue_t, int, void const*, long)": 4,
+        "own_attention_1": 1,
+        "own_row_add_ln_2_2": 1,
+        "void cublasLt::epilogue::impl::globalKernel<8, 32, __nv_bfloat16, __nv_bfloat16, float, true, false, 8>(int, int, long, __nv_bfloat16*, cublasLtEpilogue_t, int, __nv_bfloat16*, long, void*, long, long, long, float*, long, int*)": 1,
+        "own_pointwise_add_3": 1
+      }
+    },
+    {
+      "contestant": "own_compile",
+      "scope": "model",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 4.033126905997051,
+      "latency_ms_median": 13.863702508388087,
+      "latency_ms_p90": 14.130654002656229,
+      "tokens_per_s": 9232.742834935685,
+      "kernels": 98,
+      "mem_ops": 0,
+      "kernel_names": {
+        "own_row_add_ln_1_0": 1,
+        "void magma_sgemmEx_kernel<float, __nv_bfloat16, __nv_bfloat16, true, false, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, float const*, float const*, float, float, int, cublasLtEpilogue_t, int, void const*, long)": 49,
+        "own_attention_1": 12,
+        "own_row_add_ln_2_2": 24,
+        "void cublasLt::epilogue::impl::globalKernel<8, 32, __nv_bfloat16, __nv_bfloat16, float, true, false, 1>(int, int, long, __nv_bfloat16*, cublasLtEpilogue_t, int, __nv_bfloat16*, long, void*, long, long, long, float*, long, int*)": 12
+      }
+    },
+    {
+      "contestant": "own_compile",
+      "scope": "model",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 5.959417277990724,
+      "latency_ms_median": 174.95521350065246,
+      "latency_ms_p90": 175.79680599737912,
+      "tokens_per_s": 11705.852938142723,
+      "kernels": 98,
+      "mem_ops": 0,
+      "kernel_names": {
+        "own_row_add_ln_1_0": 1,
+        "void magma_sgemmEx_kernel<float, __nv_bfloat16, __nv_bfloat16, true, false, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, float const*, float const*, float, float, int, cublasLtEpilogue_t, int, void const*, long)": 49,
+        "own_attention_1": 12,
+        "own_row_add_ln_2_2": 24,
+        "void cublasLt::epilogue::impl::globalKernel<8, 32, __nv_bfloat16, __nv_bfloat16, float, true, false, 8>(int, int, long, __nv_bfloat16*, cublasLtEpilogue_t, int, __nv_bfloat16*, long, void*, long, long, long, float*, long, int*)": 12
+      }
+    }
+  ]
+}

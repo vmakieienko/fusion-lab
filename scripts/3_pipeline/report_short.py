@@ -133,9 +133,10 @@ def build(slug: str, all_S: dict) -> str:
                 rs.append([m, shape.replace("x", "×"), *cells,
                            f(100 * (tk - own) / own, "+.1f") + "%" if tk and own else "",
                            f(100 * (min(owns) - min(others)) / min(others), "+.1f") + "%" if owns and others else ""])
+        head = ["model", "shape", *[NAME[i] for i in impls], "own + TK vs own", "best own vs best other"]
+        keep = [k for k in range(len(head)) if k < 2 or any(r[k] != "" for r in rs)]   # drop empty columns
         L += [f"{'Full model' if scope == 'model' else 'One block'}, median ms (bold: fastest):", "",
-              table(["model", "shape", *[NAME[i] for i in impls], "own + TK vs own", "best own vs best other"],
-                    rs), ""]
+              table([head[k] for k in keep], [[r[k] for k in keep] for r in rs]), ""]
 
     # Kernels and compile time
     rs = []

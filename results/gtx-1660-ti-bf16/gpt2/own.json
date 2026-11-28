@@ -1,0 +1,393 @@
+{
+  "impl": "own",
+  "model": "gpt2",
+  "label": "own compiler (fusion_lab.compiler)",
+  "generated_at": "2026-11-28T23:53:24+01:00",
+  "machine": {
+    "slug": "gtx-1660-ti-bf16",
+    "dtype": "bf16",
+    "profile": "short",
+    "gpu": "NVIDIA GeForce GTX 1660 Ti",
+    "driver": "610.88",
+    "gpu_memory": "6144 MiB",
+    "compute_capability": "7.5",
+    "cpu": "Intel(R) Core(TM) i7-4790K CPU @ 4.00GHz",
+    "os": "Linux-6.6.114.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+    "wsl": true,
+    "python": "3.14.4",
+    "packages": {
+      "torch": "2.14.1+cu126",
+      "triton": "3.8.0",
+      "jax": "0.12.1",
+      "jaxlib": "0.12.1",
+      "jax-cuda12-plugin": "0.12.1",
+      "transformers": "5.24.1",
+      "numpy": "2.5.5"
+    }
+  },
+  "configs": [
+    {
+      "name": "default",
+      "label": "own",
+      "contestant": "own_compile",
+      "what": "own compiler, all optimizations; matmuls through torch.mm/bmm/addmm with PyTorch's default library (cuBLAS, cuBLASLt for addmm)",
+      "torch_args": [],
+      "xla_flags": "",
+      "bench": "all",
+      "ncu": true,
+      "timeline": true,
+      "slow": false,
+      "short": false
+    },
+    {
+      "name": "cublaslt",
+      "label": "own cuBLASLt",
+      "contestant": "own_compile",
+      "what": "matmuls through cuBLASLt, heuristic algorithm",
+      "torch_args": [
+        "--torch-blas",
+        "cublaslt"
+      ],
+      "xla_flags": "",
+      "bench": "all",
+      "ncu": false,
+      "timeline": false,
+      "slow": false,
+      "short": false
+    },
+    {
+      "name": "tunableop",
+      "label": "own TunableOp",
+      "contestant": "own_compile",
+      "what": "cuBLASLt with TunableOp: 8 candidates timed per matmul shape",
+      "torch_args": [
+        "--torch-blas",
+        "cublaslt",
+        "--torch-tunableop",
+        "8"
+      ],
+      "xla_flags": "",
+      "bench": "all",
+      "ncu": true,
+      "timeline": true,
+      "slow": false,
+      "short": true
+    }
+  ],
+  "trials": {
+    "accuracy": {
+      "status": "ok",
+      "seconds": 16.8,
+      "finished": "2026-11-28T23:52:02+01:00",
+      "git": {
+        "commit": "d864239",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --model gpt2 --impl own --out results/gtx-1660-ti-bf16/gpt2/raw/own/accuracy.json",
+      "xla_flags": ""
+    },
+    "bench_tunableop": {
+      "status": "ok",
+      "seconds": 47.5,
+      "finished": "2026-11-28T23:52:50+01:00",
+      "git": {
+        "commit": "d864239",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/1_baseline/bench.py --model gpt2 --scope both --shapes 1x128 4x512 --contestants own_compile --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti-bf16/gpt2/raw/own/bench_tunableop.json",
+      "xla_flags": ""
+    },
+    "ncu_tunableop": {
+      "status": "ok",
+      "seconds": 13.4,
+      "finished": "2026-11-28T23:53:03+01:00",
+      "git": {
+        "commit": "d864239",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --model gpt2 --scope block --shape 4x512 --contestants own_compile --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti-bf16/gpt2/raw/own/ncu_tunableop.csv",
+      "xla_flags": ""
+    },
+    "timeline_tunableop_model": {
+      "status": "ok",
+      "seconds": 20.9,
+      "finished": "2026-11-28T23:53:24+01:00",
+      "git": {
+        "commit": "d864239",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model gpt2 --scope model --shape 4x512 --contestants own_compile --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti-bf16/gpt2/raw/own/timeline_tunableop_model.json",
+      "xla_flags": ""
+    }
+  },
+  "accuracy": {
+    "model": "gpt2",
+    "reference": "transformers gpt2 (eager attention, fp32)",
+    "batch": 4,
+    "seq": 128,
+    "tol": 0.001,
+    "dtype": "bf16",
+    "eager_bf16_err": 2.280559539794922,
+    "bf16_factor": 2.0,
+    "results": [
+      {
+        "variant": "own compiler",
+        "max_abs_diff": 2.3660011291503906,
+        "argmax_agree": 0.8359375,
+        "ok": true,
+        "first_call_s": 4.530888158988091,
+        "plan": {
+          "pass": "fusion",
+          "steps": 86,
+          "kernels": 37,
+          "library_calls": 49,
+          "unique_kernels": 3,
+          "buffer_MB": 8.7
+        }
+      }
+    ]
+  },
+  "bench": [
+    {
+      "impl": "own",
+      "config": "tunableop",
+      "contestant": "own_compile",
+      "scope": "block",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 1.5836896570108365,
+      "latency_ms_median": 1.0730040012276731,
+      "latency_ms_p90": 1.1662040051305667,
+      "tokens_per_s": 119291.26066030446,
+      "kernels": 9,
+      "mem_ops": 0
+    },
+    {
+      "impl": "own",
+      "config": "tunableop",
+      "contestant": "own_compile",
+      "scope": "block",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 1.520403393995366,
+      "latency_ms_median": 10.604839502775576,
+      "latency_ms_p90": 11.09044199984055,
+      "tokens_per_s": 193119.37719226987,
+      "kernels": 9,
+      "mem_ops": 0
+    },
+    {
+      "impl": "own",
+      "config": "tunableop",
+      "contestant": "own_compile",
+      "scope": "model",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 4.033126905997051,
+      "latency_ms_median": 13.863702508388087,
+      "latency_ms_p90": 14.130654002656229,
+      "tokens_per_s": 9232.742834935685,
+      "kernels": 98,
+      "mem_ops": 0
+    },
+    {
+      "impl": "own",
+      "config": "tunableop",
+      "contestant": "own_compile",
+      "scope": "model",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 5.959417277990724,
+      "latency_ms_median": 174.95521350065246,
+      "latency_ms_p90": 175.79680599737912,
+      "tokens_per_s": 11705.852938142723,
+      "kernels": 98,
+      "mem_ops": 0
+    }
+  ],
+  "bench_env": {
+    "tunableop": {
+      "model": "gpt2",
+      "gpu": "NVIDIA GeForce GTX 1660 Ti",
+      "torch": "2.14.1+cu126",
+      "jax": "0.12.1",
+      "python": "3.14.4",
+      "attn_impl": "manual",
+      "torch_blas": "_BlasBackend.Cublaslt",
+      "torch_tunableop_algos": 8,
+      "xla_flags": "",
+      "inductor_caches_disabled": true,
+      "warmup": 25,
+      "iters": 100
+    }
+  },
+  "ncu": {
+    "tunableop": {
+      "scope": "block",
+      "shape": "4x512",
+      "kernels": [
+        {
+          "idx": 0,
+          "kernel": "own_row_ln_1_0",
+          "category": "generated",
+          "op": "",
+          "grid": "(2048, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 38.368,
+          "read_MB": 3.2064,
+          "write_MB": 2.486656,
+          "tensor_pct": null
+        },
+        {
+          "idx": 1,
+          "kernel": "void magma_sgemmEx_kernel<float, __nv_bfloat16, __nv_bfloat16, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)",
+          "category": "matmul",
+          "op": "qkv",
+          "grid": "(36, 32, 1)",
+          "block": "(8, 16, 1)",
+          "time_us": 2423.904,
+          "read_MB": 122.338688,
+          "write_MB": 9.657856,
+          "tensor_pct": null
+        },
+        {
+          "idx": 2,
+          "kernel": "own_attention_1",
+          "category": "generated",
+          "op": "",
+          "grid": "(8, 48, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 734.976,
+          "read_MB": 10.875808,
+          "write_MB": 2.70336,
+          "tensor_pct": null
+        },
+        {
+          "idx": 3,
+          "kernel": "void magma_sgemmEx_kernel<float, __nv_bfloat16, __nv_bfloat16, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)",
+          "category": "matmul",
+          "op": "attn proj",
+          "grid": "(12, 32, 1)",
+          "block": "(8, 16, 1)",
+          "time_us": 815.968,
+          "read_MB": 8.398272,
+          "write_MB": 2.6056,
+          "tensor_pct": null
+        },
+        {
+          "idx": 4,
+          "kernel": "own_row_add_ln_2_2",
+          "category": "generated",
+          "op": "",
+          "grid": "(2048, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 52.16,
+          "read_MB": 6.46592,
+          "write_MB": 5.552032,
+          "tensor_pct": null
+        },
+        {
+          "idx": 5,
+          "kernel": "void magma_sgemmEx_kernel<float, __nv_bfloat16, __nv_bfloat16, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)",
+          "category": "matmul",
+          "op": "mlp fc",
+          "grid": "(48, 32, 1)",
+          "block": "(8, 16, 1)",
+          "time_us": 3209.984,
+          "read_MB": 155.134848,
+          "write_MB": 12.21392,
+          "tensor_pct": null
+        },
+        {
+          "idx": 6,
+          "kernel": "void cublasLt::globalKernel<8, 32, __nv_bfloat16, __nv_bfloat16, float, 1, 0, 8>(int, int, long, T3 *, cublasLtEpilogue_t, int, T4 *, long, void *, long, long, long, T5 *, long, int *)",
+          "category": "epilogue",
+          "op": "mlp fc epilogue",
+          "grid": "(384, 2, 1)",
+          "block": "(8, 32, 1)",
+          "time_us": 109.984,
+          "read_MB": 13.324224,
+          "write_MB": 11.841248,
+          "tensor_pct": null
+        },
+        {
+          "idx": 7,
+          "kernel": "void magma_sgemmEx_kernel<float, __nv_bfloat16, __nv_bfloat16, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)",
+          "category": "matmul",
+          "op": "mlp proj",
+          "grid": "(12, 32, 1)",
+          "block": "(8, 16, 1)",
+          "time_us": 3207.2,
+          "read_MB": 91.204928,
+          "write_MB": 2.938016,
+          "tensor_pct": null
+        },
+        {
+          "idx": 8,
+          "kernel": "own_pointwise_add_3",
+          "category": "generated",
+          "op": "",
+          "grid": "(6144, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 42.112,
+          "read_MB": 6.310816,
+          "write_MB": 2.594304,
+          "tensor_pct": null
+        }
+      ],
+      "totals": {
+        "matmul_library": {
+          "count": 5,
+          "time_ms": 9.76704,
+          "read_MB": 390.40096,
+          "write_MB": 39.256640000000004,
+          "dram_MB": 429.6576
+        },
+        "matmul_epilogue": {
+          "count": 1,
+          "time_ms": 0.109984,
+          "read_MB": 13.324224,
+          "write_MB": 11.841248,
+          "dram_MB": 25.165472
+        },
+        "generated": {
+          "count": 4,
+          "time_ms": 0.8676159999999999,
+          "read_MB": 26.858943999999997,
+          "write_MB": 13.336352,
+          "dram_MB": 40.195296
+        },
+        "all": {
+          "count": 9,
+          "time_ms": 10.634656,
+          "read_MB": 417.259904,
+          "write_MB": 52.592992,
+          "dram_MB": 469.852896
+        }
+      }
+    }
+  },
+  "timeline": {
+    "tunableop": {
+      "model": {
+        "kernels_per_call": 98,
+        "wall_ms": 174.8875994962873,
+        "span_ms": 174.50988399999994,
+        "busy_ms": 174.18066000000073,
+        "gaps_ms": 0.2985520000004698,
+        "outside_ms": 0.31814700320101963,
+        "largest_gap_ms": 0.10912300000002143,
+        "largest_gap_between": [
+          "own_row_add_ln_1_0",
+          "void magma_sgemmEx_kernel<float, __nv_bfloat16, __nv_bfloat16, true, false, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, float const*, float const*, float, float, int, cublasLtEpilogue_t, int, void const*, long)"
+        ],
+        "mean_gap_us": 3.077855670107936
+      }
+    }
+  },
+  "kernel_map": {},
+  "jax_overhead": null,
+  "estimate": null,
+  "ablation": null,
+  "tk_check": null
+}

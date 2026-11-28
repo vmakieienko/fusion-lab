@@ -1,0 +1,27 @@
+{
+  "model": "gpt2",
+  "reference": "transformers gpt2 (eager attention, fp32)",
+  "batch": 4,
+  "seq": 128,
+  "tol": 0.001,
+  "dtype": "bf16",
+  "eager_bf16_err": 2.280559539794922,
+  "bf16_factor": 2.0,
+  "results": [
+    {
+      "variant": "own compiler",
+      "max_abs_diff": 2.3660011291503906,
+      "argmax_agree": 0.8359375,
+      "ok": true,
+      "first_call_s": 4.530888158988091,
+      "plan": {
+        "pass": "fusion",
+        "steps": 86,
+        "kernels": 37,
+        "library_calls": 49,
+        "unique_kernels": 3,
+        "buffer_MB": 8.7
+      }
+    }
+  ]
+}

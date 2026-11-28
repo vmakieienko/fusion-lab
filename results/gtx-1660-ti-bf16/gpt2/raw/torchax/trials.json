@@ -1,0 +1,46 @@
+{
+  "accuracy": {
+    "status": "ok",
+    "seconds": 14.8,
+    "finished": "2026-11-28T23:53:39+01:00",
+    "git": {
+      "commit": "d864239",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --model gpt2 --impl torchax --out results/gtx-1660-ti-bf16/gpt2/raw/torchax/accuracy.json",
+    "xla_flags": ""
+  },
+  "bench_default": {
+    "status": "ok",
+    "seconds": 36.3,
+    "finished": "2026-11-28T23:54:15+01:00",
+    "git": {
+      "commit": "d864239",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/bench.py --model gpt2 --scope both --shapes 1x128 4x512 --contestants torchax_jit --out results/gtx-1660-ti-bf16/gpt2/raw/torchax/bench_default.json",
+    "xla_flags": ""
+  },
+  "ncu_default": {
+    "status": "ok",
+    "seconds": 16.1,
+    "finished": "2026-11-28T23:54:31+01:00",
+    "git": {
+      "commit": "d864239",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --model gpt2 --scope block --shape 4x512 --contestants torchax_jit --out results/gtx-1660-ti-bf16/gpt2/raw/torchax/ncu_default.csv",
+    "xla_flags": ""
+  },
+  "timeline_default_model": {
+    "status": "ok",
+    "seconds": 16.2,
+    "finished": "2026-11-28T23:54:48+01:00",
+    "git": {
+      "commit": "d864239",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model gpt2 --scope model --shape 4x512 --contestants torchax_jit --out results/gtx-1660-ti-bf16/gpt2/raw/torchax/timeline_default_model.json",
+    "xla_flags": ""
+  }
+}

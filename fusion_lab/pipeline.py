@@ -64,11 +64,19 @@ def tk_gpu() -> bool:
     return bool(cap) and cap[0].startswith("9.")
 
 
+def triton_bf16() -> bool:
+    """Triton (Inductor) generates bf16 only from sm_80 (Ampere) on."""
+    cap = _nvidia_smi("compute_cap")
+    return not cap or float(cap[0]) >= 8.0
+
+
 def impls(model: str) -> list[str]:
     """Implementations measured for a model: `xla` is the hand-written JAX port (GPT-2 only);
-    every model goes through XLA via torchax; `own_tk` needs a Hopper GPU."""
-    from fusion_lab import models
-    return [i for i in IMPLS if (i != "xla" or models.get(model).has_jax_port) and (i != "own_tk" or tk_gpu())]
+    every model goes through XLA via torchax; `own_tk` needs a Hopper GPU; `inductor` in bf16
+    needs sm_80+ (Triton)."""
+    from fusion_lab import models, precision
+    return [i for i in IMPLS if (i != "xla" or models.get(model).has_jax_port) and (i != "own_tk" or tk_gpu())
+            and (i != "inductor" or not precision.BF16 or triton_bf16())]
 
 
 def xla_impl(model: str) -> str:

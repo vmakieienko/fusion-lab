@@ -1,0 +1,46 @@
+{
+  "accuracy": {
+    "status": "ok",
+    "seconds": 11.8,
+    "finished": "2026-11-28T23:47:58+01:00",
+    "git": {
+      "commit": "d864239",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --model gpt2 --impl eager --out results/gtx-1660-ti-bf16/gpt2/raw/eager/accuracy.json",
+    "xla_flags": ""
+  },
+  "bench_tunableop": {
+    "status": "ok",
+    "seconds": 40.7,
+    "finished": "2026-11-28T23:48:39+01:00",
+    "git": {
+      "commit": "d864239",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/bench.py --model gpt2 --scope both --shapes 1x128 4x512 --contestants torch_eager --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti-bf16/gpt2/raw/eager/bench_tunableop.json",
+    "xla_flags": ""
+  },
+  "ncu_tunableop": {
+    "status": "ok",
+    "seconds": 14.7,
+    "finished": "2026-11-28T23:48:54+01:00",
+    "git": {
+      "commit": "d864239",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --model gpt2 --scope block --shape 4x512 --contestants torch_eager --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti-bf16/gpt2/raw/eager/ncu_tunableop.csv",
+    "xla_flags": ""
+  },
+  "timeline_tunableop_model": {
+    "status": "ok",
+    "seconds": 17.8,
+    "finished": "2026-11-28T23:49:11+01:00",
+    "git": {
+      "commit": "d864239",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model gpt2 --scope model --shape 4x512 --contestants torch_eager --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti-bf16/gpt2/raw/eager/timeline_tunableop_model.json",
+    "xla_flags": ""
+  }
+}

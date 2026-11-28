@@ -1,0 +1,35 @@
+{
+  "config": {
+    "model": "gpt2",
+    "scope": "model",
+    "shape": "4x512",
+    "contestants": [
+      "torchax_jit"
+    ],
+    "iters": 10,
+    "warmup": 25,
+    "torch_blas": "default",
+    "torch_tunableop": 0,
+    "xla_flags": "",
+    "tag": "",
+    "trace": "None",
+    "out": "results/gtx-1660-ti-bf16/gpt2/raw/torchax/timeline_default_model.json",
+    "XLA_FLAGS": ""
+  },
+  "results": {
+    "torchax_jit": {
+      "kernels_per_call": 346,
+      "wall_ms": 139.01586650172248,
+      "span_ms": 137.03415549999997,
+      "busy_ms": 136.88122100000035,
+      "gaps_ms": 0.12853400000032877,
+      "outside_ms": 1.947504998543934,
+      "largest_gap_ms": 0.13882200000004377,
+      "largest_gap_between": [
+        "wrapped_convert_1",
+        "wrapped_convert_1"
+      ],
+      "mean_gap_us": 0.3725623188415327
+    }
+  }
+}

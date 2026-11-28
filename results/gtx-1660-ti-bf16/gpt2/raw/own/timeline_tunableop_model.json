@@ -1,0 +1,35 @@
+{
+  "config": {
+    "model": "gpt2",
+    "scope": "model",
+    "shape": "4x512",
+    "contestants": [
+      "own_compile"
+    ],
+    "iters": 10,
+    "warmup": 25,
+    "torch_blas": "cublaslt",
+    "torch_tunableop": 8,
+    "xla_flags": "",
+    "tag": "",
+    "trace": "None",
+    "out": "results/gtx-1660-ti-bf16/gpt2/raw/own/timeline_tunableop_model.json",
+    "XLA_FLAGS": ""
+  },
+  "results": {
+    "own_compile": {
+      "kernels_per_call": 98,
+      "wall_ms": 174.8875994962873,
+      "span_ms": 174.50988399999994,
+      "busy_ms": 174.18066000000073,
+      "gaps_ms": 0.2985520000004698,
+      "outside_ms": 0.31814700320101963,
+      "largest_gap_ms": 0.10912300000002143,
+      "largest_gap_between": [
+        "own_row_add_ln_1_0",
+        "void magma_sgemmEx_kernel<float, __nv_bfloat16, __nv_bfloat16, true, false, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, float const*, float const*, float, float, int, cublasLtEpilogue_t, int, void const*, long)"
+      ],
+      "mean_gap_us": 3.077855670107936
+    }
+  }
+}

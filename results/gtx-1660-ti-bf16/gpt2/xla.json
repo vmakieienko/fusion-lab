@@ -1,0 +1,617 @@
+{
+  "impl": "xla",
+  "model": "gpt2",
+  "label": "XLA (jax.jit)",
+  "generated_at": "2026-11-28T23:51:45+01:00",
+  "machine": {
+    "slug": "gtx-1660-ti-bf16",
+    "dtype": "bf16",
+    "profile": "short",
+    "gpu": "NVIDIA GeForce GTX 1660 Ti",
+    "driver": "610.88",
+    "gpu_memory": "6144 MiB",
+    "compute_capability": "7.5",
+    "cpu": "Intel(R) Core(TM) i7-4790K CPU @ 4.00GHz",
+    "os": "Linux-6.6.114.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+    "wsl": true,
+    "python": "3.14.4",
+    "packages": {
+      "torch": "2.14.1+cu126",
+      "triton": "3.8.0",
+      "jax": "0.12.1",
+      "jaxlib": "0.12.1",
+      "jax-cuda12-plugin": "0.12.1",
+      "transformers": "5.24.1",
+      "numpy": "2.5.5"
+    }
+  },
+  "configs": [
+    {
+      "name": "default",
+      "label": "XLA",
+      "contestant": "jax_jit",
+      "what": "jax.jit defaults: cuBLASLt with compile-time algorithm autotuning, command buffers",
+      "torch_args": [],
+      "xla_flags": "",
+      "bench": "all",
+      "ncu": true,
+      "timeline": true,
+      "slow": false,
+      "short": true
+    },
+    {
+      "name": "no_autotune",
+      "label": "XLA no-autotune",
+      "contestant": "jax_jit",
+      "what": "--xla_gpu_autotune_level=0: cuBLASLt, heuristic algorithm",
+      "torch_args": [],
+      "xla_flags": "--xla_gpu_autotune_level=0",
+      "bench": "all",
+      "ncu": true,
+      "timeline": false,
+      "slow": false,
+      "short": false
+    },
+    {
+      "name": "no_cmdbuf",
+      "label": "XLA no-cmdbuf",
+      "contestant": "jax_jit",
+      "what": "--xla_gpu_enable_command_buffer= : no CUDA graphs, one launch per kernel",
+      "torch_args": [],
+      "xla_flags": "--xla_gpu_enable_command_buffer=",
+      "bench": "all",
+      "ncu": false,
+      "timeline": true,
+      "slow": false,
+      "short": false
+    }
+  ],
+  "trials": {
+    "accuracy": {
+      "status": "ok",
+      "seconds": 12.8,
+      "finished": "2026-11-28T23:50:40+01:00",
+      "git": {
+        "commit": "d864239",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --model gpt2 --impl xla --out results/gtx-1660-ti-bf16/gpt2/raw/xla/accuracy.json",
+      "xla_flags": ""
+    },
+    "bench_default": {
+      "status": "ok",
+      "seconds": 35.8,
+      "finished": "2026-11-28T23:51:15+01:00",
+      "git": {
+        "commit": "d864239",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/1_baseline/bench.py --model gpt2 --scope both --shapes 1x128 4x512 --contestants jax_jit --out results/gtx-1660-ti-bf16/gpt2/raw/xla/bench_default.json",
+      "xla_flags": ""
+    },
+    "ncu_default": {
+      "status": "ok",
+      "seconds": 12.7,
+      "finished": "2026-11-28T23:51:28+01:00",
+      "git": {
+        "commit": "d864239",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --model gpt2 --scope block --shape 4x512 --contestants jax_jit --out results/gtx-1660-ti-bf16/gpt2/raw/xla/ncu_default.csv",
+      "xla_flags": ""
+    },
+    "timeline_default_model": {
+      "status": "ok",
+      "seconds": 16.9,
+      "finished": "2026-11-28T23:51:45+01:00",
+      "git": {
+        "commit": "d864239",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model gpt2 --scope model --shape 4x512 --contestants jax_jit --out results/gtx-1660-ti-bf16/gpt2/raw/xla/timeline_default_model.json",
+      "xla_flags": ""
+    }
+  },
+  "accuracy": {
+    "model": "gpt2",
+    "reference": "transformers gpt2 (eager attention, fp32)",
+    "batch": 4,
+    "seq": 128,
+    "tol": 0.001,
+    "dtype": "bf16",
+    "eager_bf16_err": 2.280559539794922,
+    "bf16_factor": 2.0,
+    "results": [
+      {
+        "variant": "jax.jit",
+        "max_abs_diff": 1.175994873046875,
+        "argmax_agree": 0.8359375,
+        "ok": true,
+        "first_call_s": 1.944113384000957
+      }
+    ]
+  },
+  "bench": [
+    {
+      "impl": "xla",
+      "config": "default",
+      "contestant": "jax_jit",
+      "scope": "block",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 0.940517398994416,
+      "latency_ms_median": 1.5716060006525367,
+      "latency_ms_p90": 1.995407001231797,
+      "tokens_per_s": 81445.34950035436,
+      "kernels": 23,
+      "mem_ops": 3
+    },
+    {
+      "impl": "xla",
+      "config": "default",
+      "contestant": "jax_jit",
+      "scope": "block",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 0.9743930249969708,
+      "latency_ms_median": 9.43132900283672,
+      "latency_ms_p90": 9.7239300084766,
+      "tokens_per_s": 217148.6117581107,
+      "kernels": 29,
+      "mem_ops": 0
+    },
+    {
+      "impl": "xla",
+      "config": "default",
+      "contestant": "jax_jit",
+      "scope": "model",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 1.1415980089950608,
+      "latency_ms_median": 13.159540998458397,
+      "latency_ms_p90": 13.334340997971594,
+      "tokens_per_s": 9726.783024954657,
+      "kernels": 274,
+      "mem_ops": 36
+    },
+    {
+      "impl": "xla",
+      "config": "default",
+      "contestant": "jax_jit",
+      "scope": "model",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 2.143802388003678,
+      "latency_ms_median": 138.1233534993953,
+      "latency_ms_p90": 138.8839049905073,
+      "tokens_per_s": 14827.326068425973,
+      "kernels": 345,
+      "mem_ops": 0
+    }
+  ],
+  "bench_env": {
+    "default": {
+      "model": "gpt2",
+      "gpu": "NVIDIA GeForce GTX 1660 Ti",
+      "torch": "2.14.1+cu126",
+      "jax": "0.12.1",
+      "python": "3.14.4",
+      "attn_impl": "manual",
+      "torch_blas": "_BlasBackend.Cublas",
+      "torch_tunableop_algos": 0,
+      "xla_flags": "",
+      "inductor_caches_disabled": true,
+      "warmup": 25,
+      "iters": 100
+    }
+  },
+  "ncu": {
+    "default": {
+      "scope": "block",
+      "shape": "4x512",
+      "kernels": [
+        {
+          "idx": 0,
+          "kernel": "input_reduce_fusion_3",
+          "category": "generated",
+          "op": "",
+          "grid": "(512, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 15.296,
+          "read_MB": 3.289952,
+          "write_MB": 0.0992,
+          "tensor_pct": null
+        },
+        {
+          "idx": 1,
+          "kernel": "loop_multiply_fusion",
+          "category": "generated",
+          "op": "",
+          "grid": "(16, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 1.632,
+          "read_MB": 0.052128,
+          "write_MB": 0.0,
+          "tensor_pct": null
+        },
+        {
+          "idx": 2,
+          "kernel": "input_reduce_fusion_2",
+          "category": "generated",
+          "op": "",
+          "grid": "(512, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 13.696,
+          "read_MB": 3.160736,
+          "write_MB": 0.010656,
+          "tensor_pct": null
+        },
+        {
+          "idx": 3,
+          "kernel": "loop_rsqrt_fusion_1",
+          "category": "generated",
+          "op": "",
+          "grid": "(16, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 1.568,
+          "read_MB": 0.013216,
+          "write_MB": 0.0,
+          "tensor_pct": null
+        },
+        {
+          "idx": 4,
+          "kernel": "loop_convert_fusion_3",
+          "category": "generated",
+          "op": "",
+          "grid": "(3072, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 37.184,
+          "read_MB": 3.17504,
+          "write_MB": 5.488576,
+          "tensor_pct": null
+        },
+        {
+          "idx": 5,
+          "kernel": "wrapped_convert",
+          "category": "generated",
+          "op": "",
+          "grid": "(3456, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 40.992,
+          "read_MB": 3.545504,
+          "write_MB": 6.237728,
+          "tensor_pct": null
+        },
+        {
+          "idx": 6,
+          "kernel": "volta_sgemm_128x128_tn",
+          "category": "matmul",
+          "op": "qkv",
+          "grid": "(18, 16, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 1428.384,
+          "read_MB": 52.756672,
+          "write_MB": 18.056,
+          "tensor_pct": null
+        },
+        {
+          "idx": 7,
+          "kernel": "input_transpose_fusion_1",
+          "category": "generated",
+          "op": "",
+          "grid": "(384, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 214.72,
+          "read_MB": 16.494848,
+          "write_MB": 11.844512,
+          "tensor_pct": null
+        },
+        {
+          "idx": 8,
+          "kernel": "input_transpose_fusion",
+          "category": "generated",
+          "op": "",
+          "grid": "(384, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 50.144,
+          "read_MB": 6.497184,
+          "write_MB": 5.48112,
+          "tensor_pct": null
+        },
+        {
+          "idx": 9,
+          "kernel": "volta_sgemm_32x128_nn",
+          "category": "matmul",
+          "op": "q\u00b7k\u1d40",
+          "grid": "(16, 4, 48)",
+          "block": "(256, 1, 1)",
+          "time_us": 633.216,
+          "read_MB": 12.733376,
+          "write_MB": 49.548224,
+          "tensor_pct": null
+        },
+        {
+          "idx": 10,
+          "kernel": "input_reduce_select_fusion",
+          "category": "generated",
+          "op": "",
+          "grid": "(3072, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 303.168,
+          "read_MB": 51.386848,
+          "write_MB": 24.486336,
+          "tensor_pct": null
+        },
+        {
+          "idx": 11,
+          "kernel": "input_reduce_fusion",
+          "category": "generated",
+          "op": "",
+          "grid": "(3072, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 98.08,
+          "read_MB": 25.352864,
+          "write_MB": 0.095648,
+          "tensor_pct": null
+        },
+        {
+          "idx": 12,
+          "kernel": "loop_divide_fusion",
+          "category": "generated",
+          "op": "",
+          "grid": "(24576, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 320.736,
+          "read_MB": 26.65664,
+          "write_MB": 49.532064,
+          "tensor_pct": null
+        },
+        {
+          "idx": 13,
+          "kernel": "volta_sgemm_32x128_nn",
+          "category": "matmul",
+          "op": "att\u00b7v",
+          "grid": "(2, 4, 48)",
+          "block": "(256, 1, 1)",
+          "time_us": 600.704,
+          "read_MB": 81.422848,
+          "write_MB": 5.838144,
+          "tensor_pct": null
+        },
+        {
+          "idx": 14,
+          "kernel": "loop_convert_fusion_2",
+          "category": "generated",
+          "op": "",
+          "grid": "(3072, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 48.928,
+          "read_MB": 6.368672,
+          "write_MB": 5.519392,
+          "tensor_pct": null
+        },
+        {
+          "idx": 15,
+          "kernel": "wrapped_convert_1",
+          "category": "generated",
+          "op": "",
+          "grid": "(1152, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 12.416,
+          "read_MB": 1.20912,
+          "write_MB": 1.575904,
+          "tensor_pct": null
+        },
+        {
+          "idx": 16,
+          "kernel": "volta_sgemm_128x128_tn",
+          "category": "matmul",
+          "op": "attn proj",
+          "grid": "(6, 16, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 489.824,
+          "read_MB": 26.457408,
+          "write_MB": 5.41984,
+          "tensor_pct": null
+        },
+        {
+          "idx": 17,
+          "kernel": "input_convert_reduce_fusion",
+          "category": "generated",
+          "op": "",
+          "grid": "(512, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 47.776,
+          "read_MB": 9.44448,
+          "write_MB": 2.434912,
+          "tensor_pct": null
+        },
+        {
+          "idx": 18,
+          "kernel": "loop_multiply_fusion_1",
+          "category": "generated",
+          "op": "",
+          "grid": "(16, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 1.536,
+          "read_MB": 0.010656,
+          "write_MB": 0.0,
+          "tensor_pct": null
+        },
+        {
+          "idx": 19,
+          "kernel": "input_reduce_fusion_1",
+          "category": "generated",
+          "op": "",
+          "grid": "(512, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 25.632,
+          "read_MB": 6.3072,
+          "write_MB": 0.01104,
+          "tensor_pct": null
+        },
+        {
+          "idx": 20,
+          "kernel": "loop_rsqrt_fusion_1",
+          "category": "generated",
+          "op": "",
+          "grid": "(16, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 1.6,
+          "read_MB": 0.013728,
+          "write_MB": 0.0,
+          "tensor_pct": null
+        },
+        {
+          "idx": 21,
+          "kernel": "loop_convert_fusion_1",
+          "category": "generated",
+          "op": "",
+          "grid": "(3072, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 49.856,
+          "read_MB": 6.396544,
+          "write_MB": 5.522624,
+          "tensor_pct": null
+        },
+        {
+          "idx": 22,
+          "kernel": "wrapped_convert_2",
+          "category": "generated",
+          "op": "",
+          "grid": "(4608, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 71.104,
+          "read_MB": 6.592288,
+          "write_MB": 8.651232,
+          "tensor_pct": null
+        },
+        {
+          "idx": 23,
+          "kernel": "volta_sgemm_128x128_tn",
+          "category": "matmul",
+          "op": "mlp fc",
+          "grid": "(24, 16, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 1914.656,
+          "read_MB": 78.563392,
+          "write_MB": 24.353216,
+          "tensor_pct": null
+        },
+        {
+          "idx": 24,
+          "kernel": "loop_convert_fusion_4",
+          "category": "generated",
+          "op": "",
+          "grid": "(12288, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 151.68,
+          "read_MB": 25.753824,
+          "write_MB": 11.864992,
+          "tensor_pct": null
+        },
+        {
+          "idx": 25,
+          "kernel": "loop_convert_fusion",
+          "category": "generated",
+          "op": "",
+          "grid": "(12288, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 156.384,
+          "read_MB": 12.829088,
+          "write_MB": 24.380832,
+          "tensor_pct": null
+        },
+        {
+          "idx": 26,
+          "kernel": "wrapped_convert_3",
+          "category": "generated",
+          "op": "",
+          "grid": "(4608, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 57.632,
+          "read_MB": 4.904736,
+          "write_MB": 8.641632,
+          "tensor_pct": null
+        },
+        {
+          "idx": 27,
+          "kernel": "volta_sgemm_128x128_tn",
+          "category": "matmul",
+          "op": "mlp proj",
+          "grid": "(6, 16, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 1848.704,
+          "read_MB": 74.58944,
+          "write_MB": 5.395968,
+          "tensor_pct": null
+        },
+        {
+          "idx": 28,
+          "kernel": "loop_convert_fusion_5",
+          "category": "generated",
+          "op": "",
+          "grid": "(3072, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 66.432,
+          "read_MB": 14.052224,
+          "write_MB": 2.515264,
+          "tensor_pct": null
+        }
+      ],
+      "totals": {
+        "matmul_library": {
+          "count": 6,
+          "time_ms": 6.915488,
+          "read_MB": 326.523136,
+          "write_MB": 108.611392,
+          "dram_MB": 435.134528
+        },
+        "matmul_epilogue": {
+          "count": 0,
+          "time_ms": 0.0,
+          "read_MB": 0,
+          "write_MB": 0,
+          "dram_MB": 0
+        },
+        "generated": {
+          "count": 23,
+          "time_ms": 1.788192,
+          "read_MB": 233.50752,
+          "write_MB": 174.393664,
+          "dram_MB": 407.901184
+        },
+        "all": {
+          "count": 29,
+          "time_ms": 8.70368,
+          "read_MB": 560.030656,
+          "write_MB": 283.005056,
+          "dram_MB": 843.035712
+        }
+      }
+    }
+  },
+  "timeline": {
+    "default": {
+      "model": {
+        "kernels_per_call": 345,
+        "wall_ms": 138.38086699979613,
+        "span_ms": 136.70390050000003,
+        "busy_ms": 136.58202750000046,
+        "gaps_ms": 0.12341150000283108,
+        "outside_ms": 1.6924974989635189,
+        "largest_gap_ms": 0.008641000000061468,
+        "largest_gap_between": [
+          "input_transpose_fusion_11",
+          "input_transpose_fusion_12"
+        ],
+        "mean_gap_us": 0.35875436047334613
+      }
+    }
+  },
+  "kernel_map": {},
+  "jax_overhead": null,
+  "estimate": null,
+  "ablation": null,
+  "tk_check": null
+}

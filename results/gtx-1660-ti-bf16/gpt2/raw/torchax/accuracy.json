@@ -1,0 +1,19 @@
+{
+  "model": "gpt2",
+  "reference": "transformers gpt2 (eager attention, fp32)",
+  "batch": 4,
+  "seq": 128,
+  "tol": 0.001,
+  "dtype": "bf16",
+  "eager_bf16_err": 2.280559539794922,
+  "bf16_factor": 2.0,
+  "results": [
+    {
+      "variant": "torchax + jax.jit",
+      "max_abs_diff": 1.4661331176757812,
+      "argmax_agree": 0.861328125,
+      "ok": true,
+      "first_call_s": 2.17381288499746
+    }
+  ]
+}

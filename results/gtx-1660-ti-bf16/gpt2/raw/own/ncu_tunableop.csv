@@ -1,0 +1,10 @@
+contestant,idx,kernel,grid,block,time_us,read_MB,write_MB,tensor_pct
+own_compile,0,own_row_ln_1_0,"(2048, 1, 1)","(256, 1, 1)",38.368,3.2064,2.486656,
+own_compile,1,"void magma_sgemmEx_kernel<float, __nv_bfloat16, __nv_bfloat16, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(36, 32, 1)","(8, 16, 1)",2423.904,122.338688,9.657856,
+own_compile,2,own_attention_1,"(8, 48, 1)","(256, 1, 1)",734.976,10.875808,2.70336,
+own_compile,3,"void magma_sgemmEx_kernel<float, __nv_bfloat16, __nv_bfloat16, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(12, 32, 1)","(8, 16, 1)",815.968,8.398272,2.6056,
+own_compile,4,own_row_add_ln_2_2,"(2048, 1, 1)","(256, 1, 1)",52.16,6.46592,5.552032,
+own_compile,5,"void magma_sgemmEx_kernel<float, __nv_bfloat16, __nv_bfloat16, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(48, 32, 1)","(8, 16, 1)",3209.984,155.134848,12.21392,
+own_compile,6,"void cublasLt::globalKernel<8, 32, __nv_bfloat16, __nv_bfloat16, float, 1, 0, 8>(int, int, long, T3 *, cublasLtEpilogue_t, int, T4 *, long, void *, long, long, long, T5 *, long, int *)","(384, 2, 1)","(8, 32, 1)",109.984,13.324224,11.841248,
+own_compile,7,"void magma_sgemmEx_kernel<float, __nv_bfloat16, __nv_bfloat16, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(12, 32, 1)","(8, 16, 1)",3207.2,91.204928,2.938016,
+own_compile,8,own_pointwise_add_3,"(6144, 1, 1)","(256, 1, 1)",42.112,6.310816,2.594304,

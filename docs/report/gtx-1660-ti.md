@@ -43,7 +43,7 @@ uv run scripts/3_pipeline/report.py --collect none     # this file
 - Per block (ncu), Inductor + TunableOp vs XLA: matmul library time 7.31 vs 6.93 ms; generated kernels 9 vs 16, 1.09 vs 1.49 ms (-27%), 263 vs 361 MB DRAM (-27%).
 - MLP output projection (one block): Inductor default `volta_sgemm_64x64_tn` reads 659 MB in 6.23 ms; XLA `volta_sgemm_128x128_tn` reads 73 MB in 1.84 ms.
 - Timeline, full model: mean gap between kernels XLA 0.4 µs vs Inductor 2.1 µs; time outside kernels per call XLA 1.62 ms vs Inductor 0.94 ms.
-- JAX per-call cost of `x + 1`: 0.19–0.29 ms for outputs ≤ 2 MB, 1.45–1.45 ms for ≥ 8 MB (the step lies in between; see the table).
+- JAX per-call cost of `x + 1`: 0.19–0.29 ms for outputs ≤ 2 MB, 1.45 ms for ≥ 8 MB (the step lies in between; see the table).
 - Cold compile, full model: XLA 1.8 s, Inductor 9.6 s, Inductor forced autotune 224 s.
 
 <a id="accuracy"></a>

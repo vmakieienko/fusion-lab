@@ -180,8 +180,9 @@ def build(slug: str, S: dict) -> str:
         small = [r["hold_median_ms"] for r in rows if r["size_mb"] <= 2]
         big = [r["hold_median_ms"] for r in rows if r["size_mb"] >= 8]
         if small and big:
-            kn.append(f"JAX per-call cost of `x + 1`: {min(small):.2f}–{max(small):.2f} ms for outputs ≤ 2 MB, "
-                      f"{min(big):.2f}–{max(big):.2f} ms for ≥ 8 MB (the step lies in between; see the table).")
+            rng = lambda v: f"{min(v):.2f}" if f"{min(v):.2f}" == f"{max(v):.2f}" else f"{min(v):.2f}–{max(v):.2f}"
+            kn.append(f"JAX per-call cost of `x + 1`: {rng(small)} ms for outputs ≤ 2 MB, "
+                      f"{rng(big)} ms for ≥ 8 MB (the step lies in between; see the table).")
     cx, ci, ca = (row(*a) for a in (("xla", "default"), ("inductor", "default"), ("inductor", "autotune")))
     kn.append(f"Cold compile, full model: XLA {f(cx and cx['compile_s'], '.1f')} s, Inductor {f(ci and ci['compile_s'], '.1f')} s, "
               f"Inductor forced autotune {f(ca and ca['compile_s'], '.0f')} s.")

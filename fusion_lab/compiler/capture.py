@@ -110,29 +110,29 @@ def lower(ep: torch.export.ExportedProgram) -> Graph:
         if t is operator.getitem:
             r = a[0][a[1]]
         elif t in (aten.view.default, aten._unsafe_view.default, aten.reshape.default):
-            r = ir.meta_view(a[0], lambda m: m.reshape(a[1]), src)
+            r = ir.meta_view(a[0], lambda m, s=tuple(a[1]): m.view(s), src)
         elif t is aten.permute.default:
-            r = ir.meta_view(a[0], lambda m: m.permute(a[1]), src)
+            r = ir.meta_view(a[0], lambda m, p=tuple(a[1]): m.permute(p), src)
         elif t is aten.transpose.int:
-            r = ir.meta_view(a[0], lambda m: m.transpose(a[1], a[2]), src)
+            r = ir.meta_view(a[0], lambda m, i=a[1], j=a[2]: m.transpose(i, j), src)
         elif t is aten.t.default:
             r = ir.meta_view(a[0], lambda m: m.t(), src)
         elif t is aten.expand.default:
-            r = ir.meta_view(a[0], lambda m: m.expand(a[1]), src)
+            r = ir.meta_view(a[0], lambda m, s=tuple(a[1]): m.expand(s), src)
         elif t is aten.unsqueeze.default:
-            r = ir.meta_view(a[0], lambda m: m.unsqueeze(a[1]), src)
+            r = ir.meta_view(a[0], lambda m, d=a[1]: m.unsqueeze(d), src)
         elif t is aten.squeeze.dim:
-            r = ir.meta_view(a[0], lambda m: m.squeeze(a[1]), src)
+            r = ir.meta_view(a[0], lambda m, d=a[1]: m.squeeze(d), src)
         elif t is aten.select.int:
-            r = ir.meta_view(a[0], lambda m: m.select(a[1], a[2]), src)
+            r = ir.meta_view(a[0], lambda m, d=a[1], i=a[2]: m.select(d, i), src)
         elif t is aten.slice.Tensor:
             dim, start, end, step = (list(a[1:]) + [0, None, None, 1][len(a) - 1:])[:4]
-            r = ir.meta_view(a[0], lambda m: m[(slice(None),) * (dim % m.dim()) + (slice(start, end, step),)], src)
+            r = ir.meta_view(a[0], lambda m, d=dim, sl=slice(start, end, step): m[(slice(None),) * (d % m.dim()) + (sl,)], src)
         elif t in (aten.split_with_sizes.default, aten.split.Tensor):
             dim = a[2] if len(a) > 2 else 0
             sizes = [o.shape[dim] for o in val]
             starts = [sum(sizes[:i]) for i in range(len(sizes))]
-            r = tuple(ir.meta_view(a[0], lambda m, s=s, n=n: m.narrow(dim, s, n), src) for s, n in zip(starts, sizes))
+            r = tuple(ir.meta_view(a[0], lambda m, s=s, n=n, d=dim: m.narrow(d, s, n), src) for s, n in zip(starts, sizes))
         elif t in (aten.clone.default, aten.alias.default, aten.contiguous.default, aten.detach.default):
             r = a[0]
         elif t in (aten.add.Tensor, aten.sub.Tensor, aten.mul.Tensor, aten.div.Tensor):

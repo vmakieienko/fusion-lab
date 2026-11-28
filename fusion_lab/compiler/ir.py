@@ -62,7 +62,7 @@ class Node:
 
     def __repr__(self) -> str:
         ins = ", ".join(f"%{i.id}" for i in self.inputs)
-        extra = {k: v for k, v in self.attrs.items() if k not in ("value", "fn")}
+        extra = {k: v for k, v in self.attrs.items() if k not in ("value", "fn", "vfn", "name")}
         if self.op == "scalar":
             extra["value"] = self.attrs["value"]
         return f"{self.name}({ins}) {list(self.shape)} {str(self.dtype).removeprefix('torch.')} {extra or ''}".rstrip()
@@ -96,14 +96,21 @@ class Graph:
 # Constructors (used by capture and the passes)
 # ---------------------------------------------------------------------------
 
-def view(x: Node, shape, strides, offset: int = 0, src: str = "") -> Node:
-    return Node("view", [x], tuple(shape), x.dtype, {"strides": tuple(strides), "offset": int(offset)}, src)
+def view(x: Node, shape, strides, offset: int = 0, src: str = "", vfn=None) -> Node:
+    attrs = {"strides": tuple(strides), "offset": int(offset)}
+    if vfn is not None:
+        attrs["vfn"] = vfn             # the PyTorch view op, kept so views can be composed
+    return Node("view", [x], tuple(shape), x.dtype, attrs, src)
 
 
 def meta_view(x: Node, fn, src: str = "") -> Node:
-    """Apply a PyTorch view op `fn` to x's logical layout and record the resulting map."""
+    """Apply a PyTorch view op `fn` to x's logical layout and record the resulting map.
+
+    `fn` must only use true view ops (view, permute, expand, narrow, ...), never reshape, so
+    that applying it to an already strided tensor fails instead of silently copying.
+    """
     m = fn(torch.empty(x.shape, dtype=x.dtype, device="meta"))
-    return view(x, m.shape, m.stride(), m.storage_offset(), src)
+    return view(x, m.shape, m.stride(), m.storage_offset(), src, fn)
 
 
 def broadcast(x: Node, shape, src: str = "") -> Node:
@@ -111,7 +118,7 @@ def broadcast(x: Node, shape, src: str = "") -> Node:
     if x.shape == shape:
         return x
     lead = len(shape) - len(x.shape)
-    return meta_view(x, lambda m: m.reshape((1,) * lead + tuple(x.shape)).expand(shape), src)
+    return meta_view(x, lambda m, v=(1,) * lead + tuple(x.shape), s=shape: m.view(v).expand(s), src)
 
 
 def pointwise(fn: str, inputs: list[Node], src: str = "", dtype=None) -> Node:

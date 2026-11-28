@@ -28,7 +28,7 @@ import sys
 import time
 from pathlib import Path
 
-CONTESTANTS = ("torch_eager", "torch_compile", "jax_jit", "own_compile")
+CONTESTANTS = ("torch_eager", "torch_compile", "jax_jit", "own_compile", "torchax_jit")
 
 
 def main() -> int:
@@ -55,7 +55,7 @@ def main() -> int:
     import torch
     from torch.profiler import ProfilerActivity, profile
 
-    from fusion_lab.bench import Models, _inputs, configure_torch_blas, make_runner
+    from fusion_lab.bench import Models, _inputs, configure_torch_blas, is_gpu_event, make_runner
 
     configure_torch_blas(args.torch_blas, args.torch_tunableop)
     torch.backends.cuda.matmul.allow_tf32 = False
@@ -86,7 +86,7 @@ def main() -> int:
 
         events = sorted(
             (e.time_range.start, e.time_range.end, e.name) for e in prof.events()
-            if e.device_type.name == "CUDA" and not e.name.startswith(("Memset", "Memcpy")))
+            if is_gpu_event(e) and not e.name.startswith(("Memset", "Memcpy")))
         groups, cur = [], None
         for ev in events:
             if "spin_kernel" in ev[2]:

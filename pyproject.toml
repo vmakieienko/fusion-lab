@@ -9,6 +9,7 @@ dependencies = [
     "transformers>=4.40",
     "jax[cuda12]>=0.4.26",
     "cuda-bindings>=12.6",   # NVRTC + driver API for the own compiler (Stage 4)
+    "torchax==0.0.14.dev20261108",   # PyTorch on JAX (Stage 5). 0.0.13 does not import on torch 2.14
 ]
 
 [build-system]

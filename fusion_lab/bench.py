@@ -20,7 +20,8 @@ Scopes:
   "model"  the full 12-layer model, input [B, T] token ids -> logits
 
 Contestants: torch_eager, torch_compile (Inductor, default mode), jax_jit, own_compile (the
-Stage 4 compiler, fusion_lab.compiler), and opt-in torch_compile_autotune (Inductor
+Stage 4 compiler, fusion_lab.compiler), torchax_jit (the PyTorch model through XLA via torchax,
+Stage 5), and opt-in torch_compile_autotune (Inductor
 max-autotune with the small-GPU check bypassed).
 """
 
@@ -43,7 +44,7 @@ from fusion_lab.torch_gpt2 import GPT2
 
 Runner = Callable[[], None]
 
-CONTESTANTS = ("torch_eager", "torch_compile", "jax_jit", "own_compile")
+CONTESTANTS = ("torch_eager", "torch_compile", "jax_jit", "own_compile", "torchax_jit")
 # Opt-in: Inductor with matmul autotuning forced on. Compiles take minutes per shape.
 EXTRA_CONTESTANTS = ("torch_compile_autotune",)
 
@@ -110,6 +111,13 @@ class Result:
 # Measurement
 # ---------------------------------------------------------------------------
 
+def is_gpu_event(e) -> bool:
+    """A GPU activity record from torch.profiler. Normally its device type is CUDA; once
+    torchax is imported (it renames PyTorch's private backend to "jax"), the same CUPTI
+    records come back labelled with the private backend's device type instead."""
+    return e.device_type != torch.autograd.DeviceType.CPU
+
+
 def count_kernels(run: Runner, calls: int = 3) -> tuple[int, int, dict[str, int]]:
     """Run `calls` times under CUPTI; return (kernels, memset/memcpy ops, kernel name histogram)
     of the last call.
@@ -123,7 +131,7 @@ def count_kernels(run: Runner, calls: int = 3) -> tuple[int, int, dict[str, int]
             torch.cuda._sleep(1)
             torch.cuda.synchronize()
             run()
-    events = sorted((e.time_range.start, e.name) for e in prof.events() if e.device_type.name == "CUDA")
+    events = sorted((e.time_range.start, e.name) for e in prof.events() if is_gpu_event(e))
     marks = [i for i, (_, n) in enumerate(events) if "spin_kernel" in n]
     if not marks:
         raise RuntimeError("count_kernels: marker kernel not recorded")
@@ -180,7 +188,7 @@ def _inputs(scope: str, batch: int, seq: int, seed: int = 0) -> np.ndarray:
 
 
 def make_runner(contestant: str, scope: str, models: Models, x_np: np.ndarray) -> Runner:
-    if contestant.startswith("torch"):
+    if contestant.startswith("torch_"):
         module = models.torch_model if scope == "model" else models.torch_model.transformer.h[0]
         if contestant == "torch_compile":
             torch._dynamo.reset()
@@ -225,6 +233,17 @@ def make_runner(contestant: str, scope: str, models: Models, x_np: np.ndarray) -
 
         def run() -> None:
             jax.block_until_ready(fn(params, x))
+        return run
+
+    if contestant == "torchax_jit":
+        from fusion_lab.torchax_gpt2 import torchax_function
+
+        module = models.torch_model if scope == "model" else models.torch_model.transformer.h[0]
+        fn, states = torchax_function(module)
+        x = jnp.asarray(x_np.astype(np.int32) if scope == "model" else x_np)
+
+        def run() -> None:
+            jax.block_until_ready(fn(states, x))
         return run
 
     raise ValueError(f"unknown contestant {contestant!r}")

@@ -8,6 +8,7 @@ Hugging Face transformers (GPT2LMHeadModel, eager attention, fp32):
   inductor   torch.compile (TorchInductor)    attn_impl="manual" and "sdpa"
   xla        jax.jit (XLA)
   own        the Stage 4 compiler (fusion_lab.compiler)   attn_impl="manual"
+  torchax    the PyTorch model through XLA via torchax    attn_impl="manual"
 
 Reports max |logits - reference| and the fraction of positions whose argmax agrees.
 All must be within --tol. Matmuls are kept in true fp32 (no TF32) on both sides.
@@ -27,7 +28,7 @@ from pathlib import Path
 # Let PyTorch and JAX share the GPU: no XLA up-front preallocation.
 os.environ.setdefault("XLA_PYTHON_CLIENT_PREALLOCATE", "false")
 
-IMPLS = ("eager", "inductor", "xla", "own")
+IMPLS = ("eager", "inductor", "xla", "own", "torchax")
 
 
 def compare(label: str, logits, ref, tol: float, first_call_s: float | None) -> dict:
@@ -113,6 +114,16 @@ def main() -> int:
         torch.cuda.synchronize()
         results.append(compare("own compiler", out.cpu().numpy(), ref, args.tol, time.perf_counter() - t0))
         del model, compiled, out
+        torch.cuda.empty_cache()
+
+    if "torchax" in args.impl:
+        from fusion_lab.torchax_gpt2 import torchax_function
+        model = GPT2.from_pretrained("gpt2", attn_impl="manual").to(device)
+        fn, states = torchax_function(model)
+        t0 = time.perf_counter()
+        out = jax.block_until_ready(fn(states, jnp.asarray(idx_np.astype(np.int32))))
+        results.append(compare("torchax + jax.jit", np.asarray(out), ref, args.tol, time.perf_counter() - t0))
+        del model, fn, states, out
         torch.cuda.empty_cache()
 
     if "xla" in args.impl:

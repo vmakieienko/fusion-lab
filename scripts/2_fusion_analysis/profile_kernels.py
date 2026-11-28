@@ -32,7 +32,7 @@ import sys
 from pathlib import Path
 
 METRICS = ["gpu__time_duration.sum", "dram__bytes_read.sum", "dram__bytes_write.sum"]
-CONTESTANTS = ("torch_eager", "torch_compile", "jax_jit", "own_compile")
+CONTESTANTS = ("torch_eager", "torch_compile", "jax_jit", "own_compile", "torchax_jit")
 
 
 def find_ncu() -> str:

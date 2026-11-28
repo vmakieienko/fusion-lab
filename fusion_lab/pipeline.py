@@ -38,9 +38,10 @@ REPORTS = ROOT / "docs" / "report"
 SHAPES = ["1x128", "8x128", "1x512", "4x512"]
 PROFILE_SHAPE = "4x512"          # shape for ncu, timeline and the configuration comparison
 KERNEL_MAP_SHAPES = ["1x128", "4x512"]
-IMPLS = ("eager", "inductor", "xla", "own")
+IMPLS = ("eager", "inductor", "xla", "own", "torchax")
 IMPL_LABELS = {"eager": "PyTorch eager", "inductor": "TorchInductor (torch.compile)", "xla": "XLA (jax.jit)",
-               "own": "own compiler (fusion_lab.compiler)"}
+               "own": "own compiler (fusion_lab.compiler)",
+               "torchax": "XLA via torchax (unchanged PyTorch model)"}
 
 # Matmuls of one transformer block, in launch order (same order for every implementation).
 BLOCK_MATMULS = ["qkv", "q·kᵀ", "att·v", "attn proj", "mlp fc", "mlp proj"]
@@ -103,6 +104,12 @@ CONFIGS: dict[str, list[Config]] = {
         Config("tunableop", "own TunableOp", "own_compile", "cuBLASLt with TunableOp: 8 candidates timed per matmul shape",
                TUNABLEOP, ncu=True, timeline=True),
     ],
+    "torchax": [
+        Config("default", "torchax", "torchax_jit", "the PyTorch model traced through torchax, jax.jit defaults (as XLA)",
+               ncu=True, timeline=True),
+        Config("no_autotune", "torchax no-autotune", "torchax_jit", "--xla_gpu_autotune_level=0: cuBLASLt, heuristic algorithm",
+               xla_flags="--xla_gpu_autotune_level=0", ncu=True),
+    ],
 }
 
 
@@ -148,7 +155,7 @@ def trials(impl: str) -> list[Trial]:
                 ts.append(Trial(f"timeline_{c.name}_{s}", "2_fusion_analysis/timeline.py",
                                 ["--scope", s, "--shape", PROFILE_SHAPE, "--contestants", c.contestant,
                                  *c.torch_args, "--out", "{out}"], f"timeline_{c.name}_{s}.json", **common))
-    if impl in ("inductor", "xla", "own"):
+    if impl in ("inductor", "xla", "own", "torchax"):
         for shape in KERNEL_MAP_SHAPES:
             ts.append(Trial(f"kernels_block_{shape}", "2_fusion_analysis/dump_kernels.py",
                             ["--compiler", impl, "--scope", "block", "--shape", shape,
@@ -391,7 +398,7 @@ def impl_markdown(s: dict) -> str:
 
 
 def kernel_map_table(impl: str, ks: list[dict]) -> str:
-    if impl in ("xla", "own"):
+    if impl in ("xla", "own", "torchax"):
         return table(["#", "kernel", "kind", "output", "model ops"],
                      [[i, f"`{k['name']}`", k["kind"], f"`{k['shape']}`", "<br>".join(k["ops"])] for i, k in enumerate(ks)], "rllll")
     return table(["#", "kernel", "kind", "FX source nodes", "ATen ops"],

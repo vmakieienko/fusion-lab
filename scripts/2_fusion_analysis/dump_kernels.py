@@ -35,7 +35,7 @@ def parse_args():
     parser.add_argument("--scope", choices=["block", "model"], default="block")
     parser.add_argument("--shape", default="1x128", help="BATCHxSEQ")
     parser.add_argument("--out", type=Path, default=Path("results/adhoc/dumps"))
-    parser.add_argument("--compiler", choices=["both", "inductor", "xla", "own"], default="both")
+    parser.add_argument("--compiler", choices=["both", "inductor", "xla", "own", "torchax"], default="both")
     parser.add_argument("--json", type=Path, default=None, help="also write the kernel lists as JSON")
     parser.add_argument("--xla-dump-dir", type=Path, default=None,
                         help="also pass --xla_dump_to (buffer assignment, per-pass dumps)")
@@ -233,6 +233,19 @@ def main() -> int:
         (out_dir / "xla_hlo_optimized.txt").write_text(hlo)
         xla = xla_kernels(hlo)
 
+    tx = None
+    if args.compiler == "torchax":
+        from fusion_lab.torchax_gpt2 import torchax_function
+        model = GPT2.from_pretrained("gpt2").cuda()
+        module = model if args.scope == "model" else model.transformer.h[0]
+        fn, states = torchax_function(module)
+        x = jnp.asarray(x_np.astype(np.int32) if args.scope == "model" else x_np)
+        lowered = fn.lower(states, x)
+        (out_dir / "torchax_hlo_before.txt").write_text(lowered.as_text(dialect="hlo"))
+        hlo = lowered.compile().as_text()
+        (out_dir / "torchax_hlo_optimized.txt").write_text(hlo)
+        tx = xla_kernels(hlo)
+
     own = None
     if args.compiler == "own":
         from fusion_lab import compiler
@@ -245,15 +258,16 @@ def main() -> int:
                  "| # | step | kind | shape | model ops |", "|--:|---|---|---|---|"]
         lines += [f"| {i} | `{k['name']}` | {k['kind']} | `{k['shape']}` | {'<br>'.join(k['ops'])} |" for i, k in enumerate(own)]
         (out_dir / "kernels_own.md").write_text("\n".join(lines) + "\n")
-    else:
+    elif tx is None:
         (out_dir / "kernels.md").write_text(kernels_md(f"{args.scope}, batch={batch}, seq={seq}", xla, ind))
     if args.json:
         args.json.parent.mkdir(parents=True, exist_ok=True)
         args.json.write_text(json.dumps({"scope": args.scope, "batch": batch, "seq": seq,
                                          **({"xla": xla} if xla is not None else {}),
                                          **({"inductor": ind} if ind is not None else {}),
-                                         **({"own": own} if own is not None else {})}, indent=2))
-    counts = ", ".join(f"{n}: {len(k)} kernels" for n, k in (("XLA", xla), ("Inductor", ind), ("own", own)) if k is not None)
+                                         **({"own": own} if own is not None else {}),
+                                         **({"torchax": tx} if tx is not None else {})}, indent=2))
+    counts = ", ".join(f"{n}: {len(k)} kernels" for n, k in (("XLA", xla), ("Inductor", ind), ("own", own), ("torchax", tx)) if k is not None)
     print(f"wrote {out_dir}/  ({counts})")
     return 0
 

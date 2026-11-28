@@ -7,7 +7,8 @@ This page profiles every kernel to find out why.
 **Short answer: kernel fusion isn't what separates them, matmul selection is.** XLA autotunes
 its cuBLASLt matmul algorithms at compile time; Inductor calls cuBLAS with heuristic algorithm
 choice and can't autotune on this GPU. Turn XLA's autotuning off and it runs at Inductor's
-speed.
+speed. Give PyTorch autotuned cuBLASLt matmuls too (TunableOp) and Inductor is *faster* than
+XLA, because its fusion is better.
 
 ## Method
 
@@ -107,11 +108,57 @@ on the attention batched matmuls (0.36–0.39 ms vs 0.60–0.65 ms for cuBLAS). 
 set simply doesn't contain the algorithm XLA finds: it autotunes *which implementation*, while
 XLA autotunes *which cuBLASLt algorithm*.
 
+## Experiment: the same autotuned matmuls on both sides
+
+PyTorch has its own runtime GEMM autotuner, TunableOp (`torch.cuda.tunable`). On the first
+call of each matmul shape it times up to N cuBLASLt heuristic candidates and keeps the fastest:
+the same kind of search XLA runs at compile time. It applies to matmuls routed through
+cuBLASLt, so it is combined with `--torch-blas cublaslt`. Inductor's library `mm` and `bmm`
+calls go through it as well.
+
+```bash
+uv run scripts/bench.py --scope both --shapes 4x512 --contestants torch_eager torch_compile \
+    --torch-blas cublaslt --torch-tunableop 8
+uv run scripts/profile_kernels.py --contestants torch_eager torch_compile \
+    --torch-blas cublaslt --torch-tunableop 8 --tag tunableop
+```
+
+Raw data: `results/exp_torch_tunableop{8,64}_4x512.json`, `results/ncu_block_4x512_tunableop.csv`.
+
+Median latency, 4×512:
+
+| | block | full model |
+|---|--:|--:|
+| **Inductor, cuBLASLt + TunableOp** | **8.4 ms** | **131.7 ms** |
+| XLA (autotuned cuBLASLt) | 9.2 ms | 136.1 ms |
+| eager, cuBLASLt + TunableOp | 9.5 ms | 146.0 ms |
+
+64 candidates instead of 8 change nothing (8.4 / 131.2 ms). **With matmuls on equal footing,
+Inductor is faster than XLA**: by 9% per block and 3% for the full model.
+
+Per-kernel profile of one block, Inductor + TunableOp vs XLA:
+
+| | matmul time | matmul DRAM read | other kernels | other time | other DRAM read + write | sum |
+|---|--:|--:|--:|--:|--:|--:|
+| Inductor + TunableOp | 7.22 ms | 334 MB | 9 | **1.09 ms** | **263 MB** | 8.31 ms |
+| XLA | 6.91 ms | 298 MB | 16 | 1.46 ms | 356 MB | 8.38 ms |
+
+The large linear layers now run the same cuBLAS kernel (`volta_sgemm_128x128_tn`, same grid)
+on both sides. XLA keeps a 0.3 ms matmul edge: for mlp proj Inductor gets a split-K variant
+(grid z = 4, 2.08 vs 1.85 ms), and its two attention `bmm` calls still use the classic cuBLAS
+kernels. What remains is fusion. **Inductor's generated kernels take 25% less time and move 26%
+fewer bytes than XLA's**: one-pass LayerNorm (1 kernel vs 5) and online softmax (1 vs 3).
+
+The kernel-time sums are almost equal (8.31 vs 8.38 ms), yet in the benchmark Inductor is 0.8 ms
+faster per block. Something outside the kernels costs XLA time: gaps between launches, which
+there are more of with 24 kernels than with 15. Nsight Systems shows the timeline; that is the
+next step.
+
 ## What this means for the comparison
 
 - On this hardware the result is decided by **matmul algorithm selection**, an area that sits next
-  to fusion but isn't fusion. Forcing Inductor's own autotuning doesn't close the gap (see above);
-  a fair *fusion* comparison has to hold the matmuls fixed.
+  to fusion but isn't fusion. Forcing Inductor's own autotuning doesn't close the gap; giving
+  PyTorch autotuned cuBLASLt (TunableOp) does, and then Inductor is ahead.
 - On those generated kernels, **Inductor's fusion is better** for this block: 9 kernels and
   263 MB of traffic against XLA's 16 kernels and 356 MB. The differences are where Stage 2.1
   pointed: LayerNorm (1 kernel vs 5) and softmax (1 vs 3).
@@ -122,5 +169,5 @@ XLA autotunes *which cuBLASLt algorithm*.
 
 ## Next
 
-- Fix the matmul library on both sides (cuBLASLt, autotuned) to isolate the fusion difference.
+- Nsight Systems timeline: where do XLA's extra 0.8 ms per block outside the kernels go?
 - Profile the generated kernels in detail: achieved DRAM bandwidth vs peak for LayerNorm and softmax.

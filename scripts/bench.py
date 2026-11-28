@@ -10,6 +10,8 @@ Usage:
     uv run scripts/bench.py --scope model --shapes 4x512 --torch-blas cublaslt --out /tmp/b.json
     uv run scripts/bench.py --scope model --shapes 4x512 --contestants torch_compile_autotune \
         --torch-blas cublaslt --out /tmp/c.json
+    uv run scripts/bench.py --scope model --shapes 4x512 --torch-blas cublaslt --torch-tunableop 64 \
+        --out /tmp/d.json
 
 Shapes are BATCHxSEQ. See fusion_lab/bench.py for what each column means.
 """
@@ -44,6 +46,9 @@ def main() -> int:
     parser.add_argument("--iters", type=int, default=100)
     parser.add_argument("--torch-blas", choices=["default", "cublas", "cublaslt"], default="default",
                         help="BLAS library PyTorch uses for matmuls (eager and Inductor's extern mm)")
+    parser.add_argument("--torch-tunableop", type=int, default=0, metavar="N",
+                        help="enable PyTorch TunableOp: time N cuBLASLt candidates per matmul shape "
+                             "on first use and keep the fastest (needs --torch-blas cublaslt)")
     parser.add_argument("--xla-autotune-level", type=int, default=None,
                         help="XLA --xla_gpu_autotune_level; 0 disables GEMM algorithm autotuning")
     parser.add_argument("--out", type=Path, default=Path("results/bench.json"))
@@ -61,10 +66,11 @@ def main() -> int:
     import jax
     import torch
 
-    from fusion_lab.bench import HEADER, Models, run_benchmark
+    from fusion_lab.bench import HEADER, Models, configure_torch_blas, run_benchmark
 
-    if args.torch_blas != "default":
-        torch.backends.cuda.preferred_blas_library(args.torch_blas)
+    if args.torch_tunableop and args.torch_blas != "cublaslt":
+        parser.error("--torch-tunableop tunes cuBLASLt candidates; add --torch-blas cublaslt")
+    configure_torch_blas(args.torch_blas, args.torch_tunableop)
 
     shapes = [parse_shape(s) for s in args.shapes]
     scopes = ["block", "model"] if args.scope == "both" else [args.scope]
@@ -76,6 +82,7 @@ def main() -> int:
         "python": platform.python_version(),
         "attn_impl": args.attn_impl,
         "torch_blas": str(torch.backends.cuda.preferred_blas_library()),
+        "torch_tunableop_algos": args.torch_tunableop,
         "xla_flags": os.environ.get("XLA_FLAGS", ""),
         "inductor_caches_disabled": os.environ["TORCHINDUCTOR_FORCE_DISABLE_CACHES"] == "1",
         "warmup": args.warmup,

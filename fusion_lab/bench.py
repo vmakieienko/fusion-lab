@@ -47,6 +47,28 @@ CONTESTANTS = ("torch_eager", "torch_compile", "jax_jit")
 EXTRA_CONTESTANTS = ("torch_compile_autotune",)
 
 
+def configure_torch_blas(blas: str = "default", tunableop_algos: int = 0) -> None:
+    """Pick PyTorch's matmul library and optionally enable TunableOp.
+
+    blas: "default" | "cublas" | "cublaslt" (torch.backends.cuda.preferred_blas_library).
+    tunableop_algos > 0: on the first call of each matmul shape, time that many cuBLASLt
+    heuristic candidates and keep the fastest (requires blas="cublaslt"). This is the
+    PyTorch counterpart of XLA's compile-time GEMM autotuning. Results go to a fresh temp
+    file, so every run tunes from scratch.
+    """
+    if blas != "default":
+        torch.backends.cuda.preferred_blas_library(blas)
+    if tunableop_algos:
+        if blas != "cublaslt":
+            raise ValueError("TunableOp tunes cuBLASLt candidates on CUDA; use blas='cublaslt'")
+        import os
+        import tempfile
+        torch.cuda.tunable.enable(True)
+        torch.cuda.tunable.tuning_enable(True)
+        torch.cuda.tunable.set_cublaslt_requested_algo_count(tunableop_algos)
+        torch.cuda.tunable.set_filename(os.path.join(tempfile.mkdtemp(), "tunableop.csv"))
+
+
 def force_inductor_gemm_autotune() -> None:
     """Let Inductor autotune matmuls on GPUs it considers too small.
 

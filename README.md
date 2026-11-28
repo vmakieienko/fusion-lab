@@ -35,7 +35,7 @@ concrete.
 - [x] Map each compiler's kernels back to model operations (attention, MLP, LayerNorm, residuals, GELU): [docs/stage2_kernel_map.md](docs/stage2_kernel_map.md)
 - [x] Estimate global-memory traffic per kernel and per block; identify fusion opportunities each compiler takes or misses: [docs/stage2_profile.md](docs/stage2_profile.md)
 - [x] Force Inductor's matmul autotuning on this small GPU and add it as a contestant (`torch_compile_autotune`)
-- [ ] Give both compilers the same autotuned cuBLAS/cuBLASLt matmuls, so the remaining difference is fusion
+- [x] Give both compilers the same autotuned cuBLAS/cuBLASLt matmuls, so the remaining difference is fusion (PyTorch TunableOp)
 - [ ] Profile with Nsight Systems / Nsight Compute (Nsight Compute done in docs/stage2_profile.md)
 - [ ] Write up findings, with per-block tables and diagrams
 
@@ -98,8 +98,9 @@ GTX 1660 Ti, fp32, `attn_impl="manual"`, cold compiles (Inductor caches disabled
 What stands out so far, to be explained in Stage 2:
 
 - **Explained in [docs/stage2_profile.md](docs/stage2_profile.md):** XLA's lead comes from compile-time
-  matmul autotuning, not fusion. With autotuning off it is as slow as Inductor; on the kernels
-  each compiler generates itself, Inductor's fusion moves 26% fewer bytes.
+  matmul autotuning, not fusion. With autotuning off it is as slow as Inductor. Give PyTorch
+  autotuned cuBLASLt matmuls too (TunableOp) and Inductor wins: 131.7 vs 136.1 ms for the full
+  model at 4×512, since its fused kernels are 25% faster and move 26% fewer bytes.
 - **XLA is fastest at every shape but the smallest**, by up to ~1.6× on the full model, even though it
   launches the **most** kernels (e.g. 281 vs 158 for Inductor at 4×512). Fewer kernels is not the
   whole story; what each kernel reads and writes matters more.

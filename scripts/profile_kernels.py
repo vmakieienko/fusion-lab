@@ -15,6 +15,9 @@ Writes results/ncu_<scope>_<B>x<T>.csv and prints a per-contestant summary.
 
 Usage:
     uv run scripts/profile_kernels.py --scope block --shape 4x512
+    # PyTorch matmuls through autotuned cuBLASLt (TunableOp), as XLA does:
+    uv run scripts/profile_kernels.py --contestants torch_compile --torch-blas cublaslt \
+        --torch-tunableop 8 --tag tunableop
 Needs ncu on PATH, in $NCU, or under /opt/nvidia/nsight-compute/.
 """
 
@@ -43,14 +46,15 @@ def find_ncu() -> str:
     return found[-1]
 
 
-def child(contestant: str, scope: str, batch: int, seq: int) -> None:
+def child(contestant: str, scope: str, batch: int, seq: int, blas: str, tunableop: int) -> None:
     """Runs inside ncu: compile, warm up, then profile exactly one call."""
     os.environ.setdefault("XLA_PYTHON_CLIENT_PREALLOCATE", "false")
     import jax
     import torch
 
-    from fusion_lab.bench import Models, _inputs, make_runner
+    from fusion_lab.bench import Models, _inputs, configure_torch_blas, make_runner
 
+    configure_torch_blas(blas, tunableop)
     torch.backends.cuda.matmul.allow_tf32 = False
     torch.backends.cudnn.allow_tf32 = False
     jax.config.update("jax_default_matmul_precision", "highest")
@@ -73,10 +77,12 @@ def child(contestant: str, scope: str, batch: int, seq: int) -> None:
     torch.cuda.profiler.stop()
 
 
-def profile(ncu: str, contestant: str, scope: str, batch: int, seq: int) -> list[dict]:
+def profile(ncu: str, contestant: str, scope: str, batch: int, seq: int,
+            blas: str, tunableop: int) -> list[dict]:
     cmd = [ncu, "--profile-from-start", "off", "--metrics", ",".join(METRICS),
            "--csv", "--print-units", "base", "--page", "raw",
-           sys.executable, __file__, "--child", contestant, "--scope", scope, "--shape", f"{batch}x{seq}"]
+           sys.executable, __file__, "--child", contestant, "--scope", scope, "--shape", f"{batch}x{seq}",
+           "--torch-blas", blas, "--torch-tunableop", str(tunableop)]
     proc = subprocess.run(cmd, capture_output=True, text=True,
                           env={**os.environ, "TORCHINDUCTOR_FORCE_DISABLE_CACHES": "1"})
     lines = [l for l in proc.stdout.splitlines() if l.startswith('"')]
@@ -102,24 +108,27 @@ def main() -> int:
     parser.add_argument("--scope", choices=["block", "model"], default="block")
     parser.add_argument("--shape", default="4x512")
     parser.add_argument("--contestants", nargs="+", choices=CONTESTANTS, default=list(CONTESTANTS))
+    parser.add_argument("--torch-blas", choices=["default", "cublas", "cublaslt"], default="default")
+    parser.add_argument("--torch-tunableop", type=int, default=0, metavar="N")
+    parser.add_argument("--tag", default="", help="suffix for the output CSV name")
     parser.add_argument("--child", choices=CONTESTANTS, help=argparse.SUPPRESS)
     args = parser.parse_args()
     batch, seq = (int(v) for v in args.shape.lower().split("x"))
 
     if args.child:
-        child(args.child, args.scope, batch, seq)
+        child(args.child, args.scope, batch, seq, args.torch_blas, args.torch_tunableop)
         return 0
 
     ncu = find_ncu()
     rows = []
     print(f"{'contestant':<14} {'kernels':>7} {'sum time ms':>11} {'read MB':>9} {'write MB':>9}")
     for c in args.contestants:
-        r = profile(ncu, c, args.scope, batch, seq)
+        r = profile(ncu, c, args.scope, batch, seq, args.torch_blas, args.torch_tunableop)
         rows += r
         print(f"{c:<14} {len(r):>7} {sum(x['time_us'] for x in r) / 1e3:>11.3f} "
               f"{sum(x['read_MB'] for x in r):>9.1f} {sum(x['write_MB'] for x in r):>9.1f}")
 
-    out = Path(f"results/ncu_{args.scope}_{batch}x{seq}.csv")
+    out = Path(f"results/ncu_{args.scope}_{batch}x{seq}{'_' + args.tag if args.tag else ''}.csv")
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))

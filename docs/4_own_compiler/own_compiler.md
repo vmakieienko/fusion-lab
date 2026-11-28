@@ -134,9 +134,10 @@ What the remaining gap to a production compiler is about:
 
 ## Notes on the measurements
 
-- The benchmark's kernel count comes from one profiled call
-  ([baseline](../report/gtx-1660-ti.md#baseline)). For the own compiler it sometimes comes out
-  a few kernels short at the larger shapes: the plan launches 146 kernels per full-model call
-  at every shape, and the timeline, which profiles 20 calls, counts exactly that. The single-call
-  CUPTI count drops a few events. It may undercount the other implementations too; it isn't
-  fixed yet, so prefer the timeline's count.
+- Kernel counts in the [baseline](../report/gtx-1660-ti.md#baseline) come from the last of three
+  profiled calls, each preceded by a marker kernel. CUPTI starts recording asynchronously and
+  used to miss the first few launches of a single profiled call; the own compiler's full model
+  then showed 141 kernels instead of the 146 its plan launches. All benchmark trials were re-run
+  after the fix.
+- The difference between the own compiler and Inductor, both with TunableOp, is within
+  run-to-run variation (about 1–2% on the full model between collections).

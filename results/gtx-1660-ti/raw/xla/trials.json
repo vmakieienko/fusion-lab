@@ -13,9 +13,9 @@
   "bench_default": {
     "status": "ok",
     "seconds": 50.6,
-    "finished": "2026-11-28T14:48:24+01:00",
+    "finished": "2026-11-28T15:33:46+01:00",
     "git": {
-      "commit": "fcaac16",
+      "commit": "4133671",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/1_baseline/bench.py --scope both --shapes 1x128 8x128 1x512 4x512 --contestants jax_jit --out results/gtx-1660-ti/raw/xla/bench_default.json",
@@ -56,10 +56,10 @@
   },
   "bench_no_autotune": {
     "status": "ok",
-    "seconds": 66.5,
-    "finished": "2026-11-28T14:49:31+01:00",
+    "seconds": 66.7,
+    "finished": "2026-11-28T15:34:53+01:00",
     "git": {
-      "commit": "fcaac16",
+      "commit": "4133671",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/1_baseline/bench.py --scope both --shapes 1x128 8x128 1x512 4x512 --contestants jax_jit --out results/gtx-1660-ti/raw/xla/bench_no_autotune.json",
@@ -78,10 +78,10 @@
   },
   "bench_no_cmdbuf": {
     "status": "ok",
-    "seconds": 50.2,
-    "finished": "2026-11-28T14:50:21+01:00",
+    "seconds": 50.3,
+    "finished": "2026-11-28T15:35:43+01:00",
     "git": {
-      "commit": "fcaac16",
+      "commit": "4133671",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/1_baseline/bench.py --scope both --shapes 1x128 8x128 1x512 4x512 --contestants jax_jit --out results/gtx-1660-ti/raw/xla/bench_no_cmdbuf.json",

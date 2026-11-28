@@ -213,6 +213,10 @@ compiler) done. Results: [comparison report](docs/report/gtx-1660-ti.md); explan
   in the [report](docs/report/gtx-1660-ti.md#baseline) may undercount every implementation; the
   [timeline](docs/report/gtx-1660-ti.md#timeline) counts are reliable.
   Fix: profile several calls and take the per-call count (as `timeline.py` does), or flush
-  CUPTI before reading the events. Then re-run the bench trials for all implementations
-  (`collect.py --impl <impl> --force`, or just delete the `bench_*` outputs and re-collect) and
-  rebuild the report.
+  CUPTI before reading the events. Then re-run only the bench trials for every
+  implementation and rebuild the report (about 25 min, most of it Inductor's forced autotuning):
+
+  ```bash
+  for impl in eager inductor xla own; do uv run scripts/3_pipeline/collect.py --impl $impl --only 'bench_*'; done
+  uv run scripts/3_pipeline/report.py --collect none
+  ```

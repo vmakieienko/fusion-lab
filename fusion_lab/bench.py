@@ -10,7 +10,7 @@ measures all runners the same way:
   latency       per-call wall time after warm-up, synchronized each call;
                 median and p90 over `iters` calls
   kernels       GPU kernels launched by one call, counted with torch.profiler
-                (CUPTI). CUPTI sees every kernel in the process, so this also
+                (CUPTI) on the last of three marked calls (see count_kernels). CUPTI sees every kernel in the process, so this also
                 counts the kernels XLA launches. Memset/memcpy are counted
                 separately.
   tokens/s      batch * seq / median latency
@@ -110,20 +110,30 @@ class Result:
 # Measurement
 # ---------------------------------------------------------------------------
 
-def count_kernels(run: Runner) -> tuple[int, int, dict[str, int]]:
-    """Run once under CUPTI; return (kernels, memset/memcpy ops, kernel name histogram)."""
+def count_kernels(run: Runner, calls: int = 3) -> tuple[int, int, dict[str, int]]:
+    """Run `calls` times under CUPTI; return (kernels, memset/memcpy ops, kernel name histogram)
+    of the last call.
+
+    CUPTI starts recording asynchronously, so the first launches after the profiler starts
+    can be missed. Each call is preceded by a marker kernel (torch.cuda._sleep) and only the
+    last call, well after recording started, is counted."""
     torch.cuda.synchronize()
     with profile(activities=[ProfilerActivity.CUDA]) as prof:
-        run()
+        for _ in range(calls):
+            torch.cuda._sleep(1)
+            torch.cuda.synchronize()
+            run()
+    events = sorted((e.time_range.start, e.name) for e in prof.events() if e.device_type.name == "CUDA")
+    marks = [i for i, (_, n) in enumerate(events) if "spin_kernel" in n]
+    if not marks:
+        raise RuntimeError("count_kernels: marker kernel not recorded")
     kernels, mem_ops, names = 0, 0, {}
-    for ev in prof.events():
-        if ev.device_type.name != "CUDA":
-            continue
-        if ev.name.startswith(("Memset", "Memcpy")):
+    for _, name in events[marks[-1] + 1:]:
+        if name.startswith(("Memset", "Memcpy")):
             mem_ops += 1
         else:
             kernels += 1
-            names[ev.name] = names.get(ev.name, 0) + 1
+            names[name] = names.get(name, 0) + 1
     return kernels, mem_ops, names
 
 

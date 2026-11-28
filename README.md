@@ -202,3 +202,17 @@ docs/
 Stages 1 (baseline), 2 (fusion analysis), 3 (reproducible pipeline) and 4 (own fusing
 compiler) done. Results: [comparison report](docs/report/gtx-1660-ti.md); explanations:
 [findings](docs/2_fusion_analysis/findings.md), [own compiler](docs/4_own_compiler/own_compiler.md).
+
+### FIXME
+
+- **Benchmark kernel counts can come out a few kernels short at large shapes.**
+  `count_kernels()` in `fusion_lab/bench.py` profiles a single call with CUPTI (through
+  `torch.profiler`) and drops a few events. For example, the own compiler's full model at 4×512
+  shows 141 kernels, but its plan launches exactly 146 per call, and `timeline.py`, which
+  profiles 20 calls, counts 146. The "kernels" column of the baseline and configuration tables
+  in the [report](docs/report/gtx-1660-ti.md#baseline) may undercount every implementation; the
+  [timeline](docs/report/gtx-1660-ti.md#timeline) counts are reliable.
+  Fix: profile several calls and take the per-call count (as `timeline.py` does), or flush
+  CUPTI before reading the events. Then re-run the bench trials for all implementations
+  (`collect.py --impl <impl> --force`, or just delete the `bench_*` outputs and re-collect) and
+  rebuild the report.

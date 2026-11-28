@@ -123,7 +123,7 @@ around tensor cores, which the GTX 1660 Ti lacks, so this stage runs on a rented
   (bias, GELU, residual) and attention; keep the CUDA C path for the rest
 - [ ] Switch the comparison to bf16 on Hopper (tensor cores), with tolerances adjusted and stated
 - [ ] Run every implementation (eager, Inductor, XLA, own with CUDA C, own with TK) on the H100
-  into `results/h100/`, and generate its report next to the GTX 1660 Ti one
+  into `results/<machine>/` (e.g. `h100-80gb-hbm3`), and generate its report next to the GTX 1660 Ti one
 - [ ] Write up what TK changes: kernel time, achieved tensor-core utilization, and how much of the
   gain is the library versus the fusion decisions
 
@@ -261,12 +261,11 @@ H100 (needs the remote setup below).
 
 ### TODO
 
-- **Remote runs on a rented H100.** Needed for Stage 7, and useful to repeat Stages 1–4 on a GPU
-  closer to what XLA GPU targets. Provider and instance type are not decided yet. Scripts to add:
-  - provision or connect to the instance, clone the repo, `uv sync`, check driver, CUDA version
-    and that `nvcc` is available (TK needs CUDA 12.8+)
-  - run `collect.py` for every implementation and `report.py`, then copy `results/<machine>/`
-    and `docs/report/<machine>.md` back
-  - check before renting: Nsight Compute needs access to GPU performance counters, which
-    container-based cloud instances often block; without it the per-kernel profile is missing
-  - stop the instance at the end, so an unattended run does not keep billing
+- **Remote runs on a rented H100: first real run.** `scripts/remote/gcp_h100.sh` runs the whole
+  pipeline on a Google Cloud Spot VM (`a3-highgpu-1g`, 1× H100 80GB) and copies the results back;
+  usage is in the script's header. Written but not yet run against GCP. Open points:
+  - waiting for the quota (`PREEMPTIBLE_NVIDIA_H100_GPUS` and `GPUS_ALL_REGIONS`, both 1)
+  - check on the first run: the Deep Learning VM image family it picks, gVNIC and `pd-balanced`
+    on A3, that the driver reload opens the performance counters for `ncu`, the CUDA/`nvcc`
+    version (TK needs 12.8+), how long the full pipeline takes and what it costs
+  - optional: register the VM as a GitHub self-hosted runner and start runs from Actions

@@ -1,10 +1,10 @@
 {
   "accuracy": {
     "status": "ok",
-    "seconds": 12.9,
-    "finished": "2026-11-28T13:17:53+01:00",
+    "seconds": 12.8,
+    "finished": "2026-11-28T18:16:34+01:00",
     "git": {
-      "commit": "96839eb",
+      "commit": "607df86",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --impl own --out results/gtx-1660-ti/raw/own/accuracy.json",
@@ -12,10 +12,10 @@
   },
   "bench_default": {
     "status": "ok",
-    "seconds": 75.6,
-    "finished": "2026-11-28T15:36:59+01:00",
+    "seconds": 69.3,
+    "finished": "2026-11-28T18:17:43+01:00",
     "git": {
-      "commit": "4133671",
+      "commit": "607df86",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/1_baseline/bench.py --scope both --shapes 1x128 8x128 1x512 4x512 --contestants own_compile --out results/gtx-1660-ti/raw/own/bench_default.json",
@@ -23,10 +23,10 @@
   },
   "ncu_default": {
     "status": "ok",
-    "seconds": 13.9,
-    "finished": "2026-11-28T13:19:23+01:00",
+    "seconds": 13.3,
+    "finished": "2026-11-28T18:17:56+01:00",
     "git": {
-      "commit": "96839eb",
+      "commit": "607df86",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --scope block --shape 4x512 --contestants own_compile --out results/gtx-1660-ti/raw/own/ncu_default.csv",
@@ -34,10 +34,10 @@
   },
   "timeline_default_block": {
     "status": "ok",
-    "seconds": 10.3,
-    "finished": "2026-11-28T13:19:33+01:00",
+    "seconds": 9.0,
+    "finished": "2026-11-28T18:18:05+01:00",
     "git": {
-      "commit": "96839eb",
+      "commit": "607df86",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --scope block --shape 4x512 --contestants own_compile --out results/gtx-1660-ti/raw/own/timeline_default_block.json",
@@ -45,10 +45,10 @@
   },
   "timeline_default_model": {
     "status": "ok",
-    "seconds": 20.5,
-    "finished": "2026-11-28T13:19:54+01:00",
+    "seconds": 18.1,
+    "finished": "2026-11-28T18:18:24+01:00",
     "git": {
-      "commit": "96839eb",
+      "commit": "607df86",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --scope model --shape 4x512 --contestants own_compile --out results/gtx-1660-ti/raw/own/timeline_default_model.json",
@@ -56,10 +56,10 @@
   },
   "bench_cublaslt": {
     "status": "ok",
-    "seconds": 67.3,
-    "finished": "2026-11-28T15:38:06+01:00",
+    "seconds": 65.5,
+    "finished": "2026-11-28T18:19:29+01:00",
     "git": {
-      "commit": "4133671",
+      "commit": "607df86",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/1_baseline/bench.py --scope both --shapes 1x128 8x128 1x512 4x512 --contestants own_compile --torch-blas cublaslt --out results/gtx-1660-ti/raw/own/bench_cublaslt.json",
@@ -67,10 +67,10 @@
   },
   "bench_tunableop": {
     "status": "ok",
-    "seconds": 64.0,
-    "finished": "2026-11-28T15:39:10+01:00",
+    "seconds": 62.3,
+    "finished": "2026-11-28T18:20:31+01:00",
     "git": {
-      "commit": "4133671",
+      "commit": "607df86",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/1_baseline/bench.py --scope both --shapes 1x128 8x128 1x512 4x512 --contestants own_compile --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/raw/own/bench_tunableop.json",
@@ -78,10 +78,10 @@
   },
   "ncu_tunableop": {
     "status": "ok",
-    "seconds": 14.5,
-    "finished": "2026-11-28T13:22:19+01:00",
+    "seconds": 15.0,
+    "finished": "2026-11-28T18:20:46+01:00",
     "git": {
-      "commit": "96839eb",
+      "commit": "607df86",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --scope block --shape 4x512 --contestants own_compile --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/raw/own/ncu_tunableop.csv",
@@ -89,10 +89,10 @@
   },
   "timeline_tunableop_block": {
     "status": "ok",
-    "seconds": 12.3,
-    "finished": "2026-11-28T13:22:31+01:00",
+    "seconds": 10.5,
+    "finished": "2026-11-28T18:20:57+01:00",
     "git": {
-      "commit": "96839eb",
+      "commit": "607df86",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --scope block --shape 4x512 --contestants own_compile --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/raw/own/timeline_tunableop_block.json",
@@ -100,10 +100,10 @@
   },
   "timeline_tunableop_model": {
     "status": "ok",
-    "seconds": 21.3,
-    "finished": "2026-11-28T13:22:53+01:00",
+    "seconds": 19.6,
+    "finished": "2026-11-28T18:21:16+01:00",
     "git": {
-      "commit": "96839eb",
+      "commit": "607df86",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --scope model --shape 4x512 --contestants own_compile --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/raw/own/timeline_tunableop_model.json",
@@ -111,10 +111,10 @@
   },
   "kernels_block_1x128": {
     "status": "ok",
-    "seconds": 8.2,
-    "finished": "2026-11-28T13:23:01+01:00",
+    "seconds": 8.6,
+    "finished": "2026-11-28T18:21:25+01:00",
     "git": {
-      "commit": "96839eb",
+      "commit": "607df86",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/2_fusion_analysis/dump_kernels.py --compiler own --scope block --shape 1x128 --out results/gtx-1660-ti/raw/own/dumps --json results/gtx-1660-ti/raw/own/kernels_block_1x128.json",
@@ -122,10 +122,10 @@
   },
   "kernels_block_4x512": {
     "status": "ok",
-    "seconds": 8.3,
-    "finished": "2026-11-28T13:23:09+01:00",
+    "seconds": 9.0,
+    "finished": "2026-11-28T18:21:34+01:00",
     "git": {
-      "commit": "96839eb",
+      "commit": "607df86",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/2_fusion_analysis/dump_kernels.py --compiler own --scope block --shape 4x512 --out results/gtx-1660-ti/raw/own/dumps --json results/gtx-1660-ti/raw/own/kernels_block_4x512.json",

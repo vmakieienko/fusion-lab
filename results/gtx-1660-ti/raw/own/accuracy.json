@@ -6,10 +6,10 @@
   "results": [
     {
       "variant": "own compiler",
-      "max_abs_diff": 0.000301361083984375,
+      "max_abs_diff": 0.00089263916015625,
       "argmax_agree": 1.0,
       "ok": true,
-      "first_call_s": 3.679096437001135
+      "first_call_s": 3.520318845010479
     }
   ]
 }

@@ -147,6 +147,10 @@ In short:
 - **The own compiler (Stage 4) lands with Inductor.** With the same TunableOp matmuls it ties
   Inductor and beats XLA on the full model, launching 7 generated kernels per block against
   Inductor's 9 and XLA's 16.
+- **Fused attention puts it ahead (Stage 6).** A flash-style causal attention kernel and matmul
+  epilogues bring the full model to 117.5 ms with TunableOp, 13% faster than XLA and 10% faster
+  than Inductor. A cost model calibrated on one profile ranked the big optimizations correctly,
+  but mistook a matmul-library switch for an epilogue gain and can't see kernel-internal changes.
 
 To reproduce everything, see [docs/3_pipeline/pipeline.md](docs/3_pipeline/pipeline.md).
 

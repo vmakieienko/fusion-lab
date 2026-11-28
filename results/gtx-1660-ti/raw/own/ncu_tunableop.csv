@@ -1,14 +1,10 @@
 contestant,idx,kernel,grid,block,time_us,read_MB,write_MB
-own_compile,0,own_row_ln_1_0,"(2048, 1, 1)","(256, 1, 1)",52.192,6.369408,5.592384
-own_compile,1,volta_sgemm_128x128_tn,"(18, 16, 1)","(256, 1, 1)",1430.848,54.929024,18.6496
-own_compile,2,own_pointwise_attn_1,"(6144, 1, 1)","(256, 1, 1)",154.24,18.89728,18.709056
-own_compile,3,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, Tensor, int, Tensor, int, Tensor, int, Tensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(8, 8, 48)","(8, 16, 1)",632.416,18.460224,49.613472
-own_compile,4,own_row_attn_2,"(24576, 1, 1)","(128, 1, 1)",477.376,66.12016,50.18752
-own_compile,5,volta_sgemm_32x128_nn,"(2, 4, 48)","(256, 1, 1)",602.944,77.47712,6.5384
-own_compile,6,own_pointwise_attn_c_proj_3,"(6144, 1, 1)","(256, 1, 1)",56.8,6.988192,6.12784
-own_compile,7,volta_sgemm_128x128_tn,"(6, 16, 1)","(256, 1, 1)",478.592,16.493632,6.045184
-own_compile,8,own_row_add_ln_2_4,"(2048, 1, 1)","(256, 1, 1)",104.928,13.295872,11.798112
-own_compile,9,volta_sgemm_128x128_tn,"(24, 16, 1)","(256, 1, 1)",1917.824,72.682304,24.970112
-own_compile,10,own_pointwise_mlp_5,"(24576, 1, 1)","(256, 1, 1)",207.136,25.386784,25.00784
-own_compile,11,volta_sgemm_128x128_tn,"(6, 16, 3)","(256, 1, 1)",1904.544,91.121216,18.709472
-own_compile,12,own_pointwise_add_6,"(6144, 1, 1)","(256, 1, 1)",75.712,12.588416,6.1304
+own_compile,0,own_row_ln_1_0,"(2048, 1, 1)","(256, 1, 1)",51.136,6.305152,5.572992
+own_compile,1,volta_sgemm_128x128_tn,"(18, 16, 1)","(256, 1, 1)",1424.352,50.659328,18.08848
+own_compile,2,own_attention_1,"(8, 48, 1)","(256, 1, 1)",755.584,19.03632,5.796736
+own_compile,3,volta_sgemm_128x128_tn,"(6, 16, 1)","(256, 1, 1)",479.616,16.449024,5.489696
+own_compile,4,own_row_add_ln_2_2,"(2048, 1, 1)","(256, 1, 1)",99.808,12.676224,11.775648
+own_compile,5,volta_sgemm_128x128_tn,"(24, 16, 1)","(256, 1, 1)",1927.68,85.772096,24.356448
+own_compile,6,"void cublasLt::globalKernel<8, 32, float, float, float, 1, 0, 4>(int, int, long, T3 *, cublasLtEpilogue_t, int, T4 *, long, void *, long, long, long, T5 *, long, int *)","(384, 2, 1)","(8, 32, 1)",203.776,25.258048,24.41392
+own_compile,7,volta_sgemm_128x128_tn,"(6, 16, 3)","(256, 1, 1)",1911.328,89.690944,18.096512
+own_compile,8,own_pointwise_add_3,"(6144, 1, 1)","(256, 1, 1)",72.48,12.597152,5.526016

@@ -45,6 +45,11 @@ interact? The plan is in [plan.md](plan.md). All numbers here come from the gene
 | all on | **118.4** | 98 |
 | XLA (jax.jit), for reference | 135.1 | 294 |
 
+The regular pipeline trials of the new default (all flags) give 117.5 ms with TunableOp and
+189.7 ms with default cuBLAS; logits within 8.9e-4 of Hugging Face (tolerance 1e-3). The
+estimator's launch cost (1.94 µs) comes from the Stage 4 timeline, the one available when the
+predictions were fixed.
+
 - Fused attention gives 11.9 ms (9%).
   - The kernel takes 0.75 ms per layer. It runs at 2.4 TFLOP/s on the causal half: the
     q·kᵀ/att·v bmms run at 2.6 TFLOP/s, but the fused kernel skips the future tiles and never

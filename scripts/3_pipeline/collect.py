@@ -1,7 +1,8 @@
 """Run every check and measurement for one implementation and write its intermediate report.
 
-Implementations: eager (PyTorch eager), inductor (torch.compile), xla (jax.jit), own (the
-Stage 4 compiler). For each of its configurations (see fusion_lab/pipeline.py: CONFIGS) this
+Implementations: eager (PyTorch eager), inductor (torch.compile), xla (jax.jit, the JAX port,
+GPT-2 only), own (the Stage 4 compiler), torchax (the unchanged PyTorch model through XLA).
+Models: gpt2, smollm2, bert (--model, default gpt2). See docs/3_pipeline/pipeline.md. For each of its configurations (see fusion_lab/pipeline.py: CONFIGS) this
 runs, each in its own process:
 
   accuracy           logits vs Hugging Face                    1_baseline/check_compilers.py
@@ -11,12 +12,12 @@ runs, each in its own process:
   kernels_block_*    kernel -> model op map (compilers only)    2_fusion_analysis/dump_kernels.py
   jax_overhead       JAX per-call cost sweep (xla only)          2_fusion_analysis/jax_overhead.py
 
-Outputs, under results/<machine>/ (machine = slug of the GPU name):
+Outputs, under results/<machine>/<model>/ (machine = slug of the GPU name):
 
   raw/<impl>/<trial>.{json,csv}   raw output of each trial; raw/<impl>/logs/<trial>.log
   raw/<impl>/trials.json          status, duration and finish time of every trial
   <impl>.json, <impl>.md          intermediate report (machine-readable / readable)
-  machine.json                    GPU, driver, OS, package versions
+  ../machine.json                 GPU, driver, OS, package versions
 
 Resumable: trials whose output exists are skipped, unless --force or named in --only.
 A failed trial is recorded and the rest continue; the exit status is 1 if any failed.
@@ -69,7 +70,7 @@ def main() -> int:
     parser.add_argument("--only", nargs="+", default=None, metavar="GLOB",
                         help="run only trials matching these globs (re-runs them even if done)")
     parser.add_argument("--force", action="store_true", help="re-run trials that already have output")
-    parser.add_argument("--quick", action="store_true", help="skip slow trials (forced Inductor autotuning)")
+    parser.add_argument("--quick", action="store_true", help="skip slow trials (forced Inductor autotuning, the Stage 6 ablation)")
     parser.add_argument("--summarize-only", action="store_true", help="only rebuild <impl>.json/.md from raw outputs")
     parser.add_argument("--list", action="store_true", help="print the trials and exit")
     args = parser.parse_args()

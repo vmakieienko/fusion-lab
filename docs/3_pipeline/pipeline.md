@@ -1,41 +1,65 @@
-# Reproducible pipeline: from a clean checkout to the comparison report
+# Reproducible pipeline: from a clean checkout to the comparison reports
 
 Every number in the docs comes from two scripts. Neither needs an agent or manual steps.
 
 ```bash
 uv sync
-uv run scripts/3_pipeline/collect.py --impl eager      # intermediate report per implementation
-uv run scripts/3_pipeline/collect.py --impl inductor
-uv run scripts/3_pipeline/collect.py --impl xla
-uv run scripts/3_pipeline/collect.py --impl own
-uv run scripts/3_pipeline/report.py                    # comparison report: docs/report/<machine>.md
+uv run scripts/3_pipeline/report.py        # collect whatever is missing, then build every report
 ```
 
-`report.py` on its own also works: it runs `collect.py` first for any implementation that has
-no intermediate report yet.
+`report.py` runs `collect.py` for every model and implementation that has no intermediate
+report yet, then builds the reports. The same, step by step:
+
+```bash
+uv run scripts/3_pipeline/collect.py --model gpt2 --impl eager     # one model, one implementation
+uv run scripts/3_pipeline/collect.py --model gpt2 --impl inductor
+# ... every implementation of every model, see the tables below
+uv run scripts/3_pipeline/report.py --collect none                 # build the reports only
+```
+
+To run it on a rented H100 instead of the local GPU, see [Remote runs](#remote-runs).
 
 ## Requirements
 
 The same as the [README](../../README.md#requirements). The per-kernel profile also needs
 Nsight Compute (`ncu` on `PATH`, in `$NCU`, or under `/opt/nvidia/nsight-compute/`) and access
 to the GPU performance counters. Without these, the `ncu_*` trials fail, the other trials still
-run, and the report leaves out the per-kernel sections.
+run, and the report leaves out the per-kernel sections. The Stage 6 calibration profiles
+(`steps_*`) use `ncu` too.
 
 ## What gets measured
 
-An **implementation** is one way to run the model: `eager`, `inductor`, `xla` or `own`. Each one has
-several **configurations**, and a **trial** runs one Stage 1 or Stage 2 script for one
-configuration in a fresh process. The full list is in `fusion_lab/pipeline.py` (`CONFIGS`,
-`trials()`); `collect.py --list` prints it.
+A **model** is one of the networks in `fusion_lab/models/`. An **implementation** is one way to
+run it. Each implementation has several **configurations**, and a **trial** runs one script for
+one configuration in a fresh process. Everything is defined in `fusion_lab/pipeline.py`
+(`MODELS`, `IMPLS`, `CONFIGS`, `trials()`); `collect.py --model <m> --impl <i> --list` prints
+the trials.
+
+Models:
+
+| model | what | implementations |
+|---|---|---|
+| `gpt2` | GPT-2 small (124M) | eager, inductor, xla, own, torchax |
+| `smollm2` | SmolLM2-135M (Llama architecture) | eager, inductor, own, torchax |
+| `bert` | BERT-base (110M, MLM head) | eager, inductor, own, torchax |
+
+`xla` is the hand-written JAX port, which exists for GPT-2 only. `torchax` runs the unchanged
+PyTorch model through XLA, for every model; where there is no JAX port it is the XLA entry in
+the comparisons.
+
+Trials:
 
 | trial | script | what it measures |
 |---|---|---|
 | `accuracy` | `1_baseline/check_compilers.py` | logits vs Hugging Face, full model, 4×128 |
-| `bench_<config>` | `1_baseline/bench.py` | compile time, latency, kernel count; block and full model at 1×128, 8×128, 1×512, 4×512 (the slow configurations: full model at 4×512 only) |
+| `bench_<config>` | `1_baseline/bench.py` | compile time, latency, kernel count; block and full model at 1×128, 8×128, 1×512, 4×512 (some configurations: full model at 4×512 only) |
 | `ncu_<config>` | `2_fusion_analysis/profile_kernels.py` | per-kernel time and DRAM traffic for one block at 4×512 (Nsight Compute) |
-| `timeline_<config>_<scope>` | `2_fusion_analysis/timeline.py` | GPU busy time, gaps and time outside kernels per call, 4×512 |
-| `kernels_block_<shape>` | `2_fusion_analysis/dump_kernels.py` | kernel → model operation map (inductor, xla, own) |
-| `jax_overhead` | `2_fusion_analysis/jax_overhead.py` | JAX per-call cost vs output size and allocator (xla) |
+| `timeline_<config>_<scope>` | `2_fusion_analysis/timeline.py` | GPU busy time, gaps and time outside kernels per call, block and model, 4×512 |
+| `kernels_block_<shape>` | `2_fusion_analysis/dump_kernels.py` | kernel → model operation map, 1×128 and 4×512 (inductor, xla, own, torchax) |
+| `jax_overhead` | `2_fusion_analysis/jax_overhead.py` | JAX per-call cost vs output size and allocator (xla, GPT-2 only) |
+| `steps_none`, `steps_all` | `6_guided_optimization/profile_steps.py` | per-step profile of the own compiler with every optimization off / on: the cost model's calibration (own) |
+| `estimate` | `6_guided_optimization/estimate.py` | predicted gain of every ablation configuration, made before measuring them (own) |
+| `ablation` | `6_guided_optimization/ablation.py` | every combination of the own compiler's optimizations, measured (own, slow) |
 
 Configurations:
 
@@ -44,46 +68,85 @@ Configurations:
 | eager | `default`, `cublaslt`, `tunableop` |
 | inductor | `default`, `cublaslt`, `tunableop`, `tunableop64`, `autotune` (slow), `autotune_cublaslt` (slow) |
 | xla | `default`, `no_autotune` (`--xla_gpu_autotune_level=0`), `no_cmdbuf` (`--xla_gpu_enable_command_buffer=`) |
+| own | `default` (all optimizations), `cublaslt`, `tunableop` |
+| torchax | `default`, `no_autotune` (`--xla_gpu_autotune_level=0`) |
 
-Each trial runs with Inductor's caches disabled (cold compiles), XLA preallocation off, and
-`XLA_FLAGS` set only to what its configuration specifies.
+`cublaslt` routes PyTorch's matmuls through cuBLASLt; `tunableop` additionally times 8
+cuBLASLt candidates per matmul shape (PyTorch TunableOp), `tunableop64` times 64. `autotune` is
+Inductor's max-autotune with the check that skips GEMM autotuning on GPUs with fewer than 68 SMs
+bypassed.
+
+Each trial runs with Inductor's caches disabled (cold compiles), XLA preallocation off,
+`XLA_FLAGS` set only to what its configuration specifies, and compiler scratch files in
+`~/.cache/fusion-lab/` (emptied at the start of each `collect.py` run) instead of `/tmp`.
+
+How long it takes, GPT-2 on the GTX 1660 Ti: eager about 5 min, inductor about 18 min (9 of them
+the two forced-autotune trials), xla about 5 min, torchax about 4 min, own about 43 min (35 of
+them the ablation). Per-trial times are in `raw/<impl>/trials.json`.
 
 ## Outputs
 
 ```
 results/<machine>/                 machine = slug of the GPU name, e.g. gtx-1660-ti
   machine.json                     GPU, driver, CPU, OS, package versions
-  <impl>.json                      intermediate report: everything below, parsed and summarized
-  <impl>.md                        the same as readable tables
-  raw/<impl>/
-    trials.json                    per trial: status, duration, finish time, code commit, command
-    accuracy.json, bench_*.json, ncu_*.csv, timeline_*.json, kernels_*.json, jax_overhead.json
-    dumps/                         HLO and Inductor code (git-ignored)
-    logs/                          stdout/stderr of each trial (git-ignored)
-docs/report/<machine>.md           comparison report built from the <impl>.json files
+  <model>/
+    <impl>.json                    intermediate report: everything below, parsed and summarized
+    <impl>.md                      the same as readable tables
+    raw/<impl>/
+      trials.json                  per trial: status, seconds, finish time, code commit, command
+      accuracy.json, bench_*.json, ncu_*.csv, timeline_*.json, kernels_*.json,
+      jax_overhead.json, steps_*.csv, estimate.json, ablation.json
+      dumps/                       HLO and Inductor code (git-ignored)
+      logs/                        stdout/stderr of each trial (git-ignored)
+docs/report/<machine>/
+  <model>.md                       comparison report for one model, built from its <impl>.json files
+  summary.md                       all models side by side
+  img/                             charts of the guided-optimization section
 ```
 
-Results for each machine go in their own folder, so a run on a different GPU adds a new
-report and leaves the existing ones in place.
+Results for each machine go in their own folder, so a run on a different GPU adds new reports
+and leaves the existing ones in place.
 
 ## Re-running parts
 
 ```bash
-collect.py --impl inductor --quick              # skip the two forced-autotune trials (~4 min each)
-collect.py --impl inductor --only 'ncu_*'       # re-run matching trials
-collect.py --impl xla --force                   # re-run every trial
-collect.py --impl xla --summarize-only          # rebuild xla.json/.md from raw outputs
-report.py --collect none                        # rebuild the report only
-report.py --collect inductor                    # finish missing inductor trials, then rebuild
-report.py --collect all --force                 # everything from scratch (about 25 minutes)
+collect.py --model gpt2 --impl inductor --quick           # skip the slow trials (forced autotuning, ablation)
+collect.py --model gpt2 --impl inductor --only 'ncu_*'    # re-run matching trials
+collect.py --model gpt2 --impl xla --force                # re-run every trial
+collect.py --model gpt2 --impl xla --summarize-only       # rebuild xla.json/.md from raw outputs
+report.py --collect none                                  # rebuild the reports only
+report.py --model bert --collect own                      # finish missing own trials for BERT, then rebuild
+report.py --collect all --force                           # everything from scratch
+report.py --quick                                         # pass --quick to collect.py
 ```
 
 `collect.py` skips trials that already have output. A failed trial is logged and recorded in
 `trials.json`, the remaining trials still run, and `collect.py` exits with status 1. Run it
 again to retry only the failed trials.
 
-## Adding an implementation
+## Remote runs
 
-Stage 4's compiler joins the comparison the same way: add a contestant to `fusion_lab/bench.py`,
-add an entry to `IMPLS`, `IMPL_LABELS` and `CONFIGS` in `fusion_lab/pipeline.py`, and run
-`collect.py --impl <name>` followed by `report.py`.
+`scripts/remote/gcp_h100.sh` runs the same pipeline on a Google Cloud Spot VM with one H100
+(`a3-highgpu-1g`) and copies `results/<machine>/` and `docs/report/<machine>/` back into the
+local checkout. It needs `gcloud` logged in, a default project and Spot H100 quota; the options
+and subcommands are in the script's header.
+
+```bash
+QUICK=1 MODELS=gpt2 scripts/remote/gcp_h100.sh     # a short first run
+scripts/remote/gcp_h100.sh                         # everything; the VM is deleted at the end
+```
+
+It ships the committed HEAD, not uncommitted changes. Results collected earlier for the same
+machine are shipped back too, so after a Spot preemption a second run picks up where the first
+one stopped. The VM is created with a maximum run duration (`MAX_RUN`, default 4 h) after which
+Google deletes it, in case the local script dies before it can.
+
+## Adding an implementation or a model
+
+An implementation: add a contestant to `fusion_lab/bench.py`, add an entry to `IMPLS`,
+`IMPL_LABELS` and `CONFIGS` in `fusion_lab/pipeline.py`, and run `collect.py --impl <name>` for
+each model, followed by `report.py`.
+
+A model: add a `ModelSpec` to `fusion_lab/models/__init__.py` (PyTorch module, Hugging Face
+reference, block accessor, block matmuls) and add its name to `MODELS` in
+`fusion_lab/pipeline.py`. Then `report.py` collects it.

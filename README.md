@@ -54,9 +54,9 @@ every number in the docs reproducible without an agent or manual steps.
   for XLA the per-call overhead sweep. Writes raw outputs plus an intermediate report per
   implementation: `results/<machine>/<impl>.json` (machine-readable) and `<impl>.md` (readable).
   Resumable: finished trials are skipped unless `--force`.
-- [x] `report.py`: builds the comparison report `docs/report/<machine>.md` from the intermediate
+- [x] `report.py`: builds the comparison reports `docs/report/<machine>/<model>.md` from the intermediate
   reports, collecting any that are missing first, or all of them with `--collect all`:
-  [report for the GTX 1660 Ti](docs/report/gtx-1660-ti.md), [how to use it](docs/3_pipeline/pipeline.md)
+  [report for the GTX 1660 Ti](docs/report/gtx-1660-ti/gpt2.md), [how to use it](docs/3_pipeline/pipeline.md)
 - [x] Move the measurements done by hand in Stage 2 into scripts: per-category ncu summary,
   per-matmul comparison, the JAX per-call overhead sweep
 - [x] Results kept per machine (`results/<machine>/`), so runs on other GPUs don't overwrite each other
@@ -74,7 +74,7 @@ Package `fusion_lab/compiler/`, design and results in [own compiler](docs/4_own_
   (with the residual add folded in), matmul operand layouts chosen for cuBLAS
 - [x] CUDA C code generation, compiled at runtime with NVRTC and launched on PyTorch's stream
 - [x] Add it to the pipeline as a new implementation (`own`) and compare against XLA and Inductor:
-  [report](docs/report/gtx-1660-ti.md#key-numbers)
+  [report](docs/report/gtx-1660-ti/gpt2.md#key-numbers-full-model-and-one-block-4--512)
 
 ### Stage 5 — PyTorch through XLA: the unchanged PyTorch model as another XLA contestant
 
@@ -129,7 +129,7 @@ around tensor cores, which the GTX 1660 Ti lacks, so this stage runs on a rented
 
 ## Results
 
-All measurements are in the generated **[comparison report](docs/report/gtx-1660-ti.md)**
+All measurements are in the generated **[comparison report](docs/report/gtx-1660-ti/gpt2.md)**
 (GTX 1660 Ti, fp32). It covers accuracy, the baseline benchmark at four shapes, every
 configuration, per-kernel profiles, the kernel map, the timeline and JAX's per-call overhead.
 The [fusion-analysis findings](docs/2_fusion_analysis/findings.md) explain the numbers.
@@ -186,7 +186,7 @@ uv run scripts/3_pipeline/collect.py --impl inductor
 uv run scripts/3_pipeline/collect.py --impl xla
 uv run scripts/3_pipeline/collect.py --impl own
 uv run scripts/3_pipeline/collect.py --impl torchax
-uv run scripts/3_pipeline/report.py              # docs/report/<machine>.md
+uv run scripts/3_pipeline/report.py              # docs/report/<machine>/<model>.md, summary.md
 ```
 
 The individual scripts also run on their own and write to `results/adhoc/` (git-ignored):
@@ -231,14 +231,16 @@ fusion_lab/
 scripts/
   1_baseline/          check_torch_gpt2.py, check_jax_gpt2.py, check_compilers.py, bench.py
   2_fusion_analysis/   dump_kernels.py, profile_kernels.py, timeline.py, jax_overhead.py
-  3_pipeline/          collect.py, report.py
+  3_pipeline/          collect.py, report.py, summary.py
   4_own_compiler/      check_own_compiler.py
   6_guided_optimization/ profile_steps.py, estimate.py, ablation.py, guided_report.py
+  remote/              gcp_h100.sh: the pipeline on a Google Cloud Spot H100
 results/
   <machine>/           one folder per GPU, e.g. gtx-1660-ti/
     machine.json       GPU, driver, OS, package versions
-    <impl>.json/.md    intermediate report per implementation (eager, inductor, xla, own, torchax)
-    raw/<impl>/        raw output of every trial; dumps/ and logs/ are git-ignored
+    <model>/           gpt2, smollm2, bert
+      <impl>.json/.md  intermediate report per implementation (eager, inductor, xla, own, torchax)
+      raw/<impl>/      raw output of every trial; dumps/ and logs/ are git-ignored
   adhoc/               output of scripts run by hand (git-ignored)
 docs/
   2_fusion_analysis/   findings.md, kernel_map.md, kernel_profile.md, timeline.md
@@ -246,13 +248,13 @@ docs/
   4_own_compiler/      own_compiler.md: design and results of the own compiler
   5_pytorch_through_xla/ findings.md: the unchanged PyTorch model through XLA
   6_guided_optimization/ plan.md, findings.md: predicted vs measured optimization gains
-  report/<machine>.md  generated comparison report
+  report/<machine>/    generated comparison reports: <model>.md, summary.md
 ```
 
 ## Status
 
 Stages 1 (baseline), 2 (fusion analysis), 3 (reproducible pipeline), 4 (own fusing
-compiler), 5 (PyTorch through XLA) and 6 (guided optimization) done. Results: [comparison report](docs/report/gtx-1660-ti.md);
+compiler), 5 (PyTorch through XLA) and 6 (guided optimization) done. Results: [comparison report](docs/report/gtx-1660-ti/gpt2.md);
 explanations: [findings](docs/2_fusion_analysis/findings.md),
 [own compiler](docs/4_own_compiler/own_compiler.md),
 [PyTorch through XLA](docs/5_pytorch_through_xla/findings.md),

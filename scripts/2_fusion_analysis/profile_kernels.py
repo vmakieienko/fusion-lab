@@ -11,7 +11,7 @@ ncu replays each kernel in isolation with caches flushed, so these are cold-cach
 per-kernel numbers: they add up to more than the steady-state latency in bench.py,
 but they are comparable across compilers and show where each one spends time and bytes.
 
-Writes results/ncu_<scope>_<B>x<T>.csv and prints a per-contestant summary.
+Writes results/adhoc/ncu_<scope>_<B>x<T>.csv (or --out) and prints a per-contestant summary.
 
 Usage:
     uv run scripts/2_fusion_analysis/profile_kernels.py --scope block --shape 4x512
@@ -111,6 +111,8 @@ def main() -> int:
     parser.add_argument("--torch-blas", choices=["default", "cublas", "cublaslt"], default="default")
     parser.add_argument("--torch-tunableop", type=int, default=0, metavar="N")
     parser.add_argument("--tag", default="", help="suffix for the output CSV name")
+    parser.add_argument("--out", type=Path, default=None,
+                        help="output CSV (default results/adhoc/ncu_<scope>_<shape>[_tag].csv)")
     parser.add_argument("--child", choices=CONTESTANTS, help=argparse.SUPPRESS)
     args = parser.parse_args()
     batch, seq = (int(v) for v in args.shape.lower().split("x"))
@@ -128,7 +130,7 @@ def main() -> int:
         print(f"{c:<14} {len(r):>7} {sum(x['time_us'] for x in r) / 1e3:>11.3f} "
               f"{sum(x['read_MB'] for x in r):>9.1f} {sum(x['write_MB'] for x in r):>9.1f}")
 
-    out = Path(f"results/ncu_{args.scope}_{batch}x{seq}{'_' + args.tag if args.tag else ''}.csv")
+    out = args.out or Path(f"results/adhoc/ncu_{args.scope}_{batch}x{seq}{'_' + args.tag if args.tag else ''}.csv")
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))

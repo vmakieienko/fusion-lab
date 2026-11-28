@@ -1,0 +1,126 @@
+"""Run every check and measurement for one implementation and write its intermediate report.
+
+Implementations: eager (PyTorch eager), inductor (torch.compile), xla (jax.jit). For each of
+its configurations (see fusion_lab/pipeline.py: CONFIGS) this runs, each in its own process:
+
+  accuracy           logits vs Hugging Face                    1_baseline/check_compilers.py
+  bench_<config>     compile time, latency, kernels, all shapes 1_baseline/bench.py
+  ncu_<config>       per-kernel time and DRAM traffic, 1 block  2_fusion_analysis/profile_kernels.py
+  timeline_<config>  busy / gaps / overhead per call            2_fusion_analysis/timeline.py
+  kernels_block_*    kernel -> model op map (compilers only)    2_fusion_analysis/dump_kernels.py
+  jax_overhead       JAX per-call cost sweep (xla only)          2_fusion_analysis/jax_overhead.py
+
+Outputs, under results/<machine>/ (machine = slug of the GPU name):
+
+  raw/<impl>/<trial>.{json,csv}   raw output of each trial; raw/<impl>/logs/<trial>.log
+  raw/<impl>/trials.json          status, duration and finish time of every trial
+  <impl>.json, <impl>.md          intermediate report (machine-readable / readable)
+  machine.json                    GPU, driver, OS, package versions
+
+Resumable: trials whose output exists are skipped, unless --force or named in --only.
+A failed trial is recorded and the rest continue; the exit status is 1 if any failed.
+
+Usage:
+    uv run scripts/3_pipeline/collect.py --impl xla
+    uv run scripts/3_pipeline/collect.py --impl inductor --quick          # skip forced autotuning (~8 min)
+    uv run scripts/3_pipeline/collect.py --impl inductor --only 'ncu_*'   # re-run matching trials
+    uv run scripts/3_pipeline/collect.py --impl eager --summarize-only    # rebuild the report only
+    uv run scripts/3_pipeline/collect.py --list                           # print the trials
+"""
+
+import argparse
+import fnmatch
+import json
+import os
+import subprocess
+import sys
+import time
+
+from fusion_lab import pipeline as P
+
+
+def run_trial(t: P.Trial, raw, log_dir) -> tuple[str, float]:
+    log = log_dir / f"{t.id}.log"
+    cmd = t.command(raw)
+    env = {**os.environ, **P.trial_env(t)}
+    t0 = time.perf_counter()
+    with log.open("w") as f:
+        f.write(f"$ {' '.join(cmd)}\n# XLA_FLAGS={env['XLA_FLAGS']!r}\n\n")
+        f.flush()
+        proc = subprocess.Popen(cmd, cwd=P.ROOT, env=env, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, text=True)
+        for line in proc.stdout:
+            f.write(line)
+        rc = proc.wait()
+    seconds = time.perf_counter() - t0
+    ok = rc == 0 and (raw / t.output).exists()
+    if t.autotune_log:
+        (raw / f"{t.id}_autotune.txt").write_text(P.autotune_tables(log.read_text()))
+    return ("ok" if ok else f"failed (exit {rc}, see raw/.../logs/{t.id}.log)"), seconds
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--impl", choices=P.IMPLS)
+    parser.add_argument("--machine", default=None, help="results folder name (default: slug of the GPU name)")
+    parser.add_argument("--only", nargs="+", default=None, metavar="GLOB",
+                        help="run only trials matching these globs (re-runs them even if done)")
+    parser.add_argument("--force", action="store_true", help="re-run trials that already have output")
+    parser.add_argument("--quick", action="store_true", help="skip slow trials (forced Inductor autotuning)")
+    parser.add_argument("--summarize-only", action="store_true", help="only rebuild <impl>.json/.md from raw outputs")
+    parser.add_argument("--list", action="store_true", help="print the trials and exit")
+    args = parser.parse_args()
+
+    if args.list:
+        for impl in ([args.impl] if args.impl else P.IMPLS):
+            for t in P.trials(impl):
+                print(f"{impl:<9} {t.id:<28} {'(slow) ' if t.slow else ''}{t.script} {' '.join(t.args)}"
+                      + (f"  XLA_FLAGS={t.xla_flags}" if t.xla_flags else ""))
+        return 0
+    if not args.impl:
+        parser.error("--impl is required")
+
+    slug = args.machine or P.machine_slug()
+    mdir = P.machine_dir(slug)
+    raw = mdir / "raw" / args.impl
+    log_dir = raw / "logs"
+    log_dir.mkdir(parents=True, exist_ok=True)
+    (mdir / "machine.json").write_text(json.dumps({"slug": slug, **P.machine_info()}, indent=2))
+
+    status_file = raw / "trials.json"
+    status = json.loads(status_file.read_text()) if status_file.exists() else {}
+    failed = []
+    if not args.summarize_only:
+        todo = P.trials(args.impl)
+        for i, t in enumerate(todo, 1):
+            selected = args.only is None or any(fnmatch.fnmatch(t.id, g) for g in args.only)
+            if not selected:
+                continue
+            if t.slow and args.quick:
+                print(f"[{i}/{len(todo)}] {t.id}: skipped (--quick)")
+                continue
+            if (raw / t.output).exists() and not args.force and args.only is None:
+                print(f"[{i}/{len(todo)}] {t.id}: done earlier, skipped")
+                continue
+            print(f"[{i}/{len(todo)}] {t.id} ...", end=" ", flush=True)
+            (raw / t.output).unlink(missing_ok=True)
+            result, seconds = run_trial(t, raw, log_dir)
+            print(f"{result} ({seconds:.0f} s)", flush=True)
+            status[t.id] = {"status": result, "seconds": round(seconds, 1), "finished": P.now(),
+                            "git": P.git_state(), "command": " ".join(t.command(raw)).replace(str(P.ROOT) + "/", ""),
+                            "xla_flags": t.xla_flags}
+            if result != "ok":
+                failed.append(t.id)
+            status_file.write_text(json.dumps(status, indent=2))
+
+    summary = P.summarize(args.impl, mdir)
+    (mdir / f"{args.impl}.json").write_text(json.dumps(summary, indent=2))
+    (mdir / f"{args.impl}.md").write_text(P.impl_markdown(summary))
+    print(f"wrote {mdir / args.impl}.json and .md")
+    if failed:
+        print(f"failed trials: {', '.join(failed)}")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

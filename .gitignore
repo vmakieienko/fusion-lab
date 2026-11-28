@@ -11,3 +11,7 @@ dumps/
 *.nsys-rep
 *.ncu-rep
 *.qdrep
+
+# ad-hoc script runs (the pipeline writes to results/<machine>/), pipeline logs
+results/adhoc/
+results/*/raw/*/logs/

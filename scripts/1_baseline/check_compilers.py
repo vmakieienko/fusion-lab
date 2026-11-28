@@ -1,52 +1,64 @@
-"""Numerical check across the three contestants on the GPU.
+"""Numerical check of every implementation against Hugging Face, on the GPU.
 
 Runs the same GPT-2 small forward pass, with the same weights and the same
-fixed-shape input batch, through:
-  - PyTorch eager            (reference)
-  - torch.compile (Inductor)  for attn_impl="manual" and "sdpa"
-  - jax.jit (XLA)
+fixed-shape input batch, through each implementation and compares its logits with
+Hugging Face transformers (GPT2LMHeadModel, eager attention, fp32):
 
-and reports max |logits - reference| for each. All must be within --tol.
-Matmuls are kept in true fp32 (no TF32) on both sides.
+  eager      PyTorch eager                    attn_impl="manual" and "sdpa"
+  inductor   torch.compile (TorchInductor)    attn_impl="manual" and "sdpa"
+  xla        jax.jit (XLA)
+
+Reports max |logits - reference| and the fraction of positions whose argmax agrees.
+All must be within --tol. Matmuls are kept in true fp32 (no TF32) on both sides.
 
 Usage:
-    uv run scripts/1_baseline/check_compilers.py [--batch 4] [--seq 128] [--tol 1e-3]
+    uv run scripts/1_baseline/check_compilers.py                  # all implementations
+    uv run scripts/1_baseline/check_compilers.py --impl xla --out results/adhoc/accuracy_xla.json
 """
 
 import argparse
+import json
 import os
 import sys
 import time
+from pathlib import Path
 
-# Let PyTorch and JAX share the 6 GB GPU: no XLA up-front preallocation.
+# Let PyTorch and JAX share the GPU: no XLA up-front preallocation.
 os.environ.setdefault("XLA_PYTHON_CLIENT_PREALLOCATE", "false")
 
-import jax
-import jax.numpy as jnp
-import numpy as np
-import torch
-
-from fusion_lab.config import GPT2_SMALL
-from fusion_lab import jax_gpt2
-from fusion_lab.torch_gpt2 import GPT2
+IMPLS = ("eager", "inductor", "xla")
 
 
-def report(label: str, logits: np.ndarray, ref: np.ndarray, tol: float, extra: str = "") -> bool:
+def compare(label: str, logits, ref, tol: float, first_call_s: float | None) -> dict:
+    import numpy as np
     diff = float(np.abs(logits - ref).max())
     argmax_agree = float((logits.argmax(-1) == ref.argmax(-1)).mean())
     ok = diff <= tol
+    extra = f"  (first call {first_call_s:.1f}s)" if first_call_s is not None else ""
     print(f"[{'OK' if ok else 'FAIL'}] {label:<28} max |diff| = {diff:.2e}  "
           f"argmax agree = {argmax_agree:.4f}{extra}")
-    return ok
+    return {"variant": label, "max_abs_diff": diff, "argmax_agree": argmax_agree, "ok": ok,
+            "first_call_s": first_call_s}
 
 
-@torch.no_grad()
 def main() -> int:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--impl", nargs="+", choices=IMPLS, default=list(IMPLS))
     parser.add_argument("--batch", type=int, default=4)
     parser.add_argument("--seq", type=int, default=128)
     parser.add_argument("--tol", type=float, default=1e-3)
+    parser.add_argument("--out", type=Path, default=None, help="write results as JSON")
     args = parser.parse_args()
+
+    import jax
+    import jax.numpy as jnp
+    import numpy as np
+    import torch
+    from transformers import GPT2LMHeadModel
+
+    from fusion_lab import jax_gpt2
+    from fusion_lab.config import GPT2_SMALL
+    from fusion_lab.torch_gpt2 import GPT2
 
     torch.backends.cuda.matmul.allow_tf32 = False
     torch.backends.cudnn.allow_tf32 = False
@@ -61,39 +73,51 @@ def main() -> int:
     idx_np = rng.integers(0, GPT2_SMALL.vocab_size, size=(args.batch, args.seq), dtype=np.int64)
     idx_t = torch.from_numpy(idx_np).to(device)
 
-    ok = True
+    with torch.no_grad():
+        hf = GPT2LMHeadModel.from_pretrained("gpt2", attn_implementation="eager").to(device).eval()
+        ref = hf(idx_t).logits.float().cpu().numpy()
+        del hf
+        torch.cuda.empty_cache()
+    print(f"[ref ] Hugging Face transformers     logits {ref.shape}")
 
-    # Reference: PyTorch eager, manual attention.
-    model = GPT2.from_pretrained("gpt2", attn_impl="manual").to(device)
-    ref = model(idx_t).cpu().numpy()
-    print(f"[ref ] torch eager (manual)       logits {ref.shape}")
-
-    for attn_impl in ("manual", "sdpa"):
-        for block in model.transformer.h:
-            block.attn.attn_impl = attn_impl
+    results = []
+    if "eager" in args.impl or "inductor" in args.impl:
+        model = GPT2.from_pretrained("gpt2", attn_impl="manual").to(device)
+        for attn_impl in ("manual", "sdpa"):
+            for block in model.transformer.h:
+                block.attn.attn_impl = attn_impl
+            with torch.no_grad():
+                if "eager" in args.impl:
+                    results.append(compare(f"torch eager ({attn_impl})", model(idx_t).cpu().numpy(),
+                                           ref, args.tol, None))
+                if "inductor" in args.impl:
+                    torch._dynamo.reset()
+                    compiled = torch.compile(model, dynamic=False)
+                    t0 = time.perf_counter()
+                    out = compiled(idx_t)
+                    torch.cuda.synchronize()
+                    results.append(compare(f"torch.compile ({attn_impl})", out.cpu().numpy(), ref,
+                                           args.tol, time.perf_counter() - t0))
+                    del compiled, out
+        del model
         torch._dynamo.reset()
-        compiled = torch.compile(model)
+        torch.cuda.empty_cache()
+
+    if "xla" in args.impl:
+        params = jax_gpt2.load_params()
+        fwd = jax.jit(jax_gpt2.forward)
+        idx_j = jnp.asarray(idx_np.astype(np.int32))
         t0 = time.perf_counter()
-        out = compiled(idx_t)
-        torch.cuda.synchronize()
-        compile_s = time.perf_counter() - t0
-        ok &= report(f"torch.compile ({attn_impl})", out.cpu().numpy(), ref, args.tol,
-                     f"  (first call {compile_s:.1f}s)")
-        del compiled, out
+        out = jax.block_until_ready(fwd(params, idx_j))
+        results.append(compare("jax.jit", np.asarray(out), ref, args.tol, time.perf_counter() - t0))
 
-    del model
-    torch._dynamo.reset()
-    torch.cuda.empty_cache()
-
-    # JAX / XLA.
-    params = jax_gpt2.load_params()
-    fwd = jax.jit(jax_gpt2.forward)
-    idx_j = jnp.asarray(idx_np.astype(np.int32))
-    t0 = time.perf_counter()
-    out = jax.block_until_ready(fwd(params, idx_j))
-    compile_s = time.perf_counter() - t0
-    ok &= report("jax.jit", np.asarray(out), ref, args.tol, f"  (first call {compile_s:.1f}s)")
-
+    ok = all(r["ok"] for r in results)
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(json.dumps({"reference": "transformers GPT2LMHeadModel (eager attention, fp32)",
+                                        "batch": args.batch, "seq": args.seq, "tol": args.tol,
+                                        "results": results}, indent=2))
+        print(f"wrote {args.out}")
     print("\nall OK" if ok else "\nFAILED")
     return 0 if ok else 1
 

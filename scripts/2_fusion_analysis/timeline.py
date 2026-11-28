@@ -12,7 +12,7 @@ synchronized, as in bench.py) and splits the kernel stream into calls. Per call:
   gaps_ms     span - busy: GPU idle between kernels, waiting for the host to launch
   outside_ms  wall - span: before the first kernel (dispatch, launch) and after the last (sync)
 
-Writes results/timeline_<scope>_<B>x<T>[_tag].json and, with --trace, a Chrome/Perfetto
+Writes results/adhoc/timeline_<scope>_<B>x<T>[_tag].json (or --out) and, with --trace, a Chrome/Perfetto
 trace per contestant (open in https://ui.perfetto.dev).
 
 Usage:
@@ -43,6 +43,8 @@ def main() -> int:
     parser.add_argument("--xla-flags", default="", help="extra XLA_FLAGS, e.g. --xla_gpu_enable_command_buffer=")
     parser.add_argument("--tag", default="")
     parser.add_argument("--trace", type=Path, default=None, help="directory for Perfetto traces")
+    parser.add_argument("--out", type=Path, default=None,
+                        help="output JSON (default results/adhoc/timeline_<scope>_<shape>[_tag].json)")
     args = parser.parse_args()
 
     os.environ.setdefault("XLA_PYTHON_CLIENT_PREALLOCATE", "false")
@@ -112,8 +114,9 @@ def main() -> int:
               f"busy={r['busy_ms']:8.3f}  gaps={r['gaps_ms']:7.3f} (mean {r['mean_gap_us']:5.1f} us)  "
               f"outside={r['outside_ms']:6.3f}  ms")
 
-    out = Path(f"results/timeline_{args.scope}_{batch}x{seq}{'_' + args.tag if args.tag else ''}.json")
-    out.write_text(json.dumps({"config": vars(args) | {"trace": str(args.trace)}, "results": results}, indent=2))
+    out = args.out or Path(f"results/adhoc/timeline_{args.scope}_{batch}x{seq}{'_' + args.tag if args.tag else ''}.json")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps({"config": vars(args) | {"trace": str(args.trace), "out": str(out), "XLA_FLAGS": os.environ.get("XLA_FLAGS", "")}, "results": results}, indent=2))
     print(f"wrote {out}")
     return 0
 

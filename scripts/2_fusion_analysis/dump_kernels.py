@@ -1,6 +1,6 @@
 """Dump what each compiler generated for one GPT-2 block or the full model.
 
-For one fixed input shape, writes to results/dumps/<scope>_<B>x<T>/:
+For one fixed input shape, writes to results/adhoc/dumps/<scope>_<B>x<T>/ (or --out):
 
   xla_hlo_before.txt        HLO as JAX hands it to XLA (before optimization)
   xla_hlo_optimized.txt     optimized, scheduled HLO: one fusion / custom-call per kernel
@@ -8,15 +8,19 @@ For one fixed input shape, writes to results/dumps/<scope>_<B>x<T>/:
   kernels.md                launch-ordered kernel list for both compilers, each kernel
                             tagged with the model operations it computes
 
+--compiler restricts the run to one compiler; --json also writes the kernel lists as JSON.
+
 Model operations come from jax.named_scope tags in fusion_lab/jax_gpt2.py (XLA) and
 from Inductor's "Source Nodes" comments (FX node names from torch_gpt2.py).
 
 Usage:
     uv run scripts/2_fusion_analysis/dump_kernels.py --scope block --shape 1x128
     uv run scripts/2_fusion_analysis/dump_kernels.py --scope model --shape 4x512 --xla-dump-dir /tmp/xla
+    uv run scripts/2_fusion_analysis/dump_kernels.py --compiler xla --json results/adhoc/kernels_xla.json
 """
 
 import argparse
+import json
 import os
 import re
 import sys
@@ -30,7 +34,9 @@ def parse_args():
     parser = argparse.ArgumentParser()
     parser.add_argument("--scope", choices=["block", "model"], default="block")
     parser.add_argument("--shape", default="1x128", help="BATCHxSEQ")
-    parser.add_argument("--out", type=Path, default=Path("results/dumps"))
+    parser.add_argument("--out", type=Path, default=Path("results/adhoc/dumps"))
+    parser.add_argument("--compiler", choices=["both", "inductor", "xla"], default="both")
+    parser.add_argument("--json", type=Path, default=None, help="also write the kernel lists as JSON")
     parser.add_argument("--xla-dump-dir", type=Path, default=None,
                         help="also pass --xla_dump_to (buffer assignment, per-pass dumps)")
     return parser.parse_args()
@@ -160,15 +166,19 @@ def kernels_md(title: str, xla: list[dict], ind: list[dict]) -> str:
            "higher: a cuBLASLt matmul with a bias/residual epilogue may launch a second kernel",
            "(`cublasLt::epilogue::impl::globalKernel`), and a plain copy of an input shows up as a memcpy.",
            "",
-           f"## XLA ({len(xla)} kernels)", "",
-           "| # | kernel | kind | output shape | model ops (named scope: primitive) |",
-           "|--:|---|---|---|---|"]
-    for i, k in enumerate(xla):
-        out.append(f"| {i} | `{k['name']}` | {k['kind']} | `{k['shape']}` | {'<br>'.join(k['ops'])} |")
-    out += ["", f"## Inductor ({len(ind)} kernels)", "",
-            "| # | kernel | kind | FX source nodes | ATen ops |", "|--:|---|---|---|---|"]
-    for i, k in enumerate(ind):
-        out.append(f"| {i} | `{k['name']}` | {k['kind']} | {k['nodes']} | {k['aten']} |")
+           ]
+    if xla is not None:
+        out += [f"## XLA ({len(xla)} kernels)", "",
+                "| # | kernel | kind | output shape | model ops (named scope: primitive) |",
+                "|--:|---|---|---|---|"]
+        for i, k in enumerate(xla):
+            out.append(f"| {i} | `{k['name']}` | {k['kind']} | `{k['shape']}` | {'<br>'.join(k['ops'])} |")
+        out.append("")
+    if ind is not None:
+        out += [f"## Inductor ({len(ind)} kernels)", "",
+                "| # | kernel | kind | FX source nodes | ATen ops |", "|--:|---|---|---|---|"]
+        for i, k in enumerate(ind):
+            out.append(f"| {i} | `{k['name']}` | {k['kind']} | {k['nodes']} | {k['aten']} |")
     out.append("")
     return "\n".join(out)
 
@@ -199,30 +209,38 @@ def main() -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     x_np = _inputs(args.scope, batch, seq)
 
-    # Inductor
-    model = GPT2.from_pretrained("gpt2").cuda()
-    module = model if args.scope == "model" else model.transformer.h[0]
-    with torch.no_grad():
-        _, codes = run_and_get_code(torch.compile(module, dynamic=False), torch.from_numpy(x_np).cuda())
-    code = "\n\n# ==== next generated module ====\n\n".join(codes)
-    (out_dir / "inductor_output_code.py").write_text(code)
-    del model, module
-    torch.cuda.empty_cache()
+    xla = ind = None
+    if args.compiler in ("both", "inductor"):
+        model = GPT2.from_pretrained("gpt2").cuda()
+        module = model if args.scope == "model" else model.transformer.h[0]
+        with torch.no_grad():
+            _, codes = run_and_get_code(torch.compile(module, dynamic=False), torch.from_numpy(x_np).cuda())
+        code = "\n\n# ==== next generated module ====\n\n".join(codes)
+        (out_dir / "inductor_output_code.py").write_text(code)
+        ind = inductor_kernels(code)
+        del model, module
+        torch.cuda.empty_cache()
 
-    # XLA
-    params = jax_gpt2.load_params()
-    if args.scope == "model":
-        fn, p, x = (lambda p, x: jax_gpt2.forward(p, x, GPT2_SMALL)), params, jnp.asarray(x_np.astype(np.int32))
-    else:
-        fn, p, x = (lambda p, x: jax_gpt2._block(x, p, GPT2_SMALL)), params["blocks"][0], jnp.asarray(x_np)
-    lowered = jax.jit(fn).lower(p, x)
-    (out_dir / "xla_hlo_before.txt").write_text(lowered.as_text(dialect="hlo"))
-    hlo = lowered.compile().as_text()
-    (out_dir / "xla_hlo_optimized.txt").write_text(hlo)
+    if args.compiler in ("both", "xla"):
+        params = jax_gpt2.load_params()
+        if args.scope == "model":
+            fn, p, x = (lambda p, x: jax_gpt2.forward(p, x, GPT2_SMALL)), params, jnp.asarray(x_np.astype(np.int32))
+        else:
+            fn, p, x = (lambda p, x: jax_gpt2._block(x, p, GPT2_SMALL)), params["blocks"][0], jnp.asarray(x_np)
+        lowered = jax.jit(fn).lower(p, x)
+        (out_dir / "xla_hlo_before.txt").write_text(lowered.as_text(dialect="hlo"))
+        hlo = lowered.compile().as_text()
+        (out_dir / "xla_hlo_optimized.txt").write_text(hlo)
+        xla = xla_kernels(hlo)
 
-    xla, ind = xla_kernels(hlo), inductor_kernels(code)
     (out_dir / "kernels.md").write_text(kernels_md(f"{args.scope}, batch={batch}, seq={seq}", xla, ind))
-    print(f"wrote {out_dir}/  (XLA: {len(xla)} kernels, Inductor: {len(ind)} kernels)")
+    if args.json:
+        args.json.parent.mkdir(parents=True, exist_ok=True)
+        args.json.write_text(json.dumps({"scope": args.scope, "batch": batch, "seq": seq,
+                                         **({"xla": xla} if xla is not None else {}),
+                                         **({"inductor": ind} if ind is not None else {})}, indent=2))
+    counts = ", ".join(f"{n}: {len(k)} kernels" for n, k in (("XLA", xla), ("Inductor", ind)) if k is not None)
+    print(f"wrote {out_dir}/  ({counts})")
     return 0
 
 

@@ -3,7 +3,7 @@
 Usage:
     uv run scripts/1_baseline/bench.py                       # block and full model, default shapes
     uv run scripts/1_baseline/bench.py --scope block --shapes 1x128 8x128
-    uv run scripts/1_baseline/bench.py --out results/bench.json
+    uv run scripts/1_baseline/bench.py --out results/adhoc/bench.json
 
     # Stage 2 experiments (see docs/2_fusion_analysis/kernel_profile.md):
     uv run scripts/1_baseline/bench.py --scope model --shapes 4x512 --xla-autotune-level 0 --out /tmp/a.json
@@ -51,7 +51,7 @@ def main() -> int:
                              "on first use and keep the fastest (needs --torch-blas cublaslt)")
     parser.add_argument("--xla-autotune-level", type=int, default=None,
                         help="XLA --xla_gpu_autotune_level; 0 disables GEMM algorithm autotuning")
-    parser.add_argument("--out", type=Path, default=Path("results/bench.json"))
+    parser.add_argument("--out", type=Path, default=Path("results/adhoc/bench.json"))
     args = parser.parse_args()
 
     # Environment must be set before jax / torch are imported.

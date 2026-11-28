@@ -1,7 +1,7 @@
 {
   "impl": "own",
   "label": "own compiler (fusion_lab.compiler)",
-  "generated_at": "2026-11-28T15:39:10+01:00",
+  "generated_at": "2026-11-28T17:35:36+01:00",
   "machine": {
     "slug": "gtx-1660-ti",
     "gpu": "NVIDIA GeForce GTX 1660 Ti",
@@ -199,6 +199,39 @@
         "dirty": false
       },
       "command": ".venv/bin/python scripts/2_fusion_analysis/dump_kernels.py --compiler own --scope block --shape 4x512 --out results/gtx-1660-ti/raw/own/dumps --json results/gtx-1660-ti/raw/own/kernels_block_4x512.json",
+      "xla_flags": ""
+    },
+    "steps_none": {
+      "status": "ok",
+      "seconds": 61.5,
+      "finished": "2026-11-28T17:34:03+01:00",
+      "git": {
+        "commit": "8608c44",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/6_guided_optimization/profile_steps.py --options none --scope model --shape 4x512 --out results/gtx-1660-ti/raw/own/steps_none.csv",
+      "xla_flags": ""
+    },
+    "steps_all": {
+      "status": "ok",
+      "seconds": 40.7,
+      "finished": "2026-11-28T17:35:19+01:00",
+      "git": {
+        "commit": "8608c44",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/6_guided_optimization/profile_steps.py --options all --scope model --shape 4x512 --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/raw/own/steps_all.csv",
+      "xla_flags": ""
+    },
+    "estimate": {
+      "status": "failed (exit 1, see raw/.../logs/estimate.log)",
+      "seconds": 17.2,
+      "finished": "2026-11-28T17:35:36+01:00",
+      "git": {
+        "commit": "8608c44",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/6_guided_optimization/estimate.py --calib-none results/gtx-1660-ti/raw/own/steps_none.csv --calib-all results/gtx-1660-ti/raw/own/steps_all.csv --timeline results/gtx-1660-ti/raw/own/timeline_default_model.json --shape 4x512 --out results/gtx-1660-ti/raw/own/estimate.json",
       "xla_flags": ""
     }
   },
@@ -1422,5 +1455,7 @@
       }
     ]
   },
-  "jax_overhead": null
+  "jax_overhead": null,
+  "estimate": null,
+  "ablation": null
 }

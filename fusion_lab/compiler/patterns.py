@@ -80,6 +80,13 @@ def _bias_of(add: Node, m: Node) -> Node | None:
     return c
 
 
+def _eval(n: Node, env: dict) -> torch.Tensor:
+    """Evaluate n from the values in env (module-level, so no closure keeps env alive)."""
+    if n.id not in env:
+        env[n.id] = eval_node(n, [_eval(i, env) for i in n.inputs])
+    return env[n.id]
+
+
 def _gelu_root(m: Node, g: Graph, users) -> tuple[Node, Node] | None:
     """(root of a tanh-GELU of m, the node it reads: m or its one reshape view)."""
     x = m
@@ -117,12 +124,9 @@ def _gelu_root(m: Node, g: Graph, users) -> tuple[Node, Node] | None:
         # Numerical identity check on a ramp.
         t = torch.linspace(-6, 6, x.numel, device="cuda").view(x.shape)
         env = {x.id: t}
-
-        def ev(n):
-            if n.id not in env:
-                env[n.id] = eval_node(n, [ev(i) for i in n.inputs])
-            return env[n.id]
-        if float((ev(cand) - F.gelu(t, approximate="tanh")).abs().max()) < 1e-5:
+        ok = float((_eval(cand, env) - F.gelu(t, approximate="tanh")).abs().max()) < 1e-5
+        env.clear()
+        if ok:
             return cand, x
     return None
 

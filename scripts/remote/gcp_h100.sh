@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run the pipeline on a rented H100: a Google Cloud Spot VM (a3-highgpu-1g, 1x H100 80GB).
+# Run the pipeline on a rented H100: a Google Cloud Flex-start or Spot VM (a3-highgpu-1g, 1x H100 80GB).
 #
 #   scripts/remote/gcp_h100.sh [all]   create VM, set up, run the pipeline, fetch results, delete VM
 #   scripts/remote/gcp_h100.sh up      create the VM and set it up (driver check, uv, ncu access)
@@ -39,6 +39,9 @@
 #                  available: europe-north1 europe-west8 europe-west4 europe-west1
 #   PRICE_REGIONS  region prefix for the price-ordered default (default: europe-)
 #   ZONE           use exactly this zone, skip the search
+#   PROVISIONING   flex (default) | spot. flex: Flex-start (Dynamic Workload Scheduler), cheaper
+#                  than Spot here and not preempted; the request waits up to FLEX_WAIT (default
+#                  30m) for capacity. Both use the PREEMPTIBLE_NVIDIA_H100_GPUS quota.
 #   NAME           VM name (default: fusion-lab-h100)
 #   MAX_RUN        maximum lifetime before Google deletes the VM (default: 4h)
 #   DISK_GB        boot disk size (default: 200)
@@ -66,6 +69,8 @@ IMAGE_PROJECT=${IMAGE_PROJECT:-deeplearning-platform-release}
 MACHINE_TYPE=a3-highgpu-1g
 STATE="$ROOT/.remote-gcp"          # remembers the zone of the current VM (git-ignored)
 REMOTE_DIR=fusion-lab
+PROVISIONING=${PROVISIONING:-flex}
+FLEX_WAIT=${FLEX_WAIT:-30m}
 PROFILE=${PROFILE:-short}
 DTYPE=${DTYPE:-bf16}
 
@@ -112,7 +117,14 @@ cmd_up() {
     project=$(gcloud config get-value project 2>/dev/null)
     [[ -n $project ]] || die "no default project: gcloud config set project <id>"
     fam=$(image_family)
-    log "project $project, image $IMAGE_PROJECT/$fam, max run $MAX_RUN"
+    local prov
+    case $PROVISIONING in
+        spot) prov=(--provisioning-model SPOT --instance-termination-action DELETE) ;;
+        flex) prov=(--provisioning-model FLEX_START --instance-termination-action DELETE
+                    --reservation-affinity none --request-valid-for-duration "$FLEX_WAIT") ;;
+        *) die "PROVISIONING must be flex or spot" ;;
+    esac
+    log "project $project, image $IMAGE_PROJECT/$fam, $PROVISIONING, max run $MAX_RUN"
 
     if [[ -n ${ZONE:-} ]]; then
         zones=$ZONE
@@ -134,7 +146,7 @@ cmd_up() {
         log "trying $z"
         if gcloud compute instances create "$NAME" --zone "$z" \
             --machine-type "$MACHINE_TYPE" \
-            --provisioning-model SPOT --instance-termination-action DELETE \
+            "${prov[@]}" \
             --max-run-duration "$MAX_RUN" \
             --maintenance-policy TERMINATE \
             --image-family "$fam" --image-project "$IMAGE_PROJECT" \

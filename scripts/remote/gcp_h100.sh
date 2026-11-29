@@ -159,6 +159,9 @@ cmd_up() {
             break
         fi
         log "no capacity or no quota in $z"
+        # A Flex-start request can outlive gcloud's wait and still be granted later: withdraw it,
+        # or it would become a second, untracked VM.
+        gcloud compute instances delete "$VM_NAME" --zone "$z" --quiet >/dev/null 2>&1 || true
     done
     [[ -n $created ]] || die "could not create the VM in any zone"
     log "created $VM_NAME in $created"

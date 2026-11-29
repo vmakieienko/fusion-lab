@@ -24,7 +24,7 @@
 # XLA and TunableOp can't be precompiled here: they autotune on the GPU they run on, and the
 # compile times are part of the measurement (cold caches).
 # Shipping existing results makes runs resumable: collect.py skips finished trials, so after a
-# Spot preemption just run the script again.
+# Spot preemption just run the script again (failed trials stay skipped unless RETRY_FAILED=1).
 #
 # Safety against forgotten VMs: the VM is created with a maximum run duration (MAX_RUN) after
 # which Google deletes it, and `all` deletes it on exit, also on error or Ctrl-C.
@@ -49,6 +49,8 @@
 #   PROFILE        short (default) | full: collect.py --profile (full: every configuration, hours)
 #   DTYPE          bf16 (default) | fp32: FUSION_LAB_DTYPE; results go to results/<gpu>[-bf16]/
 #   QUICK=1        pass --quick to collect.py (skip forced Inductor autotuning; full profile)
+#   RETRY_FAILED=1 pass --retry-failed to collect.py: re-run trials that failed in an earlier run
+#                  (by default they are skipped; interrupted trials always run again)
 
 set -euo pipefail
 shopt -s inherit_errexit
@@ -237,6 +239,7 @@ cmd_run() {
     [[ -n $slug ]] || die "shipping the code failed"
     [[ ${QUICK:-0} == 1 ]] && quick=(--quick)
     quick+=(--profile "$PROFILE")
+    [[ ${RETRY_FAILED:-0} == 1 ]] && quick+=(--retry-failed)
     # Fail fast on the kernels nothing else has run yet: correctness of every TK GEMM and attention layout.
     log "ThunderKittens preflight (check_tk.py --no-bench)"
     rssh "$(remote_env) cd $REMOTE_DIR && uv run scripts/7_thunderkittens/check_tk.py --no-bench" \

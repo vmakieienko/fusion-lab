@@ -50,6 +50,7 @@ def main() -> int:
     parser.add_argument("--collect", nargs="+", default=["missing"],
                         help="'missing' (default), 'none', 'all', or implementation names")
     parser.add_argument("--force", action="store_true", help="with --collect: re-run every trial")
+    parser.add_argument("--retry-failed", action="store_true", help="with --collect: re-run trials that failed")
     parser.add_argument("--quick", action="store_true", help="with --collect: skip slow trials")
     parser.add_argument("--profile", choices=P.PROFILES, default=None,
                         help="default: the profile in results/<machine>/machine.json, else full")
@@ -79,6 +80,7 @@ def main() -> int:
             cmd = [sys.executable, str(P.SCRIPTS / "3_pipeline" / "collect.py"), "--impl", impl,
                    "--model", model, "--machine", slug]
             cmd += ["--force"] if args.force else []
+            cmd += ["--retry-failed"] if args.retry_failed else []
             cmd += ["--quick"] if args.quick else []
             cmd += ["--profile", args.profile]
             print(f"== collect {model} {impl}", flush=True)

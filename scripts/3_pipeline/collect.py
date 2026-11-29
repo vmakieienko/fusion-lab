@@ -24,13 +24,17 @@ best configuration at batch 1 x 128 and 4 x 512, accuracy, one ncu block profile
 timeline (for rented GPUs; see fusion_lab/pipeline.py). Precision: FUSION_LAB_DTYPE=bf16 measures
 in bfloat16 into results/<machine>-bf16/.
 
-Resumable: trials whose output exists are skipped, unless --force or named in --only.
+Resumable: a trial that ran to completion earlier (its output exists and raw/<impl>/trials.json
+records it) is skipped, unless --force or named in --only. A trial that failed earlier is
+skipped too (re-running rarely changes a real failure), unless --retry-failed. A trial that
+never finished (interrupted, e.g. a Spot preemption) always runs again.
 A failed trial is recorded and the rest continue; the exit status is 1 if any failed.
 
 Usage:
     uv run scripts/3_pipeline/collect.py --impl xla
     uv run scripts/3_pipeline/collect.py --impl inductor --quick          # skip forced autotuning (~8 min)
     uv run scripts/3_pipeline/collect.py --impl inductor --only 'ncu_*'   # re-run matching trials
+    uv run scripts/3_pipeline/collect.py --impl own_tk --retry-failed     # after a fix: re-run what failed
     uv run scripts/3_pipeline/collect.py --impl eager --summarize-only    # rebuild the report only
     uv run scripts/3_pipeline/collect.py --list                           # print the trials
     FUSION_LAB_DTYPE=bf16 uv run scripts/3_pipeline/collect.py --impl own_tk --model smollm2 --profile short
@@ -76,7 +80,8 @@ def main() -> int:
     parser.add_argument("--machine", default=None, help="results folder name (default: slug of the GPU name)")
     parser.add_argument("--only", nargs="+", default=None, metavar="GLOB",
                         help="run only trials matching these globs (re-runs them even if done)")
-    parser.add_argument("--force", action="store_true", help="re-run trials that already have output")
+    parser.add_argument("--force", action="store_true", help="re-run every trial, also those that passed")
+    parser.add_argument("--retry-failed", action="store_true", help="re-run trials that failed earlier")
     parser.add_argument("--quick", action="store_true", help="skip slow trials (forced Inductor autotuning, the Stage 6 ablation)")
     parser.add_argument("--summarize-only", action="store_true", help="only rebuild <impl>.json/.md from raw outputs")
     parser.add_argument("--profile", choices=P.PROFILES, default="full",
@@ -116,9 +121,15 @@ def main() -> int:
             if t.slow and args.quick:
                 print(f"[{i}/{len(todo)}] {t.id}: skipped (--quick)")
                 continue
-            if (raw / t.output).exists() and not args.force and args.only is None:
-                print(f"[{i}/{len(todo)}] {t.id}: done earlier, skipped")
-                continue
+            prev = status.get(t.id, {}).get("status")
+            if prev and not args.force and args.only is None:
+                if prev == "ok" and (raw / t.output).exists():
+                    print(f"[{i}/{len(todo)}] {t.id}: done earlier, skipped")
+                    continue
+                if prev != "ok" and not args.retry_failed:
+                    print(f"[{i}/{len(todo)}] {t.id}: failed earlier, skipped (--retry-failed to re-run)")
+                    failed.append(t.id)
+                    continue
             print(f"[{i}/{len(todo)}] {t.id} ...", end=" ", flush=True)
             (raw / t.output).unlink(missing_ok=True)
             result, seconds = run_trial(t, raw, log_dir)

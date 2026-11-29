@@ -1,13 +1,28 @@
 # fusion-lab
 
+[![tests](https://github.com/vmakieienko/fusion-lab/actions/workflows/tests.yml/badge.svg)](https://github.com/vmakieienko/fusion-lab/actions/workflows/tests.yml)
+
 How do ML compilers decide what to fuse — and what does it cost when they get it wrong?
 
-`fusion-lab` takes a well-known model, **GPT-2 small (124M)**, compiles the same forward pass with
-**XLA** (via JAX) and **TorchInductor** (via `torch.compile`), and compares the kernels they produce:
-which operations end up fused together, how many kernels are launched, how much intermediate data
-goes through global memory, and how fast the result runs. In the last stage, a small hand-written
-fusing compiler joins the comparison. Two more models of the same size, **SmolLM2-135M** (Llama
-architecture) and **BERT-base**, form a second axis: every measurement runs on all three.
+`fusion-lab` compiles the same transformer forward pass with **XLA** (via JAX, and the unchanged
+PyTorch model via torchax), **TorchInductor** (`torch.compile`) and a **small fusing compiler
+written for this project**, then compares the GPU kernels they produce: which operations end up
+fused, how many kernels launch, how much intermediate data goes through global memory, and how
+fast the result runs. Three models of about the same size, **GPT-2 small**, **SmolLM2-135M**
+(Llama architecture) and **BERT-base**, run on two GPUs: a **GTX 1660 Ti** (Turing, fp32) and a
+rented **H100** (Hopper, bf16), where the own compiler gets a **ThunderKittens** backend for
+tensor-core GEMMs and flash attention.
+
+![Full-model speed against XLA on both GPUs](docs/img/headline.png)
+
+- **GTX 1660 Ti:** with the same autotuned matmuls (PyTorch TunableOp), the own compiler is the
+  fastest on all three models, at 1.14–1.19× XLA's speed: it fuses more (7 kernels per GPT-2 block
+  against 9 for Inductor and 16 for XLA) and moves less memory.
+- **H100:** XLA wins the full model in 5 of 6 cases. The own compiler still has the fastest
+  matmuls and the least DRAM traffic, but its generic CUDA C kernels can't keep up with 3 TB/s
+  HBM3, and launch overhead, which XLA removes with command buffers, becomes first-order.
+  ThunderKittens attention is the fastest measured (faster than FlashAttention-2), its GEMMs
+  are slower than cuBLAS. Details: [H100 findings](docs/7_thunderkittens/findings.md).
 
 ## Why
 
@@ -149,7 +164,7 @@ Design, build and status: [docs/7_thunderkittens/design.md](docs/7_thunderkitten
 
 ## Results
 
-**[Conclusions across all three models](docs/conclusions.md)**, from the generated
+GTX 1660 Ti, fp32: **[conclusions across all three models](docs/conclusions.md)**, from the generated
 [summary](docs/report/gtx-1660-ti/summary.md). The GPT-2 measurements are in the
 **[comparison report](docs/report/gtx-1660-ti/gpt2.md)** (GTX 1660 Ti, fp32). It covers accuracy, the baseline benchmark at four shapes, every
 configuration, per-kernel profiles, the kernel map, the timeline and JAX's per-call overhead.
@@ -177,14 +192,24 @@ In short:
   BERT. Attention fusion matters most for the narrow, grouped-query SmolLM2 and least for
   bidirectional BERT.
 
-To reproduce everything, see [docs/3_pipeline/pipeline.md](docs/3_pipeline/pipeline.md).
+H100, bf16: [report](docs/report/h100-80gb-hbm3-bf16/summary.md) and
+[findings](docs/7_thunderkittens/findings.md). Every implementation in its best configuration at
+1 × 128 and 4 × 512. XLA wins the full model except BERT at 4 × 512 (Inductor). On a single transformer block at
+1 × 128, ThunderKittens makes the own compiler 24–33% faster on every model.
+
+To reproduce everything, see [docs/3_pipeline/pipeline.md](docs/3_pipeline/pipeline.md). The
+headline chart comes from `scripts/3_pipeline/readme_chart.py`.
 
 ## Methodology
 
 To keep the comparison fair:
 
 - **Same model, same weights, same inputs** across all compilers.
-- **fp32** throughout: the target GPU has no tensor cores, and fp32 keeps numerical comparison simple.
+- **fp32 on the GTX 1660 Ti** (TF32 off): it has no tensor cores, and fp32 keeps numerical
+  comparison simple. **bf16 on the H100**, the same for every implementation; the accuracy bound
+  there is relative to PyTorch eager's own bf16 error (`fusion_lab/precision.py`).
+- **Same matmul library where possible:** cuBLAS/cuBLASLt with PyTorch TunableOp for eager,
+  Inductor and the own compiler, so that what remains is fusion and kernel quality.
 - **Fixed input shapes**, so no compiler pays for dynamic-shape handling or recompilation.
 - **Warm-up before timing**; compile time is reported separately from run time.
 - **Explicit synchronization** around timed regions (`torch.cuda.synchronize()`, `jax.block_until_ready()`).
@@ -192,7 +217,10 @@ To keep the comparison fair:
 ## Requirements
 
 - Linux or **WSL2** on Windows. JAX GPU wheels and Triton (used by Inductor) are Linux-only.
-- NVIDIA GPU with a recent driver. Development hardware: GeForce GTX 1660 (Turing, sm_75, 6 GB).
+- NVIDIA GPU with a recent driver. Development hardware: GeForce GTX 1660 Ti (Turing, sm_75, 6 GB).
+  The ThunderKittens backend needs Hopper (sm_90a); `scripts/remote/gcp_h100.sh` runs the
+  pipeline on a Google Cloud H100.
+- No GPU is needed for the tests (`uv run pytest`): tiny random models on CPU.
 - A C compiler and Python development headers (`build-essential`, `python3-dev`): Triton compiles a small C launcher on first use.
 - [uv](https://docs.astral.sh/uv/); it installs Python 3.12+, PyTorch with CUDA and, later, JAX with CUDA.
 - Nsight Systems / Nsight Compute for profiling.
@@ -209,6 +237,13 @@ uv sync   # creates .venv and installs everything from uv.lock
 uv run scripts/3_pipeline/report.py              # collects every model × implementation, then
                                                  # docs/report/<machine>/<model>.md, summary.md
 uv run scripts/3_pipeline/collect.py --model smollm2 --impl own   # or one model and implementation
+```
+
+Tests (CPU only, about 30 s; they also run in GitHub Actions on every push):
+
+```bash
+uv run pytest      # capture, every compiler pass vs the reference interpreter, pattern rewrites,
+                   # fusion, CUDA C generation, the JAX port, the ablation analysis
 ```
 
 The individual scripts also run on their own and write to `results/adhoc/` (git-ignored):
@@ -257,7 +292,7 @@ fusion_lab/
 scripts/
   1_baseline/          check_torch_gpt2.py, check_jax_gpt2.py, check_compilers.py, bench.py
   2_fusion_analysis/   dump_kernels.py, profile_kernels.py, timeline.py, jax_overhead.py
-  3_pipeline/          collect.py, report.py, summary.py, report_short.py
+  3_pipeline/          collect.py, report.py, summary.py, report_short.py, readme_chart.py
   4_own_compiler/      check_own_compiler.py
   6_guided_optimization/ profile_steps.py, estimate.py, ablation.py, guided_report.py
   7_thunderkittens/    build_tk.py (cross-compile for sm_90a), check_tk.py (kernel checks, H100)
@@ -275,9 +310,11 @@ docs/
   4_own_compiler/      own_compiler.md: design and results of the own compiler
   5_pytorch_through_xla/ findings.md: the unchanged PyTorch model through XLA
   6_guided_optimization/ plan.md, findings.md: predicted vs measured optimization gains
-  7_thunderkittens/    design.md: the TK backend, bf16, the short profile for the H100
+  7_thunderkittens/    design.md, findings.md: the TK backend, bf16, the short profile for the H100
   prerequisites.md     what to learn to understand the project end to end (syllabus)
   report/<machine>/    generated comparison reports: <model>.md, summary.md
+  img/headline.png     the chart above (scripts/3_pipeline/readme_chart.py)
+tests/               CPU-only pytest suite (tiny random models), run by .github/workflows/tests.yml
 ```
 
 ## Status
@@ -298,9 +335,11 @@ On the H100, XLA wins the full model; the own compiler's next steps are in the S
 - **Stage 7 follow-ups** ([findings](docs/7_thunderkittens/findings.md#next-steps-by-expected-gain)):
   own with TK attention and cuBLAS matmuls; the step list launched as a CUDA Graph; Inductor with
   `mode="reduce-overhead"`; faster row kernels for HBM3; TK GEMM tuning.
-- **Remote runs** (`scripts/remote/gcp_h100.sh`, first run 2026-11-29, about 35 min, about $4):
-  - quota (project `fusion-lab-516119`): `PREEMPTIBLE_NVIDIA_H100_GPUS` = 1 in europe-west1 only
-    (denied in europe-north1). Flex-start found no capacity there twice (30 min each); Spot
-    worked in europe-west1-c. Run with `REGIONS=europe-west1 PROVISIONING=spot`. Status:
-    `gcloud beta quotas preferences list --project=fusion-lab-516119`
-  - optional: register the VM as a GitHub self-hosted runner and start runs from Actions
+- **Remote runs:** optionally, register the VM as a GitHub self-hosted runner and start runs
+  from Actions.
+
+## License
+
+MIT, see [LICENSE](LICENSE). The ThunderKittens backend builds against
+[ThunderKittens](https://github.com/HazyResearch/ThunderKittens) (MIT, HazyResearch), which is
+fetched into `third_party/` at build time and not vendored here.

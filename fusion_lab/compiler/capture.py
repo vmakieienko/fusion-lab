@@ -176,7 +176,7 @@ def lower(ep: torch.export.ExportedProgram) -> Graph:
         elif t is aten.bitwise_not.default:
             r = ir.pointwise("not", [a[0]], src)
         elif t is aten.arange.start_step or t is aten.arange.start or t is aten.arange.default:
-            ar = torch.arange(*fx.args, dtype=val.dtype, device="cuda")
+            ar = torch.arange(*fx.args, dtype=val.dtype, device=ir.device())
             r = Node("const", [], tuple(ar.shape), ar.dtype, {"value": ar}, src)
         elif t is aten.embedding.default:
             w, ids = a[0], a[1]
@@ -224,6 +224,7 @@ def _toposort(inputs: list[Node], outputs: list[Node]) -> Graph:
 
 
 def capture(module: torch.nn.Module, example_inputs: tuple) -> Graph:
+    ir.set_device(next((t.device for t in example_inputs if isinstance(t, torch.Tensor)), "cuda"))
     with torch.no_grad():
         ep = torch.export.export(module, example_inputs).run_decompositions()
     return lower(ep)

@@ -44,6 +44,20 @@ POINTWISE = {
 
 _ids = itertools.count()
 
+# Device of the helper tensors the compiler makes itself (address maps, ramps, scalars in the
+# interpreter): that of the module being compiled, set by capture(). CPU works for everything
+# up to code generation (the tests run there); code generation and launch need CUDA.
+_device = torch.device("cuda")
+
+
+def device() -> torch.device:
+    return _device
+
+
+def set_device(d) -> None:
+    global _device
+    _device = torch.device(d)
+
 
 @dataclass(eq=False)
 class Node:
@@ -150,7 +164,7 @@ def eval_node(n: Node, args: list[torch.Tensor]) -> torch.Tensor:
         # A bf16 scalar stays fp32 (0-dim, so it doesn't promote a bf16 tensor): the generated
         # code uses the literal at full precision too.
         dt = torch.float32 if n.dtype == torch.bfloat16 else n.dtype
-        return torch.tensor(n.attrs["value"], dtype=dt, device="cuda")
+        return torch.tensor(n.attrs["value"], dtype=dt, device=_device)
     if n.op == "const":
         return n.attrs["value"]
     if n.op == "view":

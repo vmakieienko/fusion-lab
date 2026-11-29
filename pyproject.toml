@@ -1,7 +1,7 @@
 [project]
 name = "fusion-lab"
 version = "0.1.0"
-description = "Comparing kernel-fusion decisions of XLA and TorchInductor on GPT-2, then building a tiny fusing compiler"
+description = "Kernel fusion in XLA, TorchInductor and a small hand-written fusing compiler, on GPT-2, SmolLM2 and BERT, GTX 1660 Ti and H100"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
@@ -28,3 +28,9 @@ torch = [{ index = "pytorch-cu126", marker = "sys_platform == 'linux'" }]
 name = "pytorch-cu126"
 url = "https://download.pytorch.org/whl/cu126"
 explicit = true
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

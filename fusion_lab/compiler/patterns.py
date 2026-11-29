@@ -21,6 +21,7 @@ from __future__ import annotations
 import torch
 import torch.nn.functional as F
 
+from fusion_lab.compiler import ir
 from fusion_lab.compiler.ir import Graph, Node, eval_node, view
 from fusion_lab.compiler.passes import dce
 
@@ -123,7 +124,7 @@ def _gelu_root(m: Node, g: Graph, users, approximate: str = "tanh") -> tuple[Nod
         if cand in g.outputs:
             continue
         # Numerical identity check on a ramp.
-        t = torch.linspace(-6, 6, x.numel, device="cuda").view(x.shape)
+        t = torch.linspace(-6, 6, x.numel, device=ir.device()).view(x.shape)
         env = {x.id: t}
         ok = float((_eval(cand, env) - F.gelu(t, approximate=approximate)).abs().max()) < 1e-5
         env.clear()
@@ -177,7 +178,7 @@ def _fit_strides(opnd: Node, B: int, H: int, transposed: bool):
     base = n
     if base.op == "scalar":
         return None
-    a = torch.arange(base.numel, device="cuda").view(base.shape)
+    a = torch.arange(base.numel, device=ir.device()).view(base.shape)
     for v in reversed(chain):
         a = eval_node(v, [a])
     a = a.reshape(B, H, *opnd.shape[1:])
@@ -203,7 +204,7 @@ def _affine(a: torch.Tensor):
         idx = [0, 0, 0, 0]
         idx[d] = 1
         strides.append(int(a[tuple(idx)]) - off)
-    grid = off + sum(torch.arange(s, device="cuda").view([-1 if k == d else 1 for k in range(4)]) * st
+    grid = off + sum(torch.arange(s, device=ir.device()).view([-1 if k == d else 1 for k in range(4)]) * st
                      for d, (s, st) in enumerate(zip(a.shape, strides)))
     if not torch.equal(a, grid.expand_as(a)):
         return None
@@ -293,7 +294,7 @@ def fuse_attention(g: Graph) -> Graph:
         merge = None
         if len(users[n2.id]) == 1 and users[n2.id][0].op == "view" and users[n2.id][0].shape == (B, T, H, D):
             u = users[n2.id][0]
-            a = torch.arange(n2.numel, device="cuda").view(n2.shape)
+            a = torch.arange(n2.numel, device=ir.device()).view(n2.shape)
             if torch.equal(eval_node(u, [a]), a.view(B, H, T, D).transpose(1, 2)):
                 merge = u
         if merge is not None:

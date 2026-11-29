@@ -30,6 +30,7 @@ from dataclasses import dataclass, field
 
 import torch
 
+from fusion_lab.compiler import ir
 from fusion_lab.compiler.ir import Graph, Node, eval_node, meta_view
 from fusion_lab.compiler.options import Options
 
@@ -111,7 +112,7 @@ def _reads_transposed(opnd: Node) -> bool:
         n = n.inputs[0]
     if not chain or n.op == "scalar" or min(opnd.shape[-2:]) < 2:
         return False
-    a = torch.arange(n.numel, device="cuda").view(n.shape)
+    a = torch.arange(n.numel, device=ir.device()).view(n.shape)
     for v in reversed(chain):
         a = eval_node(v, [a])
     a = a.reshape(-1, *opnd.shape[-2:])[0]

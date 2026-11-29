@@ -26,10 +26,13 @@ def load_params(model_name: str = "gpt2", config: GPT2Config = GPT2_SMALL) -> di
     """Return a pytree of jnp arrays mirroring the HF GPT-2 weight layout."""
     from fusion_lab.weights import load_gpt2_state_dict
 
-    sd = load_gpt2_state_dict(model_name)
+    return params_from_state_dict(load_gpt2_state_dict(model_name), config)
 
+
+def params_from_state_dict(sd: dict, config: GPT2Config = GPT2_SMALL) -> dict:
+    """The pytree from a state_dict in nn.Linear layout (weights.py, or the PyTorch model's)."""
     def j(key: str):
-        return jnp.array(sd[key].numpy())
+        return jnp.array(sd[key].detach().cpu().numpy())
 
     blocks = []
     for i in range(config.n_layer):

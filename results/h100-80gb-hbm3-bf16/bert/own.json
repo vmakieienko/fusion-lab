@@ -2,7 +2,7 @@
   "impl": "own",
   "model": "bert",
   "label": "own compiler (fusion_lab.compiler)",
-  "generated_at": "2026-11-29T13:04:37+00:00",
+  "generated_at": "2026-11-29T16:03:34+00:00",
   "machine": {
     "slug": "h100-80gb-hbm3-bf16",
     "dtype": "bf16",

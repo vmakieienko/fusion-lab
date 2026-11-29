@@ -1,0 +1,35 @@
+{
+  "config": {
+    "model": "gpt2",
+    "scope": "model",
+    "shape": "4x512",
+    "contestants": [
+      "own_tk_attn"
+    ],
+    "iters": 10,
+    "warmup": 25,
+    "torch_blas": "cublaslt",
+    "torch_tunableop": 8,
+    "xla_flags": "",
+    "tag": "",
+    "trace": "None",
+    "out": "results/h100-80gb-hbm3-bf16/gpt2/raw/own_tk/timeline_tk_attention_model.json",
+    "XLA_FLAGS": ""
+  },
+  "results": {
+    "own_tk_attn": {
+      "kernels_per_call": 86,
+      "wall_ms": 3.108233500000779,
+      "span_ms": 3.066093000000001,
+      "busy_ms": 2.5698684999999992,
+      "gaps_ms": 0.495438500000005,
+      "outside_ms": 0.04186399999856261,
+      "largest_gap_ms": 0.0316160000000018,
+      "largest_gap_between": [
+        "own_row_add_ln_2_1",
+        "nvjet_tst_128x128_64x6_2x1_v_bz_gelubias_TNT"
+      ],
+      "mean_gap_us": 5.828688235294176
+    }
+  }
+}

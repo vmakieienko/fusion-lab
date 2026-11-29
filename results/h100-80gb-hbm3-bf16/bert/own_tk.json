@@ -2,7 +2,7 @@
   "impl": "own_tk",
   "model": "bert",
   "label": "own compiler + ThunderKittens (TK GEMMs and attention)",
-  "generated_at": "2026-11-29T13:10:33+00:00",
+  "generated_at": "2026-11-29T16:04:18+00:00",
   "machine": {
     "slug": "h100-80gb-hbm3-bf16",
     "dtype": "bf16",
@@ -43,20 +43,27 @@
       "timeline": true,
       "slow": false,
       "short": true
+    },
+    {
+      "name": "tk_attention",
+      "label": "own TK attention",
+      "contestant": "own_tk_attn",
+      "what": "own compiler, ThunderKittens attention only; every matmul on cuBLASLt with TunableOp",
+      "torch_args": [
+        "--torch-blas",
+        "cublaslt",
+        "--torch-tunableop",
+        "8"
+      ],
+      "xla_flags": "",
+      "bench": "all",
+      "ncu": true,
+      "timeline": true,
+      "slow": false,
+      "short": true
     }
   ],
   "trials": {
-    "accuracy": {
-      "status": "ok",
-      "seconds": 8.8,
-      "finished": "2026-11-29T13:10:06+00:00",
-      "git": {
-        "commit": "fb91ec4",
-        "dirty": false
-      },
-      "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --model bert --impl own_tk --out results/h100-80gb-hbm3-bf16/bert/raw/own_tk/accuracy.json",
-      "xla_flags": ""
-    },
     "bench_tunableop": {
       "status": "ok",
       "seconds": 11.3,
@@ -89,6 +96,50 @@
       },
       "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model bert --scope model --shape 4x512 --contestants own_tk --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/bert/raw/own_tk/timeline_tunableop_model.json",
       "xla_flags": ""
+    },
+    "accuracy": {
+      "status": "ok",
+      "seconds": 11.5,
+      "finished": "2026-11-29T16:03:51+00:00",
+      "git": {
+        "commit": "9a63724",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --model bert --impl own_tk --out results/h100-80gb-hbm3-bf16/bert/raw/own_tk/accuracy.json",
+      "xla_flags": ""
+    },
+    "bench_tk_attention": {
+      "status": "ok",
+      "seconds": 11.1,
+      "finished": "2026-11-29T16:04:02+00:00",
+      "git": {
+        "commit": "9a63724",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/1_baseline/bench.py --model bert --scope both --shapes 1x128 4x512 --contestants own_tk_attn --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/bert/raw/own_tk/bench_tk_attention.json",
+      "xla_flags": ""
+    },
+    "ncu_tk_attention": {
+      "status": "ok",
+      "seconds": 8.3,
+      "finished": "2026-11-29T16:04:10+00:00",
+      "git": {
+        "commit": "9a63724",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --model bert --scope block --shape 4x512 --contestants own_tk_attn --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/bert/raw/own_tk/ncu_tk_attention.csv",
+      "xla_flags": ""
+    },
+    "timeline_tk_attention_model": {
+      "status": "ok",
+      "seconds": 8.0,
+      "finished": "2026-11-29T16:04:18+00:00",
+      "git": {
+        "commit": "9a63724",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model bert --scope model --shape 4x512 --contestants own_tk_attn --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/bert/raw/own_tk/timeline_tk_attention_model.json",
+      "xla_flags": ""
     }
   },
   "accuracy": {
@@ -106,7 +157,7 @@
         "max_abs_diff": 0.21658992767333984,
         "argmax_agree": 0.97265625,
         "ok": true,
-        "first_call_s": 2.3703542690000177,
+        "first_call_s": 2.3535050560000172,
         "plan": {
           "pass": "fusion",
           "steps": 112,
@@ -115,6 +166,22 @@
           "unique_kernels": 3,
           "buffer_MB": 25.2,
           "tk_steps": 85
+        }
+      },
+      {
+        "variant": "own compiler + TK attention",
+        "max_abs_diff": 0.22356510162353516,
+        "argmax_agree": 0.96875,
+        "ok": true,
+        "first_call_s": 1.9596624970000676,
+        "plan": {
+          "pass": "fusion",
+          "steps": 124,
+          "kernels": 50,
+          "library_calls": 74,
+          "unique_kernels": 4,
+          "buffer_MB": 28.3,
+          "tk_steps": 12
         }
       }
     ]
@@ -175,10 +242,80 @@
       "tokens_per_s": 522130.9059714185,
       "kernels": 112,
       "mem_ops": 0
+    },
+    {
+      "impl": "own_tk",
+      "config": "tk_attention",
+      "contestant": "own_tk_attn",
+      "scope": "block",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 0.9214204419999987,
+      "latency_ms_median": 0.15373050001699085,
+      "latency_ms_p90": 0.17409800000223186,
+      "tokens_per_s": 832625.9264482518,
+      "kernels": 10,
+      "mem_ops": 0
+    },
+    {
+      "impl": "own_tk",
+      "config": "tk_attention",
+      "contestant": "own_tk_attn",
+      "scope": "block",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 0.44535513699997864,
+      "latency_ms_median": 0.18992949998164477,
+      "latency_ms_p90": 0.2082629999904384,
+      "tokens_per_s": 10782948.410846781,
+      "kernels": 10,
+      "mem_ops": 1
+    },
+    {
+      "impl": "own_tk",
+      "config": "tk_attention",
+      "contestant": "own_tk_attn",
+      "scope": "model",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 2.025074946000018,
+      "latency_ms_median": 1.808699499974864,
+      "latency_ms_p90": 1.9849660000090807,
+      "tokens_per_s": 70769.08021580083,
+      "kernels": 124,
+      "mem_ops": 0
+    },
+    {
+      "impl": "own_tk",
+      "config": "tk_attention",
+      "contestant": "own_tk_attn",
+      "scope": "model",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 2.081446186999983,
+      "latency_ms_median": 2.1281010000393508,
+      "latency_ms_p90": 2.292731000011372,
+      "tokens_per_s": 962360.3390826518,
+      "kernels": 124,
+      "mem_ops": 12
     }
   ],
   "bench_env": {
     "tunableop": {
+      "model": "bert",
+      "gpu": "NVIDIA H100 80GB HBM3",
+      "torch": "2.14.1+cu126",
+      "jax": "0.12.1",
+      "python": "3.12.3",
+      "attn_impl": "manual",
+      "torch_blas": "_BlasBackend.Cublaslt",
+      "torch_tunableop_algos": 8,
+      "xla_flags": "",
+      "inductor_caches_disabled": true,
+      "warmup": 25,
+      "iters": 100
+    },
+    "tk_attention": {
       "model": "bert",
       "gpu": "NVIDIA H100 80GB HBM3",
       "torch": "2.14.1+cu126",
@@ -337,6 +474,162 @@
           "dram_MB": 64.756736
         }
       }
+    },
+    "tk_attention": {
+      "scope": "block",
+      "shape": "4x512",
+      "kernels": [
+        {
+          "idx": 0,
+          "kernel": "nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN",
+          "category": "matmul",
+          "op": "q",
+          "grid": "(2, 64, 1)",
+          "block": "(384, 1, 1)",
+          "time_us": 11.232,
+          "read_MB": 4.352512,
+          "write_MB": 0.0,
+          "tensor_pct": 35.97
+        },
+        {
+          "idx": 1,
+          "kernel": "nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN",
+          "category": "matmul",
+          "op": "k",
+          "grid": "(2, 64, 1)",
+          "block": "(384, 1, 1)",
+          "time_us": 10.56,
+          "read_MB": 4.351488,
+          "write_MB": 0.0,
+          "tensor_pct": 40.44
+        },
+        {
+          "idx": 2,
+          "kernel": "nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN",
+          "category": "matmul",
+          "op": "v",
+          "grid": "(2, 64, 1)",
+          "block": "(384, 1, 1)",
+          "time_us": 10.688,
+          "read_MB": 4.351744,
+          "write_MB": 0.0,
+          "tensor_pct": 40.43
+        },
+        {
+          "idx": 3,
+          "kernel": "void attention_fwd<0>(att_globals)",
+          "category": "generated",
+          "op": "",
+          "grid": "(3, 12, 4)",
+          "block": "(512, 1, 1)",
+          "time_us": 27.232,
+          "read_MB": 9.461504,
+          "write_MB": 0.0,
+          "tensor_pct": 33.01
+        },
+        {
+          "idx": 4,
+          "kernel": "nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN",
+          "category": "matmul",
+          "op": "attn out",
+          "grid": "(2, 64, 1)",
+          "block": "(384, 1, 1)",
+          "time_us": 10.432,
+          "read_MB": 4.351744,
+          "write_MB": 0.0,
+          "tensor_pct": 40.78
+        },
+        {
+          "idx": 5,
+          "kernel": "own_row_add_output_LayerNorm_0",
+          "category": "generated",
+          "op": "",
+          "grid": "(2048, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 9.216,
+          "read_MB": 6.301696,
+          "write_MB": 0.0,
+          "tensor_pct": 1.16
+        },
+        {
+          "idx": 6,
+          "kernel": "nvjet_tst_192x128_64x5_1x2_h_bz_coopB_bias_TNT",
+          "category": "matmul",
+          "op": "intermediate",
+          "grid": "(2, 66, 1)",
+          "block": "(384, 1, 1)",
+          "time_us": 23.008,
+          "read_MB": 7.896064,
+          "write_MB": 0.000512,
+          "tensor_pct": 65.07
+        },
+        {
+          "idx": 7,
+          "kernel": "own_pointwise_gelu_1",
+          "category": "generated",
+          "op": "",
+          "grid": "(24576, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 23.52,
+          "read_MB": 12.58624,
+          "write_MB": 0.004096,
+          "tensor_pct": 4.51
+        },
+        {
+          "idx": 8,
+          "kernel": "nvjet_tst_64x192_64x6_2x1_v_bz_bias_TNN",
+          "category": "matmul",
+          "op": "output",
+          "grid": "(2, 66, 1)",
+          "block": "(384, 1, 1)",
+          "time_us": 22.56,
+          "read_MB": 17.327616,
+          "write_MB": 0.0,
+          "tensor_pct": 72.94
+        },
+        {
+          "idx": 9,
+          "kernel": "own_row_add_output_LayerNorm_0",
+          "category": "generated",
+          "op": "",
+          "grid": "(2048, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 9.472,
+          "read_MB": 6.301952,
+          "write_MB": 0.0,
+          "tensor_pct": 1.18
+        }
+      ],
+      "totals": {
+        "matmul_library": {
+          "count": 6,
+          "time_ms": 0.08848,
+          "read_MB": 42.631168,
+          "write_MB": 0.000512,
+          "dram_MB": 42.631679999999996
+        },
+        "matmul_epilogue": {
+          "count": 0,
+          "time_ms": 0.0,
+          "read_MB": 0,
+          "write_MB": 0,
+          "dram_MB": 0
+        },
+        "generated": {
+          "count": 4,
+          "time_ms": 0.06944,
+          "read_MB": 34.651392,
+          "write_MB": 0.004096,
+          "dram_MB": 34.655488
+        },
+        "all": {
+          "count": 10,
+          "time_ms": 0.15791999999999998,
+          "read_MB": 77.28256,
+          "write_MB": 0.004608,
+          "dram_MB": 77.287168
+        }
+      }
     }
   },
   "timeline": {
@@ -354,6 +647,22 @@
           "own_row_transform_LayerNorm_2"
         ],
         "mean_gap_us": 1.485851351351435
+      }
+    },
+    "tk_attention": {
+      "model": {
+        "kernels_per_call": 124,
+        "wall_ms": 2.6053555000089546,
+        "span_ms": 2.5656925,
+        "busy_ms": 1.7944784999999976,
+        "gaps_ms": 0.7779210000000102,
+        "outside_ms": 0.041833500075639574,
+        "largest_gap_ms": 0.03948899999999958,
+        "largest_gap_between": [
+          "nvjet_tst_192x64_64x6_1x2_h_bz_bias_TNT",
+          "nvjet_tst_192x64_64x6_1x2_h_bz_bias_TNT"
+        ],
+        "mean_gap_us": 6.324560975609839
       }
     }
   },

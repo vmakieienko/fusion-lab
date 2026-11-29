@@ -18,11 +18,13 @@ tensor-core GEMMs and flash attention.
 - **GTX 1660 Ti:** with the same autotuned matmuls (PyTorch TunableOp), the own compiler is the
   fastest on all three models, at 1.14–1.19× XLA's speed: it fuses more (7 kernels per GPT-2 block
   against 9 for Inductor and 16 for XLA) and moves less memory.
-- **H100:** XLA wins the full model in 5 of 6 cases. The own compiler still has the fastest
-  matmuls and the least DRAM traffic, but its generic CUDA C kernels can't keep up with 3 TB/s
-  HBM3, and launch overhead, which XLA removes with command buffers, becomes first-order.
-  ThunderKittens attention is the fastest measured (faster than FlashAttention-2), its GEMMs
-  are slower than cuBLAS. Details: [H100 findings](docs/7_thunderkittens/findings.md).
+- **H100:** launch overhead becomes first-order. XLA (command buffers) and Inductor with CUDA
+  Graphs share the wins; without CUDA Graphs Inductor spends half its time idle. The own
+  compiler with ThunderKittens attention and cuBLAS matmuls has the fastest kernels of all
+  (0.132 ms per GPT-2 block against XLA's 0.170) and the least DRAM traffic, but it still
+  launches step by step from Python, so on the full model it trails. ThunderKittens attention
+  beats FlashAttention-2; its GEMMs are slower than cuBLAS. Details:
+  [H100 findings](docs/7_thunderkittens/findings.md).
 
 ## Why
 
@@ -161,6 +163,9 @@ Design, build and status: [docs/7_thunderkittens/design.md](docs/7_thunderkitten
   into `results/<machine>/` (e.g. `h100-80gb-hbm3`), and generate its report next to the GTX 1660 Ti one
 - [x] Write up what TK changes: kernel time, achieved tensor-core utilization, and how much of the
   gain is the library versus the fusion decisions
+- [x] Follow-ups: own with TK attention and cuBLAS matmuls (`backend="tk_attn"`), Inductor with
+  CUDA Graphs (`mode="reduce-overhead"`), both measured on the H100 and the latter also on the
+  GTX 1660 Ti
 
 ## Results
 
@@ -194,8 +199,10 @@ In short:
 
 H100, bf16: [report](docs/report/h100-80gb-hbm3-bf16/summary.md) and
 [findings](docs/7_thunderkittens/findings.md). Every implementation in its best configuration at
-1 × 128 and 4 × 512. XLA wins the full model except BERT at 4 × 512 (Inductor). On a single transformer block at
-1 × 128, ThunderKittens makes the own compiler 24–33% faster on every model.
+1 × 128 and 4 × 512. The full model goes to XLA (GPT-2 and SmolLM2 at 1 × 128, SmolLM2 at
+4 × 512) or Inductor with CUDA Graphs (GPT-2 and BERT at 4 × 512, BERT at 1 × 128). The own
+compiler with TK attention has the fastest kernels per block on every model and the fastest
+single block at 4 × 512 on GPT-2 and BERT; on the full model it is launch-bound.
 
 To reproduce everything, see [docs/3_pipeline/pipeline.md](docs/3_pipeline/pipeline.md). The
 headline chart comes from `scripts/3_pipeline/readme_chart.py`.
@@ -328,13 +335,14 @@ explanations: [findings](docs/2_fusion_analysis/findings.md),
 [PyTorch through XLA](docs/5_pytorch_through_xla/findings.md),
 [guided optimization](docs/6_guided_optimization/findings.md),
 [H100 and ThunderKittens](docs/7_thunderkittens/findings.md).
-On the H100, XLA wins the full model; the own compiler's next steps are in the Stage 7 findings.
+On the H100, XLA and Inductor with CUDA Graphs share the full-model wins; the own compiler has
+the fastest kernels but is launch-bound. Next steps are in the Stage 7 findings.
 
 ### TODO
 
 - **Stage 7 follow-ups** ([findings](docs/7_thunderkittens/findings.md#next-steps-by-expected-gain)):
-  own with TK attention and cuBLAS matmuls; the step list launched as a CUDA Graph; Inductor with
-  `mode="reduce-overhead"`; faster row kernels for HBM3; TK GEMM tuning.
+  the own compiler's step list launched as a CUDA Graph (it is launch-bound with TK attention);
+  faster row kernels for HBM3; TK GEMM tuning.
 - **Remote runs:** optionally, register the VM as a GitHub self-hosted runner and start runs
   from Actions.
 

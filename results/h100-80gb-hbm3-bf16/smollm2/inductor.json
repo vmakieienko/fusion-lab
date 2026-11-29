@@ -2,7 +2,7 @@
   "impl": "inductor",
   "model": "smollm2",
   "label": "TorchInductor (torch.compile)",
-  "generated_at": "2026-11-29T12:58:56+00:00",
+  "generated_at": "2026-11-29T16:00:34+00:00",
   "machine": {
     "slug": "h100-80gb-hbm3-bf16",
     "dtype": "bf16",
@@ -74,6 +74,24 @@
       "short": true
     },
     {
+      "name": "cudagraphs",
+      "label": "Inductor CUDA Graphs",
+      "contestant": "torch_compile_cudagraphs",
+      "what": "mode=\"reduce-overhead\": CUDA Graphs (one replay per call), cuBLASLt with TunableOp",
+      "torch_args": [
+        "--torch-blas",
+        "cublaslt",
+        "--torch-tunableop",
+        "8"
+      ],
+      "xla_flags": "",
+      "bench": "all",
+      "ncu": true,
+      "timeline": true,
+      "slow": false,
+      "short": true
+    },
+    {
       "name": "tunableop64",
       "label": "Inductor TunableOp-64",
       "contestant": "torch_compile",
@@ -122,17 +140,6 @@
     }
   ],
   "trials": {
-    "accuracy": {
-      "status": "ok",
-      "seconds": 43.1,
-      "finished": "2026-11-29T12:57:21+00:00",
-      "git": {
-        "commit": "1f6cecb",
-        "dirty": false
-      },
-      "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --model smollm2 --impl inductor --out results/h100-80gb-hbm3-bf16/smollm2/raw/inductor/accuracy.json",
-      "xla_flags": ""
-    },
     "bench_tunableop": {
       "status": "ok",
       "seconds": 51.0,
@@ -165,6 +172,50 @@
       },
       "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model smollm2 --scope model --shape 4x512 --contestants torch_compile --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/smollm2/raw/inductor/timeline_tunableop_model.json",
       "xla_flags": ""
+    },
+    "accuracy": {
+      "status": "ok",
+      "seconds": 65.8,
+      "finished": "2026-11-29T15:59:02+00:00",
+      "git": {
+        "commit": "9a63724",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --model smollm2 --impl inductor --out results/h100-80gb-hbm3-bf16/smollm2/raw/inductor/accuracy.json",
+      "xla_flags": ""
+    },
+    "bench_cudagraphs": {
+      "status": "ok",
+      "seconds": 46.0,
+      "finished": "2026-11-29T15:59:48+00:00",
+      "git": {
+        "commit": "9a63724",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/1_baseline/bench.py --model smollm2 --scope both --shapes 1x128 4x512 --contestants torch_compile_cudagraphs --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/smollm2/raw/inductor/bench_cudagraphs.json",
+      "xla_flags": ""
+    },
+    "ncu_cudagraphs": {
+      "status": "ok",
+      "seconds": 16.9,
+      "finished": "2026-11-29T16:00:05+00:00",
+      "git": {
+        "commit": "9a63724",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --model smollm2 --scope block --shape 4x512 --contestants torch_compile_cudagraphs --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/smollm2/raw/inductor/ncu_cudagraphs.csv",
+      "xla_flags": ""
+    },
+    "timeline_cudagraphs_model": {
+      "status": "ok",
+      "seconds": 28.7,
+      "finished": "2026-11-29T16:00:34+00:00",
+      "git": {
+        "commit": "9a63724",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model smollm2 --scope model --shape 4x512 --contestants torch_compile_cudagraphs --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/smollm2/raw/inductor/timeline_cudagraphs_model.json",
+      "xla_flags": ""
     }
   },
   "accuracy": {
@@ -182,14 +233,21 @@
         "max_abs_diff": 1.513819694519043,
         "argmax_agree": 0.939453125,
         "ok": true,
-        "first_call_s": 19.946337739
+        "first_call_s": 19.62047656599998
       },
       {
         "variant": "torch.compile (sdpa)",
         "max_abs_diff": 1.513819694519043,
         "argmax_agree": 0.939453125,
         "ok": true,
-        "first_call_s": 13.957254139999975
+        "first_call_s": 13.74999965500001
+      },
+      {
+        "variant": "torch.compile reduce-overhead (manual)",
+        "max_abs_diff": 1.513819694519043,
+        "argmax_agree": 0.943359375,
+        "ok": true,
+        "first_call_s": 19.80687105200002
       }
     ]
   },
@@ -249,10 +307,80 @@
       "tokens_per_s": 321644.48280551156,
       "kernels": 512,
       "mem_ops": 31
+    },
+    {
+      "impl": "inductor",
+      "config": "cudagraphs",
+      "contestant": "torch_compile_cudagraphs",
+      "scope": "block",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 3.6002045420000286,
+      "latency_ms_median": 0.12908650001008937,
+      "latency_ms_p90": 0.13621700003341175,
+      "tokens_per_s": 991583.1631502563,
+      "kernels": 19,
+      "mem_ops": 0
+    },
+    {
+      "impl": "inductor",
+      "config": "cudagraphs",
+      "contestant": "torch_compile_cudagraphs",
+      "scope": "block",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 1.387004031999993,
+      "latency_ms_median": 0.2056630000026871,
+      "latency_ms_p90": 0.21277700000155164,
+      "tokens_per_s": 9958038.149658624,
+      "kernels": 19,
+      "mem_ops": 1
+    },
+    {
+      "impl": "inductor",
+      "config": "cudagraphs",
+      "contestant": "torch_compile_cudagraphs",
+      "scope": "model",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 15.658102387000042,
+      "latency_ms_median": 1.8910089999906177,
+      "latency_ms_p90": 1.9112769999765078,
+      "tokens_per_s": 67688.73125439121,
+      "kernels": 513,
+      "mem_ops": 1
+    },
+    {
+      "impl": "inductor",
+      "config": "cudagraphs",
+      "contestant": "torch_compile_cudagraphs",
+      "scope": "model",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 17.109278786999994,
+      "latency_ms_median": 3.7562274999913825,
+      "latency_ms_p90": 3.7829589999773816,
+      "tokens_per_s": 545227.8915493533,
+      "kernels": 513,
+      "mem_ops": 31
     }
   ],
   "bench_env": {
     "tunableop": {
+      "model": "smollm2",
+      "gpu": "NVIDIA H100 80GB HBM3",
+      "torch": "2.14.1+cu126",
+      "jax": "0.12.1",
+      "python": "3.12.3",
+      "attn_impl": "manual",
+      "torch_blas": "_BlasBackend.Cublaslt",
+      "torch_tunableop_algos": 8,
+      "xla_flags": "",
+      "inductor_caches_disabled": true,
+      "warmup": 25,
+      "iters": 100
+    },
+    "cudagraphs": {
       "model": "smollm2",
       "gpu": "NVIDIA H100 80GB HBM3",
       "torch": "2.14.1+cu126",
@@ -519,6 +647,270 @@
           "dram_MB": 106.79808
         }
       }
+    },
+    "cudagraphs": {
+      "scope": "block",
+      "shape": "4x512",
+      "kernels": [
+        {
+          "idx": 0,
+          "kernel": "void at::<unnamed>::multi_tensor_apply_kernel<at::<unnamed>::TensorListMetadata<2>, at::<unnamed>::UnaryOpFunctor<c10::BFloat16, 2, 1, 1>, at::Copy<c10::BFloat16, c10::BFloat16>>(T1, T2, T3...)",
+          "category": "generated",
+          "op": "",
+          "grid": "(18, 1, 1)",
+          "block": "(512, 1, 1)",
+          "time_us": 18.272,
+          "read_MB": 2.364416,
+          "write_MB": 0.0,
+          "tensor_pct": 0.0
+        },
+        {
+          "idx": 1,
+          "kernel": "triton_per_fused_add_mean_mul_pow_rsqrt_0",
+          "category": "generated",
+          "op": "",
+          "grid": "(2048, 1, 1)",
+          "block": "(32, 1, 1)",
+          "time_us": 5.504,
+          "read_MB": 2.366976,
+          "write_MB": 0.0,
+          "tensor_pct": 0.0
+        },
+        {
+          "idx": 2,
+          "kernel": "nvjet_tst_144x64_64x8_1x2_h_bz_TNN",
+          "category": "matmul",
+          "op": "matmul 1",
+          "grid": "(2, 64, 1)",
+          "block": "(384, 1, 1)",
+          "time_us": 8.192,
+          "read_MB": 3.040768,
+          "write_MB": 0.0,
+          "tensor_pct": 30.33
+        },
+        {
+          "idx": 3,
+          "kernel": "nvjet_tst_48x64_64x15_2x1_v_bz_TNN",
+          "category": "matmul",
+          "op": "matmul 2",
+          "grid": "(2, 64, 1)",
+          "block": "(384, 1, 1)",
+          "time_us": 6.784,
+          "read_MB": 2.596608,
+          "write_MB": 0.0,
+          "tensor_pct": 12.93
+        },
+        {
+          "idx": 4,
+          "kernel": "triton_poi_fused__unsafe_view_add_cat_clone_mul_neg_slice_transpose_view_1",
+          "category": "generated",
+          "op": "",
+          "grid": "(2304, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 5.664,
+          "read_MB": 2.494976,
+          "write_MB": 0.0,
+          "tensor_pct": 0.0
+        },
+        {
+          "idx": 5,
+          "kernel": "triton_poi_fused__unsafe_view_add_cat_clone_expand_mul_neg_slice_transpose_unsqueeze_view_2",
+          "category": "generated",
+          "op": "",
+          "grid": "(2304, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 5.92,
+          "read_MB": 0.922624,
+          "write_MB": 0.0,
+          "tensor_pct": 0.0
+        },
+        {
+          "idx": 6,
+          "kernel": "nvjet_tst_128x128_64x6_2x1_v_bz_TNT",
+          "category": "matmul",
+          "op": "matmul 3",
+          "grid": "(2, 66, 1)",
+          "block": "(384, 1, 1)",
+          "time_us": 12.64,
+          "read_MB": 4.740864,
+          "write_MB": 0.145664,
+          "tensor_pct": 17.26
+        },
+        {
+          "idx": 7,
+          "kernel": "triton_per_fused__softmax_bitwise_not_masked_fill_mul_prepare_softmax_online_slice_view_3",
+          "category": "generated",
+          "op": "",
+          "grid": "(9216, 1, 1)",
+          "block": "(32, 1, 1)",
+          "time_us": 18.688,
+          "read_MB": 19.154432,
+          "write_MB": 0.112128,
+          "tensor_pct": 0.14
+        },
+        {
+          "idx": 8,
+          "kernel": "nvjet_tst_48x64_64x15_2x1_v_bz_TNN",
+          "category": "matmul",
+          "op": "matmul 4",
+          "grid": "(2, 64, 1)",
+          "block": "(384, 1, 1)",
+          "time_us": 6.944,
+          "read_MB": 2.596608,
+          "write_MB": 0.0,
+          "tensor_pct": 12.38
+        },
+        {
+          "idx": 9,
+          "kernel": "triton_poi_fused__unsafe_view_clone_expand_transpose_unsqueeze_view_4",
+          "category": "generated",
+          "op": "",
+          "grid": "(1152, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 4.256,
+          "read_MB": 0.790272,
+          "write_MB": 0.0,
+          "tensor_pct": 0.0
+        },
+        {
+          "idx": 10,
+          "kernel": "nvjet_tst_64x256_64x5_1x2_h_bz_NNN",
+          "category": "matmul",
+          "op": "matmul 5",
+          "grid": "(2, 36, 1)",
+          "block": "(384, 1, 1)",
+          "time_us": 13.824,
+          "read_MB": 21.255936,
+          "write_MB": 0.021504,
+          "tensor_pct": 26.49
+        },
+        {
+          "idx": 11,
+          "kernel": "triton_poi_fused_clone_transpose_view_5",
+          "category": "generated",
+          "op": "",
+          "grid": "(2304, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 5.376,
+          "read_MB": 2.362624,
+          "write_MB": 0.0,
+          "tensor_pct": 0.0
+        },
+        {
+          "idx": 12,
+          "kernel": "nvjet_tst_144x64_64x8_1x2_h_bz_TNN",
+          "category": "matmul",
+          "op": "matmul 6",
+          "grid": "(2, 64, 1)",
+          "block": "(384, 1, 1)",
+          "time_us": 8.16,
+          "read_MB": 3.041024,
+          "write_MB": 0.0,
+          "tensor_pct": 30.81
+        },
+        {
+          "idx": 13,
+          "kernel": "triton_per_fused__unsafe_view_add_mean_mul_pow_rsqrt_6",
+          "category": "generated",
+          "op": "",
+          "grid": "(2048, 1, 1)",
+          "block": "(32, 1, 1)",
+          "time_us": 6.176,
+          "read_MB": 4.727552,
+          "write_MB": 0.0,
+          "tensor_pct": 0.0
+        },
+        {
+          "idx": 14,
+          "kernel": "nvjet_tst_192x64_64x6_1x2_h_bz_TNT",
+          "category": "matmul",
+          "op": "matmul 7",
+          "grid": "(2, 66, 1)",
+          "block": "(384, 1, 1)",
+          "time_us": 12.256,
+          "read_MB": 4.149504,
+          "write_MB": 0.0,
+          "tensor_pct": 48.68
+        },
+        {
+          "idx": 15,
+          "kernel": "nvjet_tst_192x64_64x6_1x2_h_bz_TNT",
+          "category": "matmul",
+          "op": "matmul 8",
+          "grid": "(2, 66, 1)",
+          "block": "(384, 1, 1)",
+          "time_us": 12.064,
+          "read_MB": 4.14976,
+          "write_MB": 0.0,
+          "tensor_pct": 49.39
+        },
+        {
+          "idx": 16,
+          "kernel": "triton_poi_fused__unsafe_view_mul_silu_7",
+          "category": "generated",
+          "op": "",
+          "grid": "(6144, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 8.8,
+          "read_MB": 12.586752,
+          "write_MB": 0.0,
+          "tensor_pct": 1.8
+        },
+        {
+          "idx": 17,
+          "kernel": "nvjet_tst_144x64_64x8_1x2_h_bz_TNN",
+          "category": "matmul",
+          "op": "matmul 9",
+          "grid": "(2, 64, 1)",
+          "block": "(384, 1, 1)",
+          "time_us": 11.648,
+          "read_MB": 8.078848,
+          "write_MB": 0.0,
+          "tensor_pct": 53.13
+        },
+        {
+          "idx": 18,
+          "kernel": "triton_poi_fused__unsafe_view_add_8",
+          "category": "generated",
+          "op": "",
+          "grid": "(1152, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 5.824,
+          "read_MB": 7.081984,
+          "write_MB": 0.0,
+          "tensor_pct": 0.0
+        }
+      ],
+      "totals": {
+        "matmul_library": {
+          "count": 9,
+          "time_ms": 0.092512,
+          "read_MB": 53.64992,
+          "write_MB": 0.16716799999999998,
+          "dram_MB": 53.817088
+        },
+        "matmul_epilogue": {
+          "count": 0,
+          "time_ms": 0.0,
+          "read_MB": 0,
+          "write_MB": 0,
+          "dram_MB": 0
+        },
+        "generated": {
+          "count": 10,
+          "time_ms": 0.08448,
+          "read_MB": 54.852608000000004,
+          "write_MB": 0.112128,
+          "dram_MB": 54.964736
+        },
+        "all": {
+          "count": 19,
+          "time_ms": 0.17699199999999998,
+          "read_MB": 108.502528,
+          "write_MB": 0.279296,
+          "dram_MB": 108.781824
+        }
+      }
     }
   },
   "timeline": {
@@ -536,6 +928,22 @@
           "nvjet_tst_144x64_64x8_1x2_h_bz_TNN"
         ],
         "mean_gap_us": 11.486852250489227
+      }
+    },
+    "cudagraphs": {
+      "model": {
+        "kernels_per_call": 513,
+        "wall_ms": 3.8776909999853615,
+        "span_ms": 3.408463,
+        "busy_ms": 2.92632999999999,
+        "gaps_ms": 0.4808609999999689,
+        "outside_ms": 0.4630679999853611,
+        "largest_gap_ms": 0.02790400000000227,
+        "largest_gap_between": [
+          "void at::native::(anonymous namespace)::multi_tensor_apply_kernel<at::native::(anonymous namespace)::TensorListMetadata<2>, at::native::(anonymous namespace)::UnaryOpFunctor<long, 2, 1, 1>, at::native::Copy<long, long> >(at::native::(anonymous namespace)::TensorListMetadata<2>, at::native::(anonymous namespace)::UnaryOpFunctor<long, 2, 1, 1>, at::native::Copy<long, long>)",
+          "triton_per_fused_add_embedding_mean_mul_pow_rsqrt_0"
+        ],
+        "mean_gap_us": 0.9391816406249393
       }
     }
   },

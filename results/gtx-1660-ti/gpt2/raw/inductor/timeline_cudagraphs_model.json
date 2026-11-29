@@ -1,0 +1,35 @@
+{
+  "config": {
+    "model": "gpt2",
+    "scope": "model",
+    "shape": "4x512",
+    "contestants": [
+      "torch_compile_cudagraphs"
+    ],
+    "iters": 10,
+    "warmup": 25,
+    "torch_blas": "cublaslt",
+    "torch_tunableop": 8,
+    "xla_flags": "",
+    "tag": "",
+    "trace": "None",
+    "out": "results/gtx-1660-ti/gpt2/raw/inductor/timeline_cudagraphs_model.json",
+    "XLA_FLAGS": ""
+  },
+  "results": {
+    "torch_compile_cudagraphs": {
+      "kernels_per_call": 171,
+      "wall_ms": 128.98849800694734,
+      "span_ms": 127.86151349999997,
+      "busy_ms": 127.64646049999976,
+      "gaps_ms": 0.199018000000855,
+      "outside_ms": 1.0639954942914045,
+      "largest_gap_ms": 0.16368900000001305,
+      "largest_gap_between": [
+        "void at::native::(anonymous namespace)::multi_tensor_apply_kernel<at::native::(anonymous namespace)::TensorListMetadata<2>, at::native::(anonymous namespace)::UnaryOpFunctor<long, 2, 1, 1>, at::native::Copy<long, long> >(at::native::(anonymous namespace)::TensorListMetadata<2>, at::native::(anonymous namespace)::UnaryOpFunctor<long, 2, 1, 1>, at::native::Copy<long, long>)",
+        "triton_per_fused_add_arange_embedding_native_layer_norm_0"
+      ],
+      "mean_gap_us": 1.1706941176520882
+    }
+  }
+}

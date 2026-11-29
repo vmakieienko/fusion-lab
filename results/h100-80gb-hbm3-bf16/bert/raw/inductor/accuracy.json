@@ -13,14 +13,21 @@
       "max_abs_diff": 0.2108936309814453,
       "argmax_agree": 0.97265625,
       "ok": true,
-      "first_call_s": 7.0332309440000245
+      "first_call_s": 7.168024189999983
     },
     {
       "variant": "torch.compile (sdpa)",
       "max_abs_diff": 0.2108936309814453,
       "argmax_agree": 0.97265625,
       "ok": true,
-      "first_call_s": 4.614005525999914
+      "first_call_s": 4.588469568999926
+    },
+    {
+      "variant": "torch.compile reduce-overhead (manual)",
+      "max_abs_diff": 0.2108936309814453,
+      "argmax_agree": 0.97265625,
+      "ok": true,
+      "first_call_s": 5.519631293999964
     }
   ]
 }

@@ -1,15 +1,4 @@
 {
-  "accuracy": {
-    "status": "ok",
-    "seconds": 43.1,
-    "finished": "2026-11-29T12:57:21+00:00",
-    "git": {
-      "commit": "1f6cecb",
-      "dirty": false
-    },
-    "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --model smollm2 --impl inductor --out results/h100-80gb-hbm3-bf16/smollm2/raw/inductor/accuracy.json",
-    "xla_flags": ""
-  },
   "bench_tunableop": {
     "status": "ok",
     "seconds": 51.0,
@@ -41,6 +30,50 @@
       "dirty": false
     },
     "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model smollm2 --scope model --shape 4x512 --contestants torch_compile --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/smollm2/raw/inductor/timeline_tunableop_model.json",
+    "xla_flags": ""
+  },
+  "accuracy": {
+    "status": "ok",
+    "seconds": 65.8,
+    "finished": "2026-11-29T15:59:02+00:00",
+    "git": {
+      "commit": "9a63724",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --model smollm2 --impl inductor --out results/h100-80gb-hbm3-bf16/smollm2/raw/inductor/accuracy.json",
+    "xla_flags": ""
+  },
+  "bench_cudagraphs": {
+    "status": "ok",
+    "seconds": 46.0,
+    "finished": "2026-11-29T15:59:48+00:00",
+    "git": {
+      "commit": "9a63724",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/bench.py --model smollm2 --scope both --shapes 1x128 4x512 --contestants torch_compile_cudagraphs --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/smollm2/raw/inductor/bench_cudagraphs.json",
+    "xla_flags": ""
+  },
+  "ncu_cudagraphs": {
+    "status": "ok",
+    "seconds": 16.9,
+    "finished": "2026-11-29T16:00:05+00:00",
+    "git": {
+      "commit": "9a63724",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --model smollm2 --scope block --shape 4x512 --contestants torch_compile_cudagraphs --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/smollm2/raw/inductor/ncu_cudagraphs.csv",
+    "xla_flags": ""
+  },
+  "timeline_cudagraphs_model": {
+    "status": "ok",
+    "seconds": 28.7,
+    "finished": "2026-11-29T16:00:34+00:00",
+    "git": {
+      "commit": "9a63724",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model smollm2 --scope model --shape 4x512 --contestants torch_compile_cudagraphs --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/smollm2/raw/inductor/timeline_cudagraphs_model.json",
     "xla_flags": ""
   }
 }

@@ -1,5 +1,7 @@
 {
   "slug": "gtx-1660-ti",
+  "dtype": "fp32",
+  "profile": "full",
   "gpu": "NVIDIA GeForce GTX 1660 Ti",
   "driver": "610.88",
   "gpu_memory": "6144 MiB",

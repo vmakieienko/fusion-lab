@@ -2,7 +2,7 @@
   "impl": "eager",
   "model": "smollm2",
   "label": "PyTorch eager",
-  "generated_at": "2026-11-29T12:56:34+00:00",
+  "generated_at": "2026-11-29T15:57:52+00:00",
   "machine": {
     "slug": "h100-80gb-hbm3-bf16",
     "dtype": "bf16",

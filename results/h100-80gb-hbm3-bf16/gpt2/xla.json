@@ -2,7 +2,7 @@
   "impl": "xla",
   "model": "gpt2",
   "label": "XLA (jax.jit)",
-  "generated_at": "2026-11-29T12:53:28+00:00",
+  "generated_at": "2026-11-29T15:56:48+00:00",
   "machine": {
     "slug": "h100-80gb-hbm3-bf16",
     "dtype": "bf16",

@@ -1,15 +1,4 @@
 {
-  "accuracy": {
-    "status": "ok",
-    "seconds": 19.5,
-    "finished": "2026-11-29T13:03:03+00:00",
-    "git": {
-      "commit": "1f6cecb",
-      "dirty": false
-    },
-    "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --model bert --impl inductor --out results/h100-80gb-hbm3-bf16/bert/raw/inductor/accuracy.json",
-    "xla_flags": ""
-  },
   "bench_tunableop": {
     "status": "ok",
     "seconds": 22.1,
@@ -41,6 +30,50 @@
       "dirty": false
     },
     "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model bert --scope model --shape 4x512 --contestants torch_compile --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/bert/raw/inductor/timeline_tunableop_model.json",
+    "xla_flags": ""
+  },
+  "accuracy": {
+    "status": "ok",
+    "seconds": 29.5,
+    "finished": "2026-11-29T16:02:40+00:00",
+    "git": {
+      "commit": "9a63724",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --model bert --impl inductor --out results/h100-80gb-hbm3-bf16/bert/raw/inductor/accuracy.json",
+    "xla_flags": ""
+  },
+  "bench_cudagraphs": {
+    "status": "ok",
+    "seconds": 21.1,
+    "finished": "2026-11-29T16:03:01+00:00",
+    "git": {
+      "commit": "9a63724",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/bench.py --model bert --scope both --shapes 1x128 4x512 --contestants torch_compile_cudagraphs --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/bert/raw/inductor/bench_cudagraphs.json",
+    "xla_flags": ""
+  },
+  "ncu_cudagraphs": {
+    "status": "ok",
+    "seconds": 14.8,
+    "finished": "2026-11-29T16:03:16+00:00",
+    "git": {
+      "commit": "9a63724",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --model bert --scope block --shape 4x512 --contestants torch_compile_cudagraphs --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/bert/raw/inductor/ncu_cudagraphs.csv",
+    "xla_flags": ""
+  },
+  "timeline_cudagraphs_model": {
+    "status": "ok",
+    "seconds": 13.7,
+    "finished": "2026-11-29T16:03:29+00:00",
+    "git": {
+      "commit": "9a63724",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model bert --scope model --shape 4x512 --contestants torch_compile_cudagraphs --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/bert/raw/inductor/timeline_cudagraphs_model.json",
     "xla_flags": ""
   }
 }

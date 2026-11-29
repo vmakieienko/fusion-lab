@@ -13,7 +13,7 @@
       "max_abs_diff": 0.21658992767333984,
       "argmax_agree": 0.97265625,
       "ok": true,
-      "first_call_s": 2.3703542690000177,
+      "first_call_s": 2.3535050560000172,
       "plan": {
         "pass": "fusion",
         "steps": 112,
@@ -22,6 +22,22 @@
         "unique_kernels": 3,
         "buffer_MB": 25.2,
         "tk_steps": 85
+      }
+    },
+    {
+      "variant": "own compiler + TK attention",
+      "max_abs_diff": 0.22356510162353516,
+      "argmax_agree": 0.96875,
+      "ok": true,
+      "first_call_s": 1.9596624970000676,
+      "plan": {
+        "pass": "fusion",
+        "steps": 124,
+        "kernels": 50,
+        "library_calls": 74,
+        "unique_kernels": 4,
+        "buffer_MB": 28.3,
+        "tk_steps": 12
       }
     }
   ]

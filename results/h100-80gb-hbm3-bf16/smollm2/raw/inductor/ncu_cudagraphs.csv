@@ -1,0 +1,20 @@
+contestant,idx,kernel,grid,block,time_us,read_MB,write_MB,tensor_pct
+torch_compile_cudagraphs,0,"void at::<unnamed>::multi_tensor_apply_kernel<at::<unnamed>::TensorListMetadata<2>, at::<unnamed>::UnaryOpFunctor<c10::BFloat16, 2, 1, 1>, at::Copy<c10::BFloat16, c10::BFloat16>>(T1, T2, T3...)","(18, 1, 1)","(512, 1, 1)",18.272,2.364416,0.0,0.0
+torch_compile_cudagraphs,1,triton_per_fused_add_mean_mul_pow_rsqrt_0,"(2048, 1, 1)","(32, 1, 1)",5.504,2.366976,0.0,0.0
+torch_compile_cudagraphs,2,nvjet_tst_144x64_64x8_1x2_h_bz_TNN,"(2, 64, 1)","(384, 1, 1)",8.192,3.040768,0.0,30.33
+torch_compile_cudagraphs,3,nvjet_tst_48x64_64x15_2x1_v_bz_TNN,"(2, 64, 1)","(384, 1, 1)",6.784,2.596608,0.0,12.93
+torch_compile_cudagraphs,4,triton_poi_fused__unsafe_view_add_cat_clone_mul_neg_slice_transpose_view_1,"(2304, 1, 1)","(256, 1, 1)",5.664,2.494976,0.0,0.0
+torch_compile_cudagraphs,5,triton_poi_fused__unsafe_view_add_cat_clone_expand_mul_neg_slice_transpose_unsqueeze_view_2,"(2304, 1, 1)","(256, 1, 1)",5.92,0.922624,0.0,0.0
+torch_compile_cudagraphs,6,nvjet_tst_128x128_64x6_2x1_v_bz_TNT,"(2, 66, 1)","(384, 1, 1)",12.64,4.740864,0.145664,17.26
+torch_compile_cudagraphs,7,triton_per_fused__softmax_bitwise_not_masked_fill_mul_prepare_softmax_online_slice_view_3,"(9216, 1, 1)","(32, 1, 1)",18.688,19.154432,0.112128,0.14
+torch_compile_cudagraphs,8,nvjet_tst_48x64_64x15_2x1_v_bz_TNN,"(2, 64, 1)","(384, 1, 1)",6.944,2.596608,0.0,12.38
+torch_compile_cudagraphs,9,triton_poi_fused__unsafe_view_clone_expand_transpose_unsqueeze_view_4,"(1152, 1, 1)","(128, 1, 1)",4.256,0.790272,0.0,0.0
+torch_compile_cudagraphs,10,nvjet_tst_64x256_64x5_1x2_h_bz_NNN,"(2, 36, 1)","(384, 1, 1)",13.824,21.255936,0.021504,26.49
+torch_compile_cudagraphs,11,triton_poi_fused_clone_transpose_view_5,"(2304, 1, 1)","(256, 1, 1)",5.376,2.362624,0.0,0.0
+torch_compile_cudagraphs,12,nvjet_tst_144x64_64x8_1x2_h_bz_TNN,"(2, 64, 1)","(384, 1, 1)",8.16,3.041024,0.0,30.81
+torch_compile_cudagraphs,13,triton_per_fused__unsafe_view_add_mean_mul_pow_rsqrt_6,"(2048, 1, 1)","(32, 1, 1)",6.176,4.727552,0.0,0.0
+torch_compile_cudagraphs,14,nvjet_tst_192x64_64x6_1x2_h_bz_TNT,"(2, 66, 1)","(384, 1, 1)",12.256,4.149504,0.0,48.68
+torch_compile_cudagraphs,15,nvjet_tst_192x64_64x6_1x2_h_bz_TNT,"(2, 66, 1)","(384, 1, 1)",12.064,4.14976,0.0,49.39
+torch_compile_cudagraphs,16,triton_poi_fused__unsafe_view_mul_silu_7,"(6144, 1, 1)","(256, 1, 1)",8.8,12.586752,0.0,1.8
+torch_compile_cudagraphs,17,nvjet_tst_144x64_64x8_1x2_h_bz_TNN,"(2, 64, 1)","(384, 1, 1)",11.648,8.078848,0.0,53.13
+torch_compile_cudagraphs,18,triton_poi_fused__unsafe_view_add_8,"(1152, 1, 1)","(128, 1, 1)",5.824,7.081984,0.0,0.0

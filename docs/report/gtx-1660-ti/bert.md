@@ -23,7 +23,7 @@ Trials per implementation (each one process; raw outputs and logs in `results/gt
 | implementation | ok | failed | code commit | collected | intermediate report |
 |---|--:|---|---|---|---|
 | PyTorch eager | 10/10 | — | 1638f0e | 2026-11-28 – 2026-11-28 | [eager.md](../../../results/gtx-1660-ti/bert/eager.md) |
-| TorchInductor (torch.compile) | 15/15 | — | 1638f0e | 2026-11-28 – 2026-11-28 | [inductor.md](../../../results/gtx-1660-ti/bert/inductor.md) |
+| TorchInductor (torch.compile) | 19/19 | — | 1638f0e, 9a63724 | 2026-11-28 – 2026-11-29 | [inductor.md](../../../results/gtx-1660-ti/bert/inductor.md) |
 | own compiler (fusion_lab.compiler) | 16/16 | — | 1638f0e, c7f9a34 | 2026-11-28 – 2026-11-28 | [own.md](../../../results/gtx-1660-ti/bert/own.md) |
 | XLA via torchax (unchanged PyTorch model) | 9/9 | — | c7f9a34 | 2026-11-28 – 2026-11-28 | [torchax.md](../../../results/gtx-1660-ti/bert/torchax.md) |
 
@@ -59,8 +59,9 @@ Max |logits − Hugging Face| for the full model at batch 4 × seq 128 (toleranc
 |---|--:|--:|--:|
 | torch eager (manual) | 2.86e-05 | 1.0000 | yes |
 | torch eager (sdpa) | 3.15e-05 | 1.0000 | yes |
-| torch.compile (manual) | 3.48e-05 | 1.0000 | yes |
+| torch.compile (manual) | 4.58e-05 | 1.0000 | yes |
 | torch.compile (sdpa) | 3.62e-05 | 1.0000 | yes |
+| torch.compile reduce-overhead (manual) | 4.58e-05 | 1.0000 | yes |
 | own compiler | 3.34e-05 | 1.0000 | yes |
 | torchax + jax.jit | 4.20e-05 | 1.0000 | yes |
 
@@ -112,9 +113,9 @@ Median of 100 synchronized calls after 25 warm-up calls. Compile = wall time of 
 ```mermaid
 xychart-beta
     title "Full model, 4x512: median latency (ms, lower is better)"
-    x-axis ["torchax no-autotune", "Inductor autotune", "Inductor", "eager cuBLASLt", "eager", "Inductor autotune cuBLASLt", "Inductor cuBLASLt", "own cuBLASLt", "own", "torchax", "eager TunableOp", "Inductor TunableOp", "Inductor TunableOp-64", "own TunableOp"]
+    x-axis ["torchax no-autotune", "Inductor autotune", "Inductor", "eager cuBLASLt", "eager", "Inductor autotune cuBLASLt", "Inductor cuBLASLt", "own cuBLASLt", "own", "torchax", "eager TunableOp", "Inductor TunableOp", "Inductor TunableOp-64", "Inductor CUDA Graphs", "own TunableOp"]
     y-axis "ms" 0 --> 248
-    bar [228.9, 200.0, 198.9, 176.2, 176.1, 172.9, 167.5, 163.2, 161.4, 127.3, 125.6, 117.5, 117.1, 111.8]
+    bar [228.9, 200.0, 198.9, 176.2, 176.1, 172.9, 167.5, 163.2, 161.4, 127.3, 125.6, 117.5, 117.1, 117.1, 111.8]
 ```
 
 | configuration | median ms | p90 ms | compile s | kernels | what changes |
@@ -132,6 +133,7 @@ xychart-beta
 | eager TunableOp | 125.57 | 125.85 | 1.6 | 238 | cuBLASLt with TunableOp: 8 candidates timed per matmul shape |
 | Inductor TunableOp | 117.53 | 117.85 | 11.9 | 196 | cuBLASLt with TunableOp: 8 candidates timed per matmul shape |
 | Inductor TunableOp-64 | 117.09 | 117.34 | 15.5 | 196 | TunableOp with 64 candidates per shape |
+| Inductor CUDA Graphs | 117.07 | 117.41 | 13.6 | 197 | mode="reduce-overhead": CUDA Graphs (one replay per call), cuBLASLt with TunableOp |
 | own TunableOp | 111.83 | 113.42 | 4.8 | 124 | cuBLASLt with TunableOp: 8 candidates timed per matmul shape |
 
 <a id="configs-block"></a>
@@ -150,6 +152,7 @@ xychart-beta
 | torchax | 9.71 | 10.25 | 0.8 | 26 | the PyTorch model traced through torchax, jax.jit defaults (as XLA) |
 | eager TunableOp | 8.82 | 8.93 | 1.5 | 19 | cuBLASLt with TunableOp: 8 candidates timed per matmul shape |
 | Inductor TunableOp | 8.25 | 8.34 | 3.4 | 16 | cuBLASLt with TunableOp: 8 candidates timed per matmul shape |
+| Inductor CUDA Graphs | 8.23 | 8.32 | 3.4 | 17 | mode="reduce-overhead": CUDA Graphs (one replay per call), cuBLASLt with TunableOp |
 | own TunableOp | 7.68 | 7.80 | 2.0 | 10 | cuBLASLt with TunableOp: 8 candidates timed per matmul shape |
 
 <a id="configs-shapes"></a>
@@ -158,21 +161,21 @@ xychart-beta
 
 **Full model**
 
-| B×T | eager | eager cuBLASLt | eager TunableOp | Inductor | Inductor cuBLASLt | Inductor TunableOp | own | own cuBLASLt | own TunableOp | torchax | torchax no-autotune |
-|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
-| 1×128 | 15.00 | 14.68 | 14.25 | 12.11 | 12.52 | 9.17 | 11.92 | 12.02 | 8.99 | 10.91 | 13.28 |
-| 8×128 | 80.73 | 80.95 | 56.22 | 81.16 | 78.03 | 54.02 | 76.56 | 76.92 | 52.21 | 57.59 | 90.79 |
-| 1×512 | 40.87 | 40.86 | 32.48 | 39.39 | 38.90 | 30.45 | 37.12 | 37.33 | 29.20 | 33.25 | 43.39 |
-| 4×512 | 176.05 | 176.21 | 125.57 | 198.88 | 167.53 | 117.53 | 161.43 | 163.18 | 111.83 | 127.27 | 228.86 |
+| B×T | eager | eager cuBLASLt | eager TunableOp | Inductor | Inductor cuBLASLt | Inductor TunableOp | Inductor CUDA Graphs | own | own cuBLASLt | own TunableOp | torchax | torchax no-autotune |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| 1×128 | 15.00 | 14.68 | 14.25 | 12.11 | 12.52 | 9.17 | 10.14 | 11.92 | 12.02 | 8.99 | 10.91 | 13.28 |
+| 8×128 | 80.73 | 80.95 | 56.22 | 81.16 | 78.03 | 54.02 | 53.67 | 76.56 | 76.92 | 52.21 | 57.59 | 90.79 |
+| 1×512 | 40.87 | 40.86 | 32.48 | 39.39 | 38.90 | 30.45 | 30.20 | 37.12 | 37.33 | 29.20 | 33.25 | 43.39 |
+| 4×512 | 176.05 | 176.21 | 125.57 | 198.88 | 167.53 | 117.53 | 117.07 | 161.43 | 163.18 | 111.83 | 127.27 | 228.86 |
 
 **One block**
 
-| B×T | eager | eager cuBLASLt | eager TunableOp | Inductor | Inductor cuBLASLt | Inductor TunableOp | own | own cuBLASLt | own TunableOp | torchax | torchax no-autotune |
-|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
-| 1×128 | 1.25 | 1.26 | 1.11 | 1.26 | 1.21 | 0.96 | 1.07 | 1.08 | 1.23 | 1.47 | 1.49 |
-| 8×128 | 5.87 | 5.84 | 3.90 | 6.01 | 5.75 | 3.81 | 5.58 | 5.61 | 3.65 | 4.89 | 7.08 |
-| 1×512 | 3.00 | 3.04 | 2.32 | 3.00 | 2.95 | 2.26 | 2.77 | 2.79 | 2.13 | 2.63 | 3.72 |
-| 4×512 | 12.89 | 12.85 | 8.82 | 14.91 | 12.22 | 8.25 | 11.60 | 11.68 | 7.68 | 9.71 | 17.13 |
+| B×T | eager | eager cuBLASLt | eager TunableOp | Inductor | Inductor cuBLASLt | Inductor TunableOp | Inductor CUDA Graphs | own | own cuBLASLt | own TunableOp | torchax | torchax no-autotune |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| 1×128 | 1.25 | 1.26 | 1.11 | 1.26 | 1.21 | 0.96 | 0.95 | 1.07 | 1.08 | 1.23 | 1.47 | 1.49 |
+| 8×128 | 5.87 | 5.84 | 3.90 | 6.01 | 5.75 | 3.81 | 3.82 | 5.58 | 5.61 | 3.65 | 4.89 | 7.08 |
+| 1×512 | 3.00 | 3.04 | 2.32 | 3.00 | 2.95 | 2.26 | 2.27 | 2.77 | 2.79 | 2.13 | 2.63 | 3.72 |
+| 4×512 | 12.89 | 12.85 | 8.82 | 14.91 | 12.22 | 8.25 | 8.23 | 11.60 | 11.68 | 7.68 | 9.71 | 17.13 |
 
 <a id="kernel-profile"></a>
 
@@ -186,6 +189,7 @@ Nsight Compute replays each kernel in isolation with caches flushed (cold-cache 
 | eager TunableOp | 6.99 | 8 | 11 | 1.57 | 364 | 8.55 | 829 | 8.82 |
 | Inductor | 13.65 | 8 | 8 | 1.00 | 238 | 14.65 | 1617 | 14.91 |
 | Inductor TunableOp | 7.36 | 8 | 8 | 1.01 | 235 | 8.37 | 679 | 8.25 |
+| Inductor CUDA Graphs | 8.11 | 8 | 9 | 1.08 | 251 | 9.19 | 700 | 8.23 |
 | own | 9.86 | 6 | 4 | 1.65 | 132 | 11.51 | 694 | 11.60 |
 | own TunableOp | 5.73 | 6 | 4 | 1.66 | 132 | 7.40 | 428 | 7.68 |
 | torchax | 7.08 | 8 | 18 | 1.57 | 371 | 8.65 | 822 | 9.71 |
@@ -197,45 +201,45 @@ Nsight Compute replays each kernel in isolation with caches flushed (cold-cache 
 
 Time (ms) / DRAM read (MB) of each matmul kernel, epilogue launches excluded. Matmuls are named by launch position where that order is known (eager, own compiler, and every GPT-2 implementation); elsewhere they appear as `matmul k` in launch order.
 
-| matmul | eager | eager TunableOp | Inductor | Inductor TunableOp | own | own TunableOp | torchax | torchax no-autotune |
-|---|--:|--:|--:|--:|--:|--:|--:|--:|
-| q | 0.83 / 40 | 0.48 / 19 |  |  | 0.83 / 35 | 0.49 / 20 |  |  |
-| k | 0.82 / 36 | 0.49 / 25 |  |  | 0.82 / 38 | 0.48 / 17 |  |  |
-| v | 0.82 / 37 | 0.48 / 16 |  |  | 0.82 / 37 | 0.48 / 16 |  |  |
-| q·kᵀ | 0.63 / 14 | 0.63 / 16 |  |  |  |  |  |  |
-| att·v | 0.59 / 76 | 0.60 / 81 |  |  |  |  |  |  |
-| attn out | 0.82 / 36 | 0.48 / 17 |  |  | 0.82 / 40 | 0.48 / 21 |  |  |
-| intermediate | 3.27 / 164 | 1.91 / 81 |  |  | 3.27 / 159 | 1.89 / 66 |  |  |
-| output | 3.28 / 198 | 1.90 / 89 |  |  | 3.28 / 193 | 1.91 / 90 |  |  |
-| matmul 1 |  |  | 0.65 / 45 | 0.48 / 20 |  |  | 1.43 / 51 | 2.51 / 235 |
-| matmul 2 |  |  | 0.65 / 46 | 0.48 / 17 |  |  | 0.63 / 15 | 0.63 / 18 |
-| matmul 3 |  |  | 0.64 / 15 | 0.63 / 13 |  |  | 0.60 / 79 | 0.61 / 91 |
-| matmul 4 |  |  | 0.67 / 48 | 0.48 / 19 |  |  | 0.49 / 23 | 0.67 / 58 |
-| matmul 5 |  |  | 0.64 / 80 | 0.60 / 78 |  |  | 1.90 / 71 | 3.40 / 320 |
-| matmul 6 |  |  | 0.68 / 57 | 0.53 / 18 |  |  | 1.85 / 73 | 6.47 / 701 |
-| matmul 7 |  |  | 3.50 / 323 | 2.09 / 66 |  |  |  |  |
-| matmul 8 |  |  | 6.23 / 654 | 2.06 / 93 |  |  |  |  |
+| matmul | eager | eager TunableOp | Inductor | Inductor TunableOp | Inductor CUDA Graphs | own | own TunableOp | torchax | torchax no-autotune |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| q | 0.83 / 40 | 0.48 / 19 |  |  |  | 0.83 / 35 | 0.49 / 20 |  |  |
+| k | 0.82 / 36 | 0.49 / 25 |  |  |  | 0.82 / 38 | 0.48 / 17 |  |  |
+| v | 0.82 / 37 | 0.48 / 16 |  |  |  | 0.82 / 37 | 0.48 / 16 |  |  |
+| q·kᵀ | 0.63 / 14 | 0.63 / 16 |  |  |  |  |  |  |  |
+| att·v | 0.59 / 76 | 0.60 / 81 |  |  |  |  |  |  |  |
+| attn out | 0.82 / 36 | 0.48 / 17 |  |  |  | 0.82 / 40 | 0.48 / 21 |  |  |
+| intermediate | 3.27 / 164 | 1.91 / 81 |  |  |  | 3.27 / 159 | 1.89 / 66 |  |  |
+| output | 3.28 / 198 | 1.90 / 89 |  |  |  | 3.28 / 193 | 1.91 / 90 |  |  |
+| matmul 1 |  |  | 0.65 / 45 | 0.48 / 20 | 0.48 / 17 |  |  | 1.43 / 51 | 2.51 / 235 |
+| matmul 2 |  |  | 0.65 / 46 | 0.48 / 17 | 0.48 / 17 |  |  | 0.63 / 15 | 0.63 / 18 |
+| matmul 3 |  |  | 0.64 / 15 | 0.63 / 13 | 0.64 / 14 |  |  | 0.60 / 79 | 0.61 / 91 |
+| matmul 4 |  |  | 0.67 / 48 | 0.48 / 19 | 0.48 / 16 |  |  | 0.49 / 23 | 0.67 / 58 |
+| matmul 5 |  |  | 0.64 / 80 | 0.60 / 78 | 0.65 / 77 |  |  | 1.90 / 71 | 3.40 / 320 |
+| matmul 6 |  |  | 0.68 / 57 | 0.53 / 18 | 0.57 / 24 |  |  | 1.85 / 73 | 6.47 / 701 |
+| matmul 7 |  |  | 3.50 / 323 | 2.09 / 66 | 2.48 / 82 |  |  |  |  |
+| matmul 8 |  |  | 6.23 / 654 | 2.06 / 93 | 2.33 / 81 |  |  |  |  |
 
 Kernel chosen for each matmul:
 
-| matmul | eager | eager TunableOp | Inductor | Inductor TunableOp | own | own TunableOp | torchax | torchax no-autotune |
-|---|---|---|---|---|---|---|---|---|
-| q | `volta_sgemm_128x32_tn` | `volta_sgemm_128x128_tn` |  |  | `volta_sgemm_128x32_tn` | `volta_sgemm_128x128_tn` |  |  |
-| k | `volta_sgemm_128x32_tn` | `volta_sgemm_128x128_tn` |  |  | `volta_sgemm_128x32_tn` | `volta_sgemm_128x128_tn` |  |  |
-| v | `volta_sgemm_128x32_tn` | `volta_sgemm_128x128_tn` |  |  | `volta_sgemm_128x32_tn` | `volta_sgemm_128x128_tn` |  |  |
-| q·kᵀ | `volta_sgemm_32x128_nn` | `volta_sgemm_32x128_nn` |  |  |  |  |  |  |
-| att·v | `volta_sgemm_32x128_nn` | `volta_sgemm_32x128_nn` |  |  |  |  |  |  |
-| attn out | `volta_sgemm_128x32_tn` | `volta_sgemm_128x128_tn` |  |  | `volta_sgemm_128x32_tn` | `volta_sgemm_128x128_tn` |  |  |
-| intermediate | `volta_sgemm_128x32_tn` | `volta_sgemm_128x128_tn` |  |  | `volta_sgemm_128x32_tn` | `volta_sgemm_128x128_tn` |  |  |
-| output | `volta_sgemm_32x128_tn` | `volta_sgemm_128x128_tn` |  |  | `volta_sgemm_32x128_tn` | `volta_sgemm_128x128_tn` |  |  |
-| matmul 1 |  |  | `volta_sgemm_64x64_tn` | `volta_sgemm_128x128_tn` |  |  | `volta_sgemm_128x128_tn` | `magma_sgemmEx_kernel` |
-| matmul 2 |  |  | `volta_sgemm_64x64_tn` | `volta_sgemm_128x128_tn` |  |  | `volta_sgemm_32x128_nn` | `volta_sgemm_32x128_nn` |
-| matmul 3 |  |  | `volta_sgemm_32x128_nn` | `volta_sgemm_32x128_nn` |  |  | `volta_sgemm_32x128_nn` | `volta_sgemm_32x128_nn` |
-| matmul 4 |  |  | `volta_sgemm_64x64_tn` | `volta_sgemm_128x128_tn` |  |  | `volta_sgemm_128x128_tn` | `volta_sgemm_64x64_tn` |
-| matmul 5 |  |  | `volta_sgemm_32x128_nn` | `volta_sgemm_32x128_nn` |  |  | `volta_sgemm_128x128_tn` | `magma_sgemmEx_kernel` |
-| matmul 6 |  |  | `volta_sgemm_64x64_tn` | `volta_sgemm_128x128_tn` |  |  | `volta_sgemm_128x128_tn` | `volta_sgemm_64x64_tn` |
-| matmul 7 |  |  | `magma_sgemmEx_kernel` | `volta_sgemm_128x128_tn` |  |  |  |  |
-| matmul 8 |  |  | `volta_sgemm_64x64_tn` | `volta_sgemm_128x128_tn` |  |  |  |  |
+| matmul | eager | eager TunableOp | Inductor | Inductor TunableOp | Inductor CUDA Graphs | own | own TunableOp | torchax | torchax no-autotune |
+|---|---|---|---|---|---|---|---|---|---|
+| q | `volta_sgemm_128x32_tn` | `volta_sgemm_128x128_tn` |  |  |  | `volta_sgemm_128x32_tn` | `volta_sgemm_128x128_tn` |  |  |
+| k | `volta_sgemm_128x32_tn` | `volta_sgemm_128x128_tn` |  |  |  | `volta_sgemm_128x32_tn` | `volta_sgemm_128x128_tn` |  |  |
+| v | `volta_sgemm_128x32_tn` | `volta_sgemm_128x128_tn` |  |  |  | `volta_sgemm_128x32_tn` | `volta_sgemm_128x128_tn` |  |  |
+| q·kᵀ | `volta_sgemm_32x128_nn` | `volta_sgemm_32x128_nn` |  |  |  |  |  |  |  |
+| att·v | `volta_sgemm_32x128_nn` | `volta_sgemm_32x128_nn` |  |  |  |  |  |  |  |
+| attn out | `volta_sgemm_128x32_tn` | `volta_sgemm_128x128_tn` |  |  |  | `volta_sgemm_128x32_tn` | `volta_sgemm_128x128_tn` |  |  |
+| intermediate | `volta_sgemm_128x32_tn` | `volta_sgemm_128x128_tn` |  |  |  | `volta_sgemm_128x32_tn` | `volta_sgemm_128x128_tn` |  |  |
+| output | `volta_sgemm_32x128_tn` | `volta_sgemm_128x128_tn` |  |  |  | `volta_sgemm_32x128_tn` | `volta_sgemm_128x128_tn` |  |  |
+| matmul 1 |  |  | `volta_sgemm_64x64_tn` | `volta_sgemm_128x128_tn` | `volta_sgemm_128x128_tn` |  |  | `volta_sgemm_128x128_tn` | `magma_sgemmEx_kernel` |
+| matmul 2 |  |  | `volta_sgemm_64x64_tn` | `volta_sgemm_128x128_tn` | `volta_sgemm_128x128_tn` |  |  | `volta_sgemm_32x128_nn` | `volta_sgemm_32x128_nn` |
+| matmul 3 |  |  | `volta_sgemm_32x128_nn` | `volta_sgemm_32x128_nn` | `volta_sgemm_32x128_nn` |  |  | `volta_sgemm_32x128_nn` | `volta_sgemm_32x128_nn` |
+| matmul 4 |  |  | `volta_sgemm_64x64_tn` | `volta_sgemm_128x128_tn` | `volta_sgemm_128x128_tn` |  |  | `volta_sgemm_128x128_tn` | `volta_sgemm_64x64_tn` |
+| matmul 5 |  |  | `volta_sgemm_32x128_nn` | `volta_sgemm_32x128_nn` | `volta_sgemm_32x128_nn` |  |  | `volta_sgemm_128x128_tn` | `magma_sgemmEx_kernel` |
+| matmul 6 |  |  | `volta_sgemm_64x64_tn` | `volta_sgemm_128x128_tn` | `volta_sgemm_128x128_tn` |  |  | `volta_sgemm_128x128_tn` | `volta_sgemm_64x64_tn` |
+| matmul 7 |  |  | `magma_sgemmEx_kernel` | `volta_sgemm_128x128_tn` | `volta_sgemm_128x128_tn` |  |  |  |  |
+| matmul 8 |  |  | `volta_sgemm_64x64_tn` | `volta_sgemm_128x128_tn` | `volta_sgemm_128x128_tn` |  |  |  |  |
 
 <a id="kernel-map"></a>
 
@@ -398,6 +402,7 @@ CUPTI activity records (torch.profiler), median of 10 synchronized calls. busy =
 | block | eager TunableOp | 19 | 8.84 | 8.57 | 0.02 | 1.2 | 0.23 |
 | block | Inductor | 16 | 14.98 | 14.54 | 0.02 | 1.5 | 0.35 |
 | block | Inductor TunableOp | 16 | 8.29 | 7.75 | 0.02 | 1.4 | 0.37 |
+| block | Inductor CUDA Graphs | 17 | 8.37 | 7.85 | 0.08 | 4.7 | 0.42 |
 | block | own | 10 | 11.70 | 11.45 | 0.01 | 1.3 | 0.24 |
 | block | own TunableOp | 10 | 7.86 | 7.59 | 0.01 | 1.4 | 0.27 |
 | block | torchax | 27 | 9.35 | 8.64 | 0.01 | 0.3 | 0.75 |
@@ -405,6 +410,7 @@ CUPTI activity records (torch.profiler), median of 10 synchronized calls. busy =
 | model | eager TunableOp | 238 | 124.60 | 123.60 | 0.83 | 3.5 | 0.28 |
 | model | Inductor | 196 | 198.40 | 196.93 | 0.39 | 2.0 | 1.06 |
 | model | Inductor TunableOp | 196 | 117.06 | 115.67 | 0.42 | 2.2 | 1.02 |
+| model | Inductor CUDA Graphs | 197 | 117.16 | 115.72 | 0.18 | 0.9 | 1.16 |
 | model | own | 124 | 160.81 | 160.22 | 0.28 | 2.2 | 0.31 |
 | model | own TunableOp | 124 | 112.41 | 111.77 | 0.28 | 2.3 | 0.32 |
 | model | torchax | 325 | 126.40 | 124.66 | 0.13 | 0.4 | 1.61 |

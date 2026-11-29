@@ -1,22 +1,33 @@
 {
-  "reference": "transformers GPT2LMHeadModel (eager attention, fp32)",
+  "model": "gpt2",
+  "reference": "transformers gpt2 (eager attention, fp32)",
   "batch": 4,
   "seq": 128,
   "tol": 0.001,
+  "dtype": "fp32",
+  "eager_bf16_err": null,
+  "bf16_factor": null,
   "results": [
     {
       "variant": "torch.compile (manual)",
       "max_abs_diff": 0.00022125244140625,
       "argmax_agree": 1.0,
       "ok": true,
-      "first_call_s": 12.269136522001645
+      "first_call_s": 14.151366844991571
     },
     {
       "variant": "torch.compile (sdpa)",
       "max_abs_diff": 0.00025177001953125,
       "argmax_agree": 1.0,
       "ok": true,
-      "first_call_s": 6.22360139999364
+      "first_call_s": 6.072369141998934
+    },
+    {
+      "variant": "torch.compile reduce-overhead (manual)",
+      "max_abs_diff": 0.00022125244140625,
+      "argmax_agree": 1.0,
+      "ok": true,
+      "first_call_s": 9.64055528100289
     }
   ]
 }

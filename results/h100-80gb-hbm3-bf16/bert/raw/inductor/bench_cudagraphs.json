@@ -1,0 +1,116 @@
+{
+  "env": {
+    "model": "bert",
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "torch": "2.14.1+cu126",
+    "jax": "0.12.1",
+    "python": "3.12.3",
+    "attn_impl": "manual",
+    "torch_blas": "_BlasBackend.Cublaslt",
+    "torch_tunableop_algos": 8,
+    "xla_flags": "",
+    "inductor_caches_disabled": true,
+    "warmup": 25,
+    "iters": 100
+  },
+  "results": [
+    {
+      "contestant": "torch_compile_cudagraphs",
+      "scope": "block",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 2.479073139000093,
+      "latency_ms_median": 0.11622649998344059,
+      "latency_ms_p90": 0.12411700004122395,
+      "tokens_per_s": 1101297.8969360415,
+      "kernels": 11,
+      "mem_ops": 0,
+      "kernel_names": {
+        "void at::native::(anonymous namespace)::multi_tensor_apply_kernel<at::native::(anonymous namespace)::TensorListMetadata<2>, at::native::(anonymous namespace)::UnaryOpFunctor<c10::BFloat16, 2, 1, 1>, at::native::Copy<c10::BFloat16, c10::BFloat16> >(at::native::(anonymous namespace)::TensorListMetadata<2>, at::native::(anonymous namespace)::UnaryOpFunctor<c10::BFloat16, 2, 1, 1>, at::native::Copy<c10::BFloat16, c10::BFloat16>)": 1,
+        "nvjet_tst_24x64_64x16_4x2_v_bz_bias_TNN": 4,
+        "void pytorch_flash::flash_fwd_kernel<Flash_fwd_kernel_traits<64, 128, 128, 4, false, false, cutlass::bfloat16_t, Flash_kernel_traits<64, 128, 128, 4, cutlass::bfloat16_t> >, false, false, false, false, true, true, false, false>(pytorch_flash::Flash_fwd_params)": 1,
+        "triton_per_fused_add_native_layer_norm_view_0": 1,
+        "nvjet_tst_72x64_64x12_4x2_v_bz_bias_TNN": 1,
+        "triton_poi_fused_gelu_view_1": 1,
+        "nvjet_tst_64x16_64x16_2x4_v_bz_bias_TNT": 1,
+        "triton_per_fused_add_native_layer_norm_view_2": 1
+      }
+    },
+    {
+      "contestant": "torch_compile_cudagraphs",
+      "scope": "block",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 0.9558125290000135,
+      "latency_ms_median": 0.206540500016672,
+      "latency_ms_p90": 0.2149809999991703,
+      "tokens_per_s": 9915730.812284684,
+      "kernels": 15,
+      "mem_ops": 1,
+      "kernel_names": {
+        "void at::native::(anonymous namespace)::multi_tensor_apply_kernel<at::native::(anonymous namespace)::TensorListMetadata<2>, at::native::(anonymous namespace)::UnaryOpFunctor<c10::BFloat16, 2, 1, 1>, at::native::Copy<c10::BFloat16, c10::BFloat16> >(at::native::(anonymous namespace)::TensorListMetadata<2>, at::native::(anonymous namespace)::UnaryOpFunctor<c10::BFloat16, 2, 1, 1>, at::native::Copy<c10::BFloat16, c10::BFloat16>)": 1,
+        "nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN": 4,
+        "triton_poi_fused__scaled_dot_product_flash_attention_clone_transpose_view_0": 3,
+        "void pytorch_flash::flash_fwd_kernel<Flash_fwd_kernel_traits<64, 128, 128, 4, false, false, cutlass::bfloat16_t, Flash_kernel_traits<64, 128, 128, 4, cutlass::bfloat16_t> >, false, false, false, false, true, true, false, false>(pytorch_flash::Flash_fwd_params)": 1,
+        "triton_poi_fused_clone_transpose_1": 1,
+        "triton_per_fused_add_native_layer_norm_view_2": 1,
+        "nvjet_tst_128x128_64x6_2x1_v_bz_bias_TNT": 1,
+        "triton_poi_fused_gelu_view_3": 1,
+        "nvjet_tst_112x128_64x7_1x4_h_bz_bias_TNN": 1,
+        "triton_per_fused_add_native_layer_norm_view_4": 1
+      }
+    },
+    {
+      "contestant": "torch_compile_cudagraphs",
+      "scope": "model",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 4.540790161000018,
+      "latency_ms_median": 0.7785024999975576,
+      "latency_ms_p90": 0.7940479999888339,
+      "tokens_per_s": 164418.22601777333,
+      "kernels": 125,
+      "mem_ops": 0,
+      "kernel_names": {
+        "void at::native::(anonymous namespace)::multi_tensor_apply_kernel<at::native::(anonymous namespace)::TensorListMetadata<2>, at::native::(anonymous namespace)::UnaryOpFunctor<long, 2, 1, 1>, at::native::Copy<long, long> >(at::native::(anonymous namespace)::TensorListMetadata<2>, at::native::(anonymous namespace)::UnaryOpFunctor<long, 2, 1, 1>, at::native::Copy<long, long>)": 1,
+        "triton_per_fused_add_arange_embedding_native_layer_norm_select_0": 1,
+        "nvjet_tst_24x64_64x16_4x2_v_bz_bias_TNN": 49,
+        "void pytorch_flash::flash_fwd_kernel<Flash_fwd_kernel_traits<64, 128, 128, 4, false, false, cutlass::bfloat16_t, Flash_kernel_traits<64, 128, 128, 4, cutlass::bfloat16_t> >, false, false, false, false, true, true, false, false>(pytorch_flash::Flash_fwd_params)": 12,
+        "triton_per_fused_add_native_layer_norm_view_1": 24,
+        "nvjet_tst_72x64_64x12_4x2_v_bz_bias_TNN": 12,
+        "triton_poi_fused_gelu_view_2": 12,
+        "nvjet_tst_64x16_64x16_2x4_v_bz_bias_TNT": 12,
+        "triton_per_fused_gelu_native_layer_norm_view_3": 1,
+        "void cutlass::Kernel2<cutlass_80_tensorop_bf16_s16816gemm_bf16_256x128_64x3_tn_align2>(cutlass_80_tensorop_bf16_s16816gemm_bf16_256x128_64x3_tn_align2::Params)": 1
+      }
+    },
+    {
+      "contestant": "torch_compile_cudagraphs",
+      "scope": "model",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 5.987584882999954,
+      "latency_ms_median": 1.8251630000349905,
+      "latency_ms_p90": 1.8554979999407806,
+      "tokens_per_s": 1122091.5611157673,
+      "kernels": 175,
+      "mem_ops": 13,
+      "kernel_names": {
+        "void at::native::(anonymous namespace)::multi_tensor_apply_kernel<at::native::(anonymous namespace)::TensorListMetadata<2>, at::native::(anonymous namespace)::UnaryOpFunctor<long, 2, 1, 1>, at::native::Copy<long, long> >(at::native::(anonymous namespace)::TensorListMetadata<2>, at::native::(anonymous namespace)::UnaryOpFunctor<long, 2, 1, 1>, at::native::Copy<long, long>)": 1,
+        "triton_per_fused_add_arange_embedding_native_layer_norm_select_0": 1,
+        "nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN": 49,
+        "triton_poi_fused__scaled_dot_product_flash_attention_clone_transpose_view_1": 36,
+        "void pytorch_flash::flash_fwd_kernel<Flash_fwd_kernel_traits<64, 128, 128, 4, false, false, cutlass::bfloat16_t, Flash_kernel_traits<64, 128, 128, 4, cutlass::bfloat16_t> >, false, false, false, false, true, true, false, false>(pytorch_flash::Flash_fwd_params)": 12,
+        "triton_poi_fused_clone_transpose_2": 12,
+        "triton_per_fused_add_native_layer_norm_view_3": 24,
+        "nvjet_tst_128x128_64x6_2x1_v_bz_bias_TNT": 12,
+        "triton_poi_fused_gelu_view_4": 12,
+        "nvjet_tst_112x128_64x7_1x4_h_bz_bias_TNN": 12,
+        "triton_per_fused_gelu_native_layer_norm_view_5": 1,
+        "triton_poi_fused_addmm_t_6": 1,
+        "triton_poi_fused_addmm_7": 1,
+        "nvjet_tst_320x128_64x3_1x2_h_bz_coopB_bias_TNT": 1
+      }
+    }
+  ]
+}

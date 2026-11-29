@@ -2,7 +2,7 @@
   "impl": "torchax",
   "model": "bert",
   "label": "XLA via torchax (unchanged PyTorch model)",
-  "generated_at": "2026-11-29T13:06:08+00:00",
+  "generated_at": "2026-11-29T16:04:22+00:00",
   "machine": {
     "slug": "h100-80gb-hbm3-bf16",
     "dtype": "bf16",

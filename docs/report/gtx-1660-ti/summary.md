@@ -93,6 +93,7 @@ Cold-cache per-kernel sums. Generated = every kernel that is not a cuBLAS/cuBLAS
 | gpt2 | torch eager (sdpa) | 2.3e-04 | 1.0000 |
 | gpt2 | torch.compile (manual) | 2.2e-04 | 1.0000 |
 | gpt2 | torch.compile (sdpa) | 2.5e-04 | 1.0000 |
+| gpt2 | torch.compile reduce-overhead (manual) | 2.2e-04 | 1.0000 |
 | gpt2 | jax.jit | 2.6e-04 | 1.0000 |
 | gpt2 | own compiler | 8.9e-04 | 1.0000 |
 | gpt2 | torchax + jax.jit | 8.9e-04 | 1.0000 |
@@ -100,12 +101,14 @@ Cold-cache per-kernel sums. Generated = every kernel that is not a cuBLAS/cuBLAS
 | smollm2 | torch eager (sdpa) | 7.2e-05 | 1.0000 |
 | smollm2 | torch.compile (manual) | 1.4e-04 | 1.0000 |
 | smollm2 | torch.compile (sdpa) | 1.4e-04 | 1.0000 |
+| smollm2 | torch.compile reduce-overhead (manual) | 1.4e-04 | 1.0000 |
 | smollm2 | own compiler | 1.5e-04 | 1.0000 |
 | smollm2 | torchax + jax.jit | 2.2e-04 | 1.0000 |
 | bert | torch eager (manual) | 2.9e-05 | 1.0000 |
 | bert | torch eager (sdpa) | 3.1e-05 | 1.0000 |
-| bert | torch.compile (manual) | 3.5e-05 | 1.0000 |
+| bert | torch.compile (manual) | 4.6e-05 | 1.0000 |
 | bert | torch.compile (sdpa) | 3.6e-05 | 1.0000 |
+| bert | torch.compile reduce-overhead (manual) | 4.6e-05 | 1.0000 |
 | bert | own compiler | 3.3e-05 | 1.0000 |
 | bert | torchax + jax.jit | 4.2e-05 | 1.0000 |
 

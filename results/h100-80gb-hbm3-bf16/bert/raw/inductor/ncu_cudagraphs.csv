@@ -1,0 +1,16 @@
+contestant,idx,kernel,grid,block,time_us,read_MB,write_MB,tensor_pct
+torch_compile_cudagraphs,0,"void at::<unnamed>::multi_tensor_apply_kernel<at::<unnamed>::TensorListMetadata<2>, at::<unnamed>::UnaryOpFunctor<c10::BFloat16, 2, 1, 1>, at::Copy<c10::BFloat16, c10::BFloat16>>(T1, T2, T3...)","(24, 1, 1)","(512, 1, 1)",18.432,3.150848,0.0,0.0
+torch_compile_cudagraphs,1,nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN,"(2, 64, 1)","(384, 1, 1)",11.648,4.352256,0.0,35.32
+torch_compile_cudagraphs,2,nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN,"(2, 64, 1)","(384, 1, 1)",11.552,4.352,0.0,34.96
+torch_compile_cudagraphs,3,nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN,"(2, 64, 1)","(384, 1, 1)",11.328,4.352,0.0,35.98
+torch_compile_cudagraphs,4,triton_poi_fused__scaled_dot_product_flash_attention_clone_transpose_view_0,"(1536, 1, 1)","(128, 1, 1)",4.832,3.149056,0.0,0.0
+torch_compile_cudagraphs,5,triton_poi_fused__scaled_dot_product_flash_attention_clone_transpose_view_0,"(1536, 1, 1)","(128, 1, 1)",4.928,3.1488,0.0,0.0
+torch_compile_cudagraphs,6,triton_poi_fused__scaled_dot_product_flash_attention_clone_transpose_view_0,"(1536, 1, 1)","(128, 1, 1)",4.992,3.149056,0.0,0.0
+torch_compile_cudagraphs,7,"void pytorch_flash::flash_fwd_kernel<Flash_fwd_kernel_traits<64, 128, 128, 4, 0, 0, cutlass::bfloat16_t, Flash_kernel_traits<64, 128, 128, 4, cutlass::bfloat16_t>>, 0, 0, 0, 0, 1, 1, 0, 0>(pytorch_flash::Flash_fwd_params)","(4, 4, 12)","(128, 1, 1)",25.728,9.50784,0.015872,31.7
+torch_compile_cudagraphs,8,triton_poi_fused_clone_transpose_1,"(3072, 1, 1)","(256, 1, 1)",5.92,3.149056,0.0,0.0
+torch_compile_cudagraphs,9,nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN,"(2, 64, 1)","(384, 1, 1)",11.168,4.352256,0.0,36.46
+torch_compile_cudagraphs,10,triton_per_fused_add_native_layer_norm_view_2,"(2048, 1, 1)","(32, 1, 1)",7.008,6.304,0.0,0.12
+torch_compile_cudagraphs,11,nvjet_tst_192x128_64x5_1x2_h_bz_coopB_bias_TNT,"(2, 66, 1)","(384, 1, 1)",23.776,7.894528,0.071168,61.56
+torch_compile_cudagraphs,12,triton_poi_fused_gelu_view_3,"(12288, 1, 1)","(256, 1, 1)",16.544,12.587008,0.00128,13.49
+torch_compile_cudagraphs,13,nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN,"(2, 64, 1)","(384, 1, 1)",21.44,17.329152,0.38784,68.94
+torch_compile_cudagraphs,14,triton_per_fused_add_native_layer_norm_view_4,"(2048, 1, 1)","(32, 1, 1)",6.944,6.304,0.0,0.12

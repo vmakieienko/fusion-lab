@@ -1,0 +1,11 @@
+contestant,idx,kernel,grid,block,time_us,read_MB,write_MB,tensor_pct
+own_tk_attn,0,nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN,"(2, 64, 1)","(384, 1, 1)",11.232,4.352512,0.0,35.97
+own_tk_attn,1,nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN,"(2, 64, 1)","(384, 1, 1)",10.56,4.351488,0.0,40.44
+own_tk_attn,2,nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN,"(2, 64, 1)","(384, 1, 1)",10.688,4.351744,0.0,40.43
+own_tk_attn,3,void attention_fwd<0>(att_globals),"(3, 12, 4)","(512, 1, 1)",27.232,9.461504,0.0,33.01
+own_tk_attn,4,nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN,"(2, 64, 1)","(384, 1, 1)",10.432,4.351744,0.0,40.78
+own_tk_attn,5,own_row_add_output_LayerNorm_0,"(2048, 1, 1)","(256, 1, 1)",9.216,6.301696,0.0,1.16
+own_tk_attn,6,nvjet_tst_192x128_64x5_1x2_h_bz_coopB_bias_TNT,"(2, 66, 1)","(384, 1, 1)",23.008,7.896064,0.000512,65.07
+own_tk_attn,7,own_pointwise_gelu_1,"(24576, 1, 1)","(256, 1, 1)",23.52,12.58624,0.004096,4.51
+own_tk_attn,8,nvjet_tst_64x192_64x6_2x1_v_bz_bias_TNN,"(2, 66, 1)","(384, 1, 1)",22.56,17.327616,0.0,72.94
+own_tk_attn,9,own_row_add_output_LayerNorm_0,"(2048, 1, 1)","(256, 1, 1)",9.472,6.301952,0.0,1.18

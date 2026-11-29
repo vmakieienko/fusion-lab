@@ -4,20 +4,30 @@
   "batch": 4,
   "seq": 128,
   "tol": 0.001,
+  "dtype": "fp32",
+  "eager_bf16_err": null,
+  "bf16_factor": null,
   "results": [
     {
       "variant": "torch.compile (manual)",
       "max_abs_diff": 0.000141143798828125,
       "argmax_agree": 1.0,
       "ok": true,
-      "first_call_s": 27.611787251997157
+      "first_call_s": 26.522297080009594
     },
     {
       "variant": "torch.compile (sdpa)",
       "max_abs_diff": 0.000141143798828125,
       "argmax_agree": 1.0,
       "ok": true,
-      "first_call_s": 18.635871192003833
+      "first_call_s": 21.38146321599197
+    },
+    {
+      "variant": "torch.compile reduce-overhead (manual)",
+      "max_abs_diff": 0.000141143798828125,
+      "argmax_agree": 1.0,
+      "ok": true,
+      "first_call_s": 24.492049765991396
     }
   ]
 }

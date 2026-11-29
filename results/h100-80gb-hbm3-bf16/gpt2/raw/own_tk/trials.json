@@ -10,17 +10,6 @@
     "command": ".venv/bin/python scripts/7_thunderkittens/check_tk.py --model gpt2 --out results/h100-80gb-hbm3-bf16/gpt2/raw/own_tk/tk_check.json",
     "xla_flags": ""
   },
-  "accuracy": {
-    "status": "ok",
-    "seconds": 15.1,
-    "finished": "2026-11-29T13:08:28+00:00",
-    "git": {
-      "commit": "fb91ec4",
-      "dirty": false
-    },
-    "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --model gpt2 --impl own_tk --out results/h100-80gb-hbm3-bf16/gpt2/raw/own_tk/accuracy.json",
-    "xla_flags": ""
-  },
   "bench_tunableop": {
     "status": "ok",
     "seconds": 12.2,
@@ -52,6 +41,50 @@
       "dirty": false
     },
     "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model gpt2 --scope model --shape 4x512 --contestants own_tk --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/gpt2/raw/own_tk/timeline_tunableop_model.json",
+    "xla_flags": ""
+  },
+  "accuracy": {
+    "status": "ok",
+    "seconds": 13.5,
+    "finished": "2026-11-29T15:57:11+00:00",
+    "git": {
+      "commit": "9a63724",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --model gpt2 --impl own_tk --out results/h100-80gb-hbm3-bf16/gpt2/raw/own_tk/accuracy.json",
+    "xla_flags": ""
+  },
+  "bench_tk_attention": {
+    "status": "ok",
+    "seconds": 12.1,
+    "finished": "2026-11-29T15:57:24+00:00",
+    "git": {
+      "commit": "9a63724",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/bench.py --model gpt2 --scope both --shapes 1x128 4x512 --contestants own_tk_attn --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/gpt2/raw/own_tk/bench_tk_attention.json",
+    "xla_flags": ""
+  },
+  "ncu_tk_attention": {
+    "status": "ok",
+    "seconds": 8.5,
+    "finished": "2026-11-29T15:57:32+00:00",
+    "git": {
+      "commit": "9a63724",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --model gpt2 --scope block --shape 4x512 --contestants own_tk_attn --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/gpt2/raw/own_tk/ncu_tk_attention.csv",
+    "xla_flags": ""
+  },
+  "timeline_tk_attention_model": {
+    "status": "ok",
+    "seconds": 8.5,
+    "finished": "2026-11-29T15:57:41+00:00",
+    "git": {
+      "commit": "9a63724",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model gpt2 --scope model --shape 4x512 --contestants own_tk_attn --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/gpt2/raw/own_tk/timeline_tk_attention_model.json",
     "xla_flags": ""
   }
 }

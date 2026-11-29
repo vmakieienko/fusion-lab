@@ -2,7 +2,7 @@
   "impl": "own",
   "model": "smollm2",
   "label": "own compiler (fusion_lab.compiler)",
-  "generated_at": "2026-11-29T13:00:04+00:00",
+  "generated_at": "2026-11-29T16:00:41+00:00",
   "machine": {
     "slug": "h100-80gb-hbm3-bf16",
     "dtype": "bf16",

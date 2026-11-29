@@ -2,7 +2,7 @@
   "impl": "own",
   "model": "gpt2",
   "label": "own compiler (fusion_lab.compiler)",
-  "generated_at": "2026-11-29T12:54:14+00:00",
+  "generated_at": "2026-11-29T15:56:54+00:00",
   "machine": {
     "slug": "h100-80gb-hbm3-bf16",
     "dtype": "bf16",

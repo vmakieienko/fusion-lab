@@ -11,7 +11,7 @@ import sys
 
 import torch
 
-from fusion_lab.torch_gpt2 import GPT2
+from fusion_lab.models.gpt2 import GPT2
 
 PROMPT = "Hello, I'm a language model,"
 

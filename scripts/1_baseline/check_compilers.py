@@ -68,7 +68,7 @@ def main() -> int:
     import numpy as np
     import torch
 
-    from fusion_lab import jax_gpt2
+    from fusion_lab.models import gpt2_jax as jax_gpt2
     from fusion_lab import models as model_registry
     from fusion_lab import precision
 
@@ -140,7 +140,7 @@ def main() -> int:
         torch.cuda.empty_cache()
 
     if "torchax" in args.impl:
-        from fusion_lab.torchax_gpt2 import torchax_function
+        from fusion_lab.models.gpt2_torchax import torchax_function
         model = spec.load("manual")
         fn, states = torchax_function(model)
         t0 = time.perf_counter()

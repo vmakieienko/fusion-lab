@@ -86,7 +86,7 @@ PyTorch/XLA (`torch_xla`) dropped CUDA in release 2.8. This stage uses
 [torchax](https://github.com/google/torchax), which runs PyTorch code on top of JAX.
 Findings: [PyTorch through XLA](docs/5_pytorch_through_xla/findings.md).
 
-- [x] Trace the PyTorch model with torchax and `jax.jit` (`fusion_lab/torchax_gpt2.py`)
+- [x] Trace the PyTorch model with torchax and `jax.jit` (`fusion_lab/models/gpt2_torchax.py`)
 - [x] Add it to the pipeline as implementation `torchax`: accuracy, benchmark, per-kernel profile,
   timeline, kernel map
 - [x] Compare its HLO and kernels with the JAX port: XLA builds nearly the same program; the
@@ -241,17 +241,19 @@ pyproject.toml     dependencies (uv)
 fusion_lab/
   config.py        GPT-2 hyperparameters
   weights.py       pretrained weights from Hugging Face, in nn.Linear layout (shared with the JAX port)
-  torch_gpt2.py    PyTorch model, inference only; attention: "manual" (default) or "sdpa"
-  jax_gpt2.py      the same model in pure JAX
   bench.py         benchmark harness (shared measurement for all contestants)
   pipeline.py      Stage 3: configurations, trials, intermediate reports
   compiler/        Stage 4: capture, ir, passes, fusion, codegen, runtime;
                    Stage 6: options (flags), patterns (epilogues, fused attention);
                    Stage 7: tk/ (ThunderKittens kernels.cu and its ctypes binding)
+  models/          model registry (__init__.py) and the models:
+    gpt2.py          GPT-2, PyTorch, inference only; attention: "manual" (default) or "sdpa"
+    gpt2_jax.py      the same model in pure JAX
+    gpt2_torchax.py  Stage 5: the PyTorch model through XLA via torchax
+    smollm2.py, bert.py
   precision.py     fp32 / bf16 run precision (FUSION_LAB_DTYPE) and the bf16 accuracy bound
   estimate.py      Stage 6: cost model predicting a configuration's time from one profile
   ablation.py      Stage 6: toggles, combinations, Shapley values, order curves
-  torchax_gpt2.py  Stage 5: the PyTorch model through XLA via torchax
 scripts/
   1_baseline/          check_torch_gpt2.py, check_jax_gpt2.py, check_compilers.py, bench.py
   2_fusion_analysis/   dump_kernels.py, profile_kernels.py, timeline.py, jax_overhead.py

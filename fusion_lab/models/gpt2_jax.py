@@ -1,6 +1,6 @@
 """GPT-2 forward pass in pure JAX, inference only.
 
-Mirrors torch_gpt2.py operation by operation so the two graphs are
+Mirrors gpt2.py operation by operation so the two graphs are
 directly comparable. Weights come from load_gpt2_state_dict() and are
 already in [out_features, in_features] layout, same as nn.Linear.
 

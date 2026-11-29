@@ -23,7 +23,7 @@ import torch
 from transformers import GPT2LMHeadModel, GPT2Tokenizer
 
 from fusion_lab.config import GPT2_SMALL
-from fusion_lab.jax_gpt2 import forward, load_params
+from fusion_lab.models.gpt2_jax import forward, load_params
 
 PROMPT = "Hello, I'm a language model,"
 TOL = 1e-3

@@ -65,7 +65,7 @@ compiler is, what CUDA is, and the basic CUDA model (kernels, threads, blocks).
   - in practice the matmuls dominate the FLOPs, and the "small ops" dominate the memory
     traffic.
 
-**Where:** `fusion_lab/torch_gpt2.py`, `fusion_lab/jax_gpt2.py`, `fusion_lab/models/smollm2.py`,
+**Where:** `fusion_lab/models/gpt2.py`, `fusion_lab/models/gpt2_jax.py`, `fusion_lab/models/smollm2.py`,
 `fusion_lab/models/bert.py`, `fusion_lab/config.py`, `fusion_lab/weights.py`, and the
 "The models" table in `docs/conclusions.md`.
 
@@ -294,7 +294,7 @@ more than fusion.
   (Stage 5). How it differs from PyTorch/XLA (LazyTensor).
 - **`jax_default_matmul_precision`** (`"highest"` for fp32 comparisons).
 
-**Where:** `fusion_lab/jax_gpt2.py`, `fusion_lab/torchax_gpt2.py`, `scripts/2_fusion_analysis/jax_overhead.py`,
+**Where:** `fusion_lab/models/gpt2_jax.py`, `fusion_lab/models/gpt2_torchax.py`, `scripts/2_fusion_analysis/jax_overhead.py`,
 `docs/5_pytorch_through_xla/findings.md`, and the XLA configurations in `fusion_lab/pipeline.py`.
 
 **Self-check**

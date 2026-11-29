@@ -1,7 +1,7 @@
 # Stage 5: the unchanged PyTorch model through XLA
 
 **Question.** The XLA numbers in Stages 1–3 come from a separate JAX port of GPT-2
-(`fusion_lab/jax_gpt2.py`). Does the port bias the comparison? To check, the *unchanged*
+(`fusion_lab/models/gpt2_jax.py`). Does the port bias the comparison? To check, the *unchanged*
 PyTorch model runs through XLA as a fifth implementation, `torchax`, and is compared with the
 port.
 
@@ -19,7 +19,7 @@ reports [torchax.md](../../results/gtx-1660-ti/gpt2/torchax.md) and
 [torchax](https://github.com/google/torchax) runs PyTorch code on top of JAX: every ATen op is
 implemented with `jax.numpy`/`lax`. `torchax.extract_jax(module)` turns the module into a pure
 JAX function plus its weights, which `jax.jit` compiles like the port
-(`fusion_lab/torchax_gpt2.py`). There is no maintained PyTorch → XLA:GPU path otherwise:
+(`fusion_lab/models/gpt2_torchax.py`). There is no maintained PyTorch → XLA:GPU path otherwise:
 PyTorch/XLA dropped CUDA in 2.8.
 
 ```bash

@@ -8,7 +8,7 @@ TorchInductor (`torch.compile`, default mode). Kernel lists come from
 code are written to `results/<machine>/raw/<impl>/dumps/` (git-ignored; re-run the
 `kernels_*` trials to inspect them). JAX operations are tagged with `jax.named_scope`, so every
 XLA fusion can be traced back to the model; Inductor's code carries FX node names from
-`torch_gpt2.py`.
+`models/gpt2.py`.
 
 Kernel counts on this page are compiler-level launches from the generated code and depend only
 on the compiler versions (JAX 0.12.1, PyTorch 2.14.1). The tables describe the structure; times

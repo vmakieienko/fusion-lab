@@ -10,8 +10,8 @@ For one fixed input shape, writes to results/adhoc/dumps/<scope>_<B>x<T>/ (or --
 
 --compiler restricts the run to one compiler; --json also writes the kernel lists as JSON.
 
-Model operations come from jax.named_scope tags in fusion_lab/jax_gpt2.py (XLA) and
-from Inductor's "Source Nodes" comments (FX node names from torch_gpt2.py).
+Model operations come from jax.named_scope tags in fusion_lab/models/gpt2_jax.py (XLA) and
+from Inductor's "Source Nodes" comments (FX node names from fusion_lab/models/gpt2.py).
 
 Usage:
     uv run scripts/2_fusion_analysis/dump_kernels.py --scope block --shape 1x128
@@ -196,7 +196,7 @@ def main() -> int:
     import torch
     from torch._inductor.utils import run_and_get_code
 
-    from fusion_lab import jax_gpt2
+    from fusion_lab.models import gpt2_jax as jax_gpt2
     from fusion_lab import precision
     from fusion_lab.bench import _inputs
     from fusion_lab import models as model_registry
@@ -241,7 +241,7 @@ def main() -> int:
 
     tx = None
     if args.compiler == "torchax":
-        from fusion_lab.torchax_gpt2 import torchax_function
+        from fusion_lab.models.gpt2_torchax import torchax_function
         model = spec.load()
         module = model if args.scope == "model" else spec.block(model)
         fn, states = torchax_function(module)

@@ -65,7 +65,7 @@ class ModelSpec:
 
 
 def _gpt2_build(attn_impl):
-    from fusion_lab.torch_gpt2 import GPT2
+    from fusion_lab.models.gpt2 import GPT2
     return GPT2.from_pretrained("gpt2", attn_impl=attn_impl)
 
 

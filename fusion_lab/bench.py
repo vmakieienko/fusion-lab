@@ -38,7 +38,8 @@ import numpy as np
 import torch
 from torch.profiler import ProfilerActivity, profile
 
-from fusion_lab import jax_gpt2, precision
+from fusion_lab import precision
+from fusion_lab.models import gpt2_jax as jax_gpt2
 from fusion_lab import models as model_registry
 from fusion_lab.config import GPT2_SMALL
 
@@ -253,7 +254,7 @@ def make_runner(contestant: str, scope: str, models: Models, x_np: np.ndarray) -
         return run
 
     if contestant == "torchax_jit":
-        from fusion_lab.torchax_gpt2 import torchax_function
+        from fusion_lab.models.gpt2_torchax import torchax_function
 
         module = models.module(scope)
         fn, states = torchax_function(module)

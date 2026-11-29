@@ -70,7 +70,7 @@ def child(contestant: str, scope: str, batch: int, seq: int, blas: str, tunableo
     if contestant != "jax_jit":
         models.torch_model = models.spec.load()
     else:
-        from fusion_lab import jax_gpt2
+        from fusion_lab.models import gpt2_jax as jax_gpt2
         params = jax_gpt2.load_params()
         models.jax_params = params if scope == "model" else {"blocks": [params["blocks"][0]]}
 

@@ -1,0 +1,35 @@
+{
+  "config": {
+    "model": "smollm2",
+    "scope": "model",
+    "shape": "4x512",
+    "contestants": [
+      "torch_eager"
+    ],
+    "iters": 10,
+    "warmup": 25,
+    "torch_blas": "cublaslt",
+    "torch_tunableop": 8,
+    "xla_flags": "",
+    "tag": "",
+    "trace": "None",
+    "out": "results/h100-80gb-hbm3-bf16/smollm2/raw/eager/timeline_tunableop_model.json",
+    "XLA_FLAGS": ""
+  },
+  "results": {
+    "torch_eager": {
+      "kernels_per_call": 1298,
+      "wall_ms": 22.425014000020838,
+      "span_ms": 22.363176000000003,
+      "busy_ms": 6.960805999999648,
+      "gaps_ms": 15.394098500000023,
+      "outside_ms": 0.058001499999784656,
+      "largest_gap_ms": 0.05148800000001211,
+      "largest_gap_between": [
+        "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#12}::operator()() const::{lambda(c10::BFloat16)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#12}::operator()() const::{lambda(c10::BFloat16)#1} const&)::{lambda(int)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#12}::operator()() const::{lambda(c10::BFloat16)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#12}::operator()() const::{lambda(c10::BFloat16)#1} const&)::{lambda(int)#1})",
+        "nvjet_tst_176x128_64x5_1x4_h_bz_TNN"
+      ],
+      "mean_gap_us": 11.869004240555146
+    }
+  }
+}

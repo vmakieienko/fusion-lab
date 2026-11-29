@@ -1,0 +1,46 @@
+{
+  "accuracy": {
+    "status": "ok",
+    "seconds": 43.1,
+    "finished": "2026-11-29T12:57:21+00:00",
+    "git": {
+      "commit": "1f6cecb",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --model smollm2 --impl inductor --out results/h100-80gb-hbm3-bf16/smollm2/raw/inductor/accuracy.json",
+    "xla_flags": ""
+  },
+  "bench_tunableop": {
+    "status": "ok",
+    "seconds": 51.0,
+    "finished": "2026-11-29T12:58:12+00:00",
+    "git": {
+      "commit": "1f6cecb",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/bench.py --model smollm2 --scope both --shapes 1x128 4x512 --contestants torch_compile --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/smollm2/raw/inductor/bench_tunableop.json",
+    "xla_flags": ""
+  },
+  "ncu_tunableop": {
+    "status": "ok",
+    "seconds": 16.5,
+    "finished": "2026-11-29T12:58:29+00:00",
+    "git": {
+      "commit": "1f6cecb",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --model smollm2 --scope block --shape 4x512 --contestants torch_compile --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/smollm2/raw/inductor/ncu_tunableop.csv",
+    "xla_flags": ""
+  },
+  "timeline_tunableop_model": {
+    "status": "ok",
+    "seconds": 27.9,
+    "finished": "2026-11-29T12:58:56+00:00",
+    "git": {
+      "commit": "1f6cecb",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model smollm2 --scope model --shape 4x512 --contestants torch_compile --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/smollm2/raw/inductor/timeline_tunableop_model.json",
+    "xla_flags": ""
+  }
+}

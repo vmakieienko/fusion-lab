@@ -1,0 +1,116 @@
+{
+  "env": {
+    "model": "smollm2",
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "torch": "2.14.1+cu126",
+    "jax": "0.12.1",
+    "python": "3.12.3",
+    "attn_impl": "manual",
+    "torch_blas": "_BlasBackend.Cublaslt",
+    "torch_tunableop_algos": 8,
+    "xla_flags": "",
+    "inductor_caches_disabled": true,
+    "warmup": 25,
+    "iters": 100
+  },
+  "results": [
+    {
+      "contestant": "own_compile",
+      "scope": "block",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 1.213617777999957,
+      "latency_ms_median": 0.1658109999880253,
+      "latency_ms_p90": 0.1806220000162284,
+      "tokens_per_s": 771963.2594293746,
+      "kernels": 14,
+      "mem_ops": 0,
+      "kernel_names": {
+        "own_row_input_layernorm_0": 1,
+        "nvjet_tst_64x16_64x16_2x4_v_bz_TNT": 3,
+        "own_pointwise_self_attn_1": 1,
+        "nvjet_tst_64x8_64x16_1x4_h_bz_TNT": 2,
+        "own_pointwise_self_attn_2": 1,
+        "own_attention_3": 1,
+        "own_row_add_post_attention_layernorm_4": 1,
+        "nvjet_tst_40x64_64x16_4x2_v_bz_TNN": 2,
+        "own_pointwise_mlp_5": 1,
+        "own_pointwise_add_6": 1
+      }
+    },
+    {
+      "contestant": "own_compile",
+      "scope": "block",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 0.8216908690000082,
+      "latency_ms_median": 0.2593525000520458,
+      "latency_ms_p90": 0.2722579999954178,
+      "tokens_per_s": 7896588.618151033,
+      "kernels": 14,
+      "mem_ops": 0,
+      "kernel_names": {
+        "own_row_input_layernorm_0": 1,
+        "nvjet_tst_144x64_64x8_1x2_h_bz_TNN": 2,
+        "own_pointwise_self_attn_1": 1,
+        "nvjet_tst_48x64_64x15_2x1_v_bz_TNN": 2,
+        "own_pointwise_self_attn_2": 1,
+        "own_attention_3": 1,
+        "own_row_add_post_attention_layernorm_4": 1,
+        "nvjet_tst_192x128_64x5_1x2_h_bz_coopB_TNT": 2,
+        "own_pointwise_mlp_5": 1,
+        "nvjet_tst_192x64_64x6_1x4_h_bz_TNT": 1,
+        "own_pointwise_add_6": 1
+      }
+    },
+    {
+      "contestant": "own_compile",
+      "scope": "model",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 7.492254765999974,
+      "latency_ms_median": 4.733028500027103,
+      "latency_ms_p90": 5.000175999953171,
+      "tokens_per_s": 27043.995192352428,
+      "kernels": 392,
+      "mem_ops": 1,
+      "kernel_names": {
+        "own_row_model_embed_tokens_layers_input_layernorm_0": 1,
+        "nvjet_tst_64x16_64x16_2x4_v_bz_TNT": 90,
+        "own_pointwise_layers_self_attn_1": 30,
+        "nvjet_tst_64x8_64x16_1x4_h_bz_TNT": 60,
+        "own_pointwise_layers_self_attn_2": 30,
+        "own_attention_3": 30,
+        "own_row_model_layers_layers_post_attention_layernorm_4": 60,
+        "nvjet_tst_40x64_64x16_4x2_v_bz_TNN": 60,
+        "own_pointwise_layers_mlp_5": 30,
+        "nvjet_tst_96x128_64x7_2x1_v_bz_TNN": 1
+      }
+    },
+    {
+      "contestant": "own_compile",
+      "scope": "model",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 7.992460579999943,
+      "latency_ms_median": 5.9565954999811765,
+      "latency_ms_p90": 6.032620000041788,
+      "tokens_per_s": 343820.5599165617,
+      "kernels": 392,
+      "mem_ops": 1,
+      "kernel_names": {
+        "own_row_model_embed_tokens_layers_input_layernorm_0": 1,
+        "nvjet_tst_144x64_64x8_1x2_h_bz_TNN": 60,
+        "own_pointwise_layers_self_attn_1": 30,
+        "nvjet_tst_48x64_64x15_2x1_v_bz_TNN": 60,
+        "own_pointwise_layers_self_attn_2": 30,
+        "own_attention_3": 30,
+        "own_row_model_layers_layers_post_attention_layernorm_4": 60,
+        "nvjet_tst_192x128_64x5_1x2_h_bz_coopB_TNT": 60,
+        "own_pointwise_layers_mlp_5": 30,
+        "nvjet_tst_192x64_64x6_1x4_h_bz_TNT": 30,
+        "nvjet_tst_176x128_64x5_1x2_h_bz_TNN": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+contestant,idx,kernel,grid,block,time_us,read_MB,write_MB,tensor_pct
+own_compile,0,own_row_ln_1_0,"(2048, 1, 1)","(256, 1, 1)",7.936,3.155968,0.0,1.35
+own_compile,1,nvjet_tst_320x128_64x3_1x2_h_bz_coopB_bias_TNT,"(2, 64, 1)","(384, 1, 1)",20.48,6.72,0.0,61.48
+own_compile,2,own_attention_1,"(8, 48, 1)","(256, 1, 1)",124.064,9.463808,0.0,0.11
+own_compile,3,nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN,"(2, 64, 1)","(384, 1, 1)",10.4,4.351488,0.0,40.56
+own_compile,4,own_row_add_ln_2_2,"(2048, 1, 1)","(256, 1, 1)",9.152,6.301952,0.0,1.18
+own_compile,5,nvjet_tst_192x128_64x5_1x2_h_bz_coopB_gelubias_TNT,"(2, 66, 1)","(384, 1, 1)",26.208,7.912704,0.0,55.4
+own_compile,6,nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN,"(2, 64, 1)","(384, 1, 1)",20.736,17.327872,0.002048,73.07
+own_compile,7,own_pointwise_add_3,"(6144, 1, 1)","(256, 1, 1)",7.52,6.294784,0.0,0.0

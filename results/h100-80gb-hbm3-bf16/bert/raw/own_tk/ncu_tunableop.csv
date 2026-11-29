@@ -1,0 +1,10 @@
+contestant,idx,kernel,grid,block,time_us,read_MB,write_MB,tensor_pct
+own_tk,0,"void kittens::kernel<gemm_template<64, 1, 1>>(T1::globals)","(16, 12, 1)","(384, 1, 1)",32.672,4.352256,0.0,14.43
+own_tk,1,"void kittens::kernel<gemm_template<64, 1, 1>>(T1::globals)","(16, 12, 1)","(384, 1, 1)",30.752,4.351232,0.0,15.39
+own_tk,2,"void kittens::kernel<gemm_template<64, 1, 1>>(T1::globals)","(16, 12, 1)","(384, 1, 1)",30.816,4.351488,0.0,15.55
+own_tk,3,void attention_fwd<0>(att_globals),"(3, 12, 4)","(512, 1, 1)",27.936,9.463296,0.0,32.57
+own_tk,4,"void kittens::kernel<gemm_template<64, 1, 1>>(T1::globals)","(16, 12, 1)","(384, 1, 1)",31.232,4.356096,0.0,15.5
+own_tk,5,own_row_add_output_LayerNorm_0,"(2048, 1, 1)","(256, 1, 1)",9.184,6.301952,0.0,1.16
+own_tk,6,"void kittens::kernel<gemm_template<192, 1, 3>>(T1::globals)","(16, 16, 1)","(384, 1, 1)",53.536,7.949568,0.000256,25.94
+own_tk,7,"void kittens::kernel<gemm_template<64, 1, 1>>(T1::globals)","(16, 12, 1)","(384, 1, 1)",110.912,17.327872,0.000768,16.89
+own_tk,8,own_row_add_output_LayerNorm_0,"(2048, 1, 1)","(256, 1, 1)",9.376,6.301952,0.0,1.17

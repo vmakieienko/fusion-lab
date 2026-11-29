@@ -1,0 +1,35 @@
+{
+  "config": {
+    "model": "bert",
+    "scope": "model",
+    "shape": "4x512",
+    "contestants": [
+      "own_tk"
+    ],
+    "iters": 10,
+    "warmup": 25,
+    "torch_blas": "cublaslt",
+    "torch_tunableop": 8,
+    "xla_flags": "",
+    "tag": "",
+    "trace": "None",
+    "out": "results/h100-80gb-hbm3-bf16/bert/raw/own_tk/timeline_tunableop_model.json",
+    "XLA_FLAGS": ""
+  },
+  "results": {
+    "own_tk": {
+      "kernels_per_call": 112,
+      "wall_ms": 3.9400045000093087,
+      "span_ms": 3.9022524999999995,
+      "busy_ms": 3.7371314999999914,
+      "gaps_ms": 0.16492950000000928,
+      "outside_ms": 0.03766800003308446,
+      "largest_gap_ms": 0.002175999999999476,
+      "largest_gap_between": [
+        "void kittens::prototype::lcf::kernel<gemm_template<64, true, 3> >(gemm_template<64, true, 3>::layout::globals)",
+        "own_row_transform_LayerNorm_2"
+      ],
+      "mean_gap_us": 1.485851351351435
+    }
+  }
+}

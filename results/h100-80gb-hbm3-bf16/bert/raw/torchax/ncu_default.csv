@@ -1,0 +1,22 @@
+contestant,idx,kernel,grid,block,time_us,read_MB,write_MB,tensor_pct
+torchax_jit,0,wrapped_concatenate,"(1152, 1, 1)","(128, 1, 1)",5.792,3.542784,0.0,0.0
+torchax_jit,1,nvjet_tst_144x128_64x6_1x2_h_bz_TNN,"(2, 66, 1)","(384, 1, 1)",16.608,6.706688,0.0,70.09
+torchax_jit,2,input_transpose_fusion,"(384, 1, 1)","(128, 1, 1)",7.872,9.44512,0.0,0.0
+torchax_jit,3,wrapped_broadcast,"(3072, 1, 1)","(128, 1, 1)",4.608,0.004608,0.0,0.0
+torchax_jit,4,wrapped_broadcast,"(3072, 1, 1)","(128, 1, 1)",4.64,0.004608,0.0,0.0
+torchax_jit,5,gemm_fusion_dot_general_11,"(1536, 1, 1)","(64, 1, 1)",20.8,12.595968,2.063104,17.79
+torchax_jit,6,triton_softmax_2,"(6144, 1, 1)","(128, 1, 1)",16.256,25.174528,4.744192,0.0
+torchax_jit,7,wrapped_broadcast,"(3072, 1, 1)","(128, 1, 1)",4.768,0.004864,0.0,0.0
+torchax_jit,8,gemm_fusion_dot_general_12,"(96, 1, 1)","(256, 1, 1)",16.608,31.467264,0.008192,20.63
+torchax_jit,9,loop_transpose_fusion,"(3072, 1, 1)","(128, 1, 1)",4.992,3.149312,0.0,0.0
+torchax_jit,10,gemm_fusion_dot_2,"(192, 1, 1)","(128, 1, 1)",11.808,7.483392,0.0,35.97
+torchax_jit,11,input_reduce_fusion_2,"(128, 1, 1)","(256, 1, 1)",4.576,3.154688,0.0,0.0
+torchax_jit,12,input_reduce_fusion_1,"(512, 1, 1)","(256, 1, 1)",4.416,3.158528,0.0,0.47
+torchax_jit,13,loop_multiply_fusion_1,"(3072, 1, 1)","(128, 1, 1)",4.768,3.16544,0.0,0.0
+torchax_jit,14,fusion_60,"(3072, 1, 1)","(128, 1, 1)",4.8,3.151872,0.0,2.58
+torchax_jit,15,nvjet_tst_256x96_64x4_1x2_h_bz_coopA_bias_TNT,"(2, 66, 1)","(384, 1, 1)",22.304,7.894784,0.0,68.84
+torchax_jit,16,loop_multiply_fusion,"(12288, 1, 1)","(128, 1, 1)",14.88,12.588032,0.0,2.93
+torchax_jit,17,nvjet_tst_192x64_64x6_1x2_h_bz_bias_TNT,"(2, 64, 1)","(384, 1, 1)",20.096,17.327616,0.0,75.49
+torchax_jit,18,input_add_reduce_fusion,"(512, 1, 1)","(256, 1, 1)",6.016,6.316288,0.0,2.8
+torchax_jit,19,input_reduce_fusion,"(512, 1, 1)","(256, 1, 1)",4.416,3.158528,0.0,0.47
+torchax_jit,20,loop_add_fusion,"(3072, 1, 1)","(128, 1, 1)",4.832,3.168768,0.0,2.54

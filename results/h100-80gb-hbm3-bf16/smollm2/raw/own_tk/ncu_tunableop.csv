@@ -1,0 +1,15 @@
+contestant,idx,kernel,grid,block,time_us,read_MB,write_MB,tensor_pct
+own_tk,0,own_row_input_layernorm_0,"(2048, 1, 1)","(256, 1, 1)",6.4,2.366464,0.0,0.0
+own_tk,1,"void kittens::kernel<gemm_template<64, 1, 0>>(T1::globals)","(16, 9, 1)","(384, 1, 1)",22.464,3.046912,0.0,14.15
+own_tk,2,own_pointwise_self_attn_1,"(4608, 1, 1)","(256, 1, 1)",7.552,2.49472,0.0,0.0
+own_tk,3,"void kittens::kernel<gemm_template<64, 1, 0>>(T1::globals)","(16, 3, 1)","(384, 1, 1)",13.312,2.604032,0.0,15.05
+own_tk,4,own_pointwise_self_attn_2,"(1536, 1, 1)","(256, 1, 1)",4.48,0.921088,0.0,0.0
+own_tk,5,"void kittens::kernel<gemm_template<64, 1, 0>>(T1::globals)","(16, 3, 1)","(384, 1, 1)",12.992,2.604288,0.0,15.37
+own_tk,6,void attention_fwd<1>(att_globals),"(3, 9, 4)","(512, 1, 1)",17.536,3.973632,0.0,26.13
+own_tk,7,"void kittens::kernel<gemm_template<64, 1, 0>>(T1::globals)","(16, 9, 1)","(384, 1, 1)",21.984,3.0464,0.0,14.83
+own_tk,8,own_row_add_post_attention_layernorm_3,"(2048, 1, 1)","(256, 1, 1)",7.008,4.726016,0.0,0.87
+own_tk,9,"void kittens::kernel<gemm_template<128, 1, 0>>(T1::globals)","(16, 12, 1)","(384, 1, 1)",30.528,4.155904,0.0,24.1
+own_tk,10,"void kittens::kernel<gemm_template<128, 1, 0>>(T1::globals)","(16, 12, 1)","(384, 1, 1)",29.408,4.151808,0.0,24.66
+own_tk,11,own_pointwise_mlp_4,"(12288, 1, 1)","(256, 1, 1)",17.76,12.58752,0.0,0.0
+own_tk,12,"void kittens::kernel<gemm_template<64, 1, 0>>(T1::globals)","(16, 9, 1)","(384, 1, 1)",51.872,8.085504,0.0,16.36
+own_tk,13,own_pointwise_add_5,"(4608, 1, 1)","(256, 1, 1)",6.368,4.721408,0.0,0.0

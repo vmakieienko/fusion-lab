@@ -1,0 +1,46 @@
+{
+  "accuracy": {
+    "status": "ok",
+    "seconds": 11.3,
+    "finished": "2026-11-29T13:02:19+00:00",
+    "git": {
+      "commit": "1f6cecb",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --model bert --impl eager --out results/h100-80gb-hbm3-bf16/bert/raw/eager/accuracy.json",
+    "xla_flags": ""
+  },
+  "bench_tunableop": {
+    "status": "ok",
+    "seconds": 6.7,
+    "finished": "2026-11-29T13:02:26+00:00",
+    "git": {
+      "commit": "1f6cecb",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/bench.py --model bert --scope both --shapes 1x128 4x512 --contestants torch_eager --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/bert/raw/eager/bench_tunableop.json",
+    "xla_flags": ""
+  },
+  "ncu_tunableop": {
+    "status": "ok",
+    "seconds": 7.9,
+    "finished": "2026-11-29T13:02:34+00:00",
+    "git": {
+      "commit": "1f6cecb",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --model bert --scope block --shape 4x512 --contestants torch_eager --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/bert/raw/eager/ncu_tunableop.csv",
+    "xla_flags": ""
+  },
+  "timeline_tunableop_model": {
+    "status": "ok",
+    "seconds": 5.8,
+    "finished": "2026-11-29T13:02:40+00:00",
+    "git": {
+      "commit": "1f6cecb",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model bert --scope model --shape 4x512 --contestants torch_eager --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/bert/raw/eager/timeline_tunableop_model.json",
+    "xla_flags": ""
+  }
+}

@@ -1,0 +1,15 @@
+contestant,idx,kernel,grid,block,time_us,read_MB,write_MB,tensor_pct
+torch_compile,0,nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN,"(2, 64, 1)","(384, 1, 1)",11.392,4.352256,0.000256,35.41
+torch_compile,1,nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN,"(2, 64, 1)","(384, 1, 1)",11.168,4.352512,0.000256,35.57
+torch_compile,2,nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN,"(2, 64, 1)","(384, 1, 1)",11.2,4.352512,0.000256,35.62
+torch_compile,3,triton_poi_fused__scaled_dot_product_flash_attention_clone_transpose_view_0,"(1536, 1, 1)","(128, 1, 1)",4.896,3.149056,0.024576,0.0
+torch_compile,4,triton_poi_fused__scaled_dot_product_flash_attention_clone_transpose_view_0,"(1536, 1, 1)","(128, 1, 1)",4.832,3.149056,0.000256,0.0
+torch_compile,5,triton_poi_fused__scaled_dot_product_flash_attention_clone_transpose_view_0,"(1536, 1, 1)","(128, 1, 1)",4.8,3.149056,0.000256,0.0
+torch_compile,6,"void pytorch_flash::flash_fwd_kernel<Flash_fwd_kernel_traits<64, 128, 128, 4, 0, 0, cutlass::bfloat16_t, Flash_kernel_traits<64, 128, 128, 4, cutlass::bfloat16_t>>, 0, 0, 0, 0, 1, 1, 0, 0>(pytorch_flash::Flash_fwd_params)","(4, 4, 12)","(128, 1, 1)",25.568,9.50784,0.002304,31.47
+torch_compile,7,triton_poi_fused_clone_transpose_1,"(1536, 1, 1)","(128, 1, 1)",5.024,3.149056,0.000256,0.0
+torch_compile,8,nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN,"(2, 64, 1)","(384, 1, 1)",11.2,4.352256,0.0,35.94
+torch_compile,9,triton_per_fused_add_native_layer_norm_view_2,"(2048, 1, 1)","(32, 1, 1)",6.816,6.304256,0.0,0.12
+torch_compile,10,nvjet_tst_256x64_64x5_1x2_h_bz_bias_TNT,"(2, 66, 1)","(384, 1, 1)",23.488,7.90016,0.1344,62.44
+torch_compile,11,triton_poi_fused_gelu_view_3,"(6144, 1, 1)","(128, 1, 1)",13.92,12.590336,0.001024,16.18
+torch_compile,12,nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN,"(2, 64, 1)","(384, 1, 1)",21.12,17.329152,0.442624,69.41
+torch_compile,13,triton_per_fused_add_native_layer_norm_view_4,"(2048, 1, 1)","(32, 1, 1)",6.656,6.304,0.000256,0.12

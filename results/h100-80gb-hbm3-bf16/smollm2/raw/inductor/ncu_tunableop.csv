@@ -1,0 +1,19 @@
+contestant,idx,kernel,grid,block,time_us,read_MB,write_MB,tensor_pct
+torch_compile,0,triton_per_fused_add_mean_mul_pow_rsqrt_0,"(2048, 1, 1)","(32, 1, 1)",5.376,2.367488,0.0,0.0
+torch_compile,1,nvjet_tst_144x64_64x8_1x2_h_bz_TNN,"(2, 64, 1)","(384, 1, 1)",8.128,3.041024,0.0,30.46
+torch_compile,2,nvjet_tst_48x64_64x15_2x1_v_bz_TNN,"(2, 64, 1)","(384, 1, 1)",6.656,2.596608,0.0,13.19
+torch_compile,3,triton_poi_fused__unsafe_view_add_cat_clone_mul_neg_slice_transpose_view_1,"(1152, 1, 1)","(128, 1, 1)",4.736,2.496512,0.0,0.0
+torch_compile,4,triton_poi_fused__unsafe_view_add_cat_clone_expand_mul_neg_slice_transpose_unsqueeze_view_2,"(1152, 1, 1)","(128, 1, 1)",4.448,0.923904,0.0,0.0
+torch_compile,5,nvjet_tst_128x128_64x6_2x1_v_bz_TNT,"(2, 66, 1)","(384, 1, 1)",12.736,4.741376,0.248064,16.7
+torch_compile,6,triton_per_fused__softmax_bitwise_not_masked_fill_mul_prepare_softmax_online_slice_view_3,"(9216, 1, 1)","(32, 1, 1)",18.656,19.154688,0.307968,0.14
+torch_compile,7,nvjet_tst_48x64_64x15_2x1_v_bz_TNN,"(2, 64, 1)","(384, 1, 1)",6.848,2.596608,0.0,12.44
+torch_compile,8,triton_poi_fused__unsafe_view_clone_expand_transpose_unsqueeze_view_4,"(2304, 1, 1)","(256, 1, 1)",5.024,0.790272,0.0,0.0
+torch_compile,9,nvjet_tst_64x256_64x5_1x2_h_bz_NNN,"(2, 36, 1)","(384, 1, 1)",13.408,21.25568,0.098816,26.95
+torch_compile,10,triton_poi_fused_clone_transpose_view_5,"(1152, 1, 1)","(128, 1, 1)",4.64,2.362368,0.0,0.0
+torch_compile,11,nvjet_tst_144x64_64x8_1x2_h_bz_TNN,"(2, 64, 1)","(384, 1, 1)",8.096,3.040768,0.0,30.62
+torch_compile,12,triton_per_fused__unsafe_view_add_mean_mul_pow_rsqrt_6,"(2048, 1, 1)","(32, 1, 1)",6.144,4.727808,0.0,0.0
+torch_compile,13,nvjet_tst_128x192_64x5_2x1_v_bz_coopB_TNN,"(2, 66, 1)","(384, 1, 1)",12.768,4.14848,0.0,46.6
+torch_compile,14,nvjet_tst_128x192_64x5_2x1_v_bz_coopB_TNN,"(2, 66, 1)","(384, 1, 1)",12.832,4.14848,0.0,46.31
+torch_compile,15,triton_poi_fused__unsafe_view_mul_silu_7,"(3072, 1, 1)","(128, 1, 1)",8.672,12.589056,0.0,0.49
+torch_compile,16,nvjet_tst_96x128_64x7_2x4_v_bz_TNN,"(8, 12, 1)","(384, 1, 1)",12.736,8.081152,0.0,61.43
+torch_compile,17,triton_poi_fused__unsafe_view_add_8,"(2304, 1, 1)","(256, 1, 1)",5.824,7.08096,0.0,0.0

@@ -1,0 +1,365 @@
+{
+  "impl": "own_tk",
+  "model": "bert",
+  "label": "own compiler + ThunderKittens (TK GEMMs and attention)",
+  "generated_at": "2026-11-29T13:10:33+00:00",
+  "machine": {
+    "slug": "h100-80gb-hbm3-bf16",
+    "dtype": "bf16",
+    "profile": "short",
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "driver": "580.178.04",
+    "gpu_memory": "81559 MiB",
+    "compute_capability": "9.0",
+    "cpu": "Intel(R) Xeon(R) Platinum 8481C CPU @ 2.70GHz",
+    "os": "Linux-7.0.0-1018-gcp-x86_64-with-glibc2.39",
+    "wsl": false,
+    "python": "3.12.3",
+    "packages": {
+      "torch": "2.14.1+cu126",
+      "triton": "3.8.0",
+      "jax": "0.12.1",
+      "jaxlib": "0.12.1",
+      "jax-cuda12-plugin": "0.12.1",
+      "transformers": "5.24.1",
+      "numpy": "2.5.5"
+    }
+  },
+  "configs": [
+    {
+      "name": "tunableop",
+      "label": "own TK",
+      "contestant": "own_tk",
+      "what": "own compiler, ThunderKittens GEMMs (bias / GELU epilogues) and attention; matmuls TK can't tile (vocabulary projections) on cuBLASLt with TunableOp",
+      "torch_args": [
+        "--torch-blas",
+        "cublaslt",
+        "--torch-tunableop",
+        "8"
+      ],
+      "xla_flags": "",
+      "bench": "all",
+      "ncu": true,
+      "timeline": true,
+      "slow": false,
+      "short": true
+    }
+  ],
+  "trials": {
+    "accuracy": {
+      "status": "ok",
+      "seconds": 8.8,
+      "finished": "2026-11-29T13:10:06+00:00",
+      "git": {
+        "commit": "fb91ec4",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --model bert --impl own_tk --out results/h100-80gb-hbm3-bf16/bert/raw/own_tk/accuracy.json",
+      "xla_flags": ""
+    },
+    "bench_tunableop": {
+      "status": "ok",
+      "seconds": 11.3,
+      "finished": "2026-11-29T13:10:17+00:00",
+      "git": {
+        "commit": "fb91ec4",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/1_baseline/bench.py --model bert --scope both --shapes 1x128 4x512 --contestants own_tk --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/bert/raw/own_tk/bench_tunableop.json",
+      "xla_flags": ""
+    },
+    "ncu_tunableop": {
+      "status": "ok",
+      "seconds": 7.9,
+      "finished": "2026-11-29T13:10:25+00:00",
+      "git": {
+        "commit": "fb91ec4",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --model bert --scope block --shape 4x512 --contestants own_tk --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/bert/raw/own_tk/ncu_tunableop.csv",
+      "xla_flags": ""
+    },
+    "timeline_tunableop_model": {
+      "status": "ok",
+      "seconds": 8.0,
+      "finished": "2026-11-29T13:10:33+00:00",
+      "git": {
+        "commit": "fb91ec4",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model bert --scope model --shape 4x512 --contestants own_tk --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/bert/raw/own_tk/timeline_tunableop_model.json",
+      "xla_flags": ""
+    }
+  },
+  "accuracy": {
+    "model": "bert",
+    "reference": "transformers google-bert/bert-base-uncased (eager attention, fp32)",
+    "batch": 4,
+    "seq": 128,
+    "tol": 0.001,
+    "dtype": "bf16",
+    "eager_bf16_err": 0.29125308990478516,
+    "bf16_factor": 2.0,
+    "results": [
+      {
+        "variant": "own compiler + TK",
+        "max_abs_diff": 0.21658992767333984,
+        "argmax_agree": 0.97265625,
+        "ok": true,
+        "first_call_s": 2.3703542690000177,
+        "plan": {
+          "pass": "fusion",
+          "steps": 112,
+          "kernels": 38,
+          "library_calls": 74,
+          "unique_kernels": 3,
+          "buffer_MB": 25.2,
+          "tk_steps": 85
+        }
+      }
+    ]
+  },
+  "bench": [
+    {
+      "impl": "own_tk",
+      "config": "tunableop",
+      "contestant": "own_tk",
+      "scope": "block",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 0.7593747160001385,
+      "latency_ms_median": 0.12362600000415114,
+      "latency_ms_p90": 0.1281760000892973,
+      "tokens_per_s": 1035380.906894197,
+      "kernels": 9,
+      "mem_ops": 0
+    },
+    {
+      "impl": "own_tk",
+      "config": "tunableop",
+      "contestant": "own_tk",
+      "scope": "block",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 0.3576530110001386,
+      "latency_ms_median": 0.32030500017299346,
+      "latency_ms_p90": 0.32455599989589246,
+      "tokens_per_s": 6393905.805072965,
+      "kernels": 9,
+      "mem_ops": 0
+    },
+    {
+      "impl": "own_tk",
+      "config": "tunableop",
+      "contestant": "own_tk",
+      "scope": "model",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 2.1349005070001112,
+      "latency_ms_median": 1.75358349997623,
+      "latency_ms_p90": 1.7889810001179285,
+      "tokens_per_s": 72993.38754141735,
+      "kernels": 112,
+      "mem_ops": 0
+    },
+    {
+      "impl": "own_tk",
+      "config": "tunableop",
+      "contestant": "own_tk",
+      "scope": "model",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 2.1594164180000917,
+      "latency_ms_median": 3.9223879999781275,
+      "latency_ms_p90": 3.93184199992902,
+      "tokens_per_s": 522130.9059714185,
+      "kernels": 112,
+      "mem_ops": 0
+    }
+  ],
+  "bench_env": {
+    "tunableop": {
+      "model": "bert",
+      "gpu": "NVIDIA H100 80GB HBM3",
+      "torch": "2.14.1+cu126",
+      "jax": "0.12.1",
+      "python": "3.12.3",
+      "attn_impl": "manual",
+      "torch_blas": "_BlasBackend.Cublaslt",
+      "torch_tunableop_algos": 8,
+      "xla_flags": "",
+      "inductor_caches_disabled": true,
+      "warmup": 25,
+      "iters": 100
+    }
+  },
+  "ncu": {
+    "tunableop": {
+      "scope": "block",
+      "shape": "4x512",
+      "kernels": [
+        {
+          "idx": 0,
+          "kernel": "void kittens::kernel<gemm_template<64, 1, 1>>(T1::globals)",
+          "category": "matmul",
+          "op": "q",
+          "grid": "(16, 12, 1)",
+          "block": "(384, 1, 1)",
+          "time_us": 32.672,
+          "read_MB": 4.352256,
+          "write_MB": 0.0,
+          "tensor_pct": 14.43
+        },
+        {
+          "idx": 1,
+          "kernel": "void kittens::kernel<gemm_template<64, 1, 1>>(T1::globals)",
+          "category": "matmul",
+          "op": "k",
+          "grid": "(16, 12, 1)",
+          "block": "(384, 1, 1)",
+          "time_us": 30.752,
+          "read_MB": 4.351232,
+          "write_MB": 0.0,
+          "tensor_pct": 15.39
+        },
+        {
+          "idx": 2,
+          "kernel": "void kittens::kernel<gemm_template<64, 1, 1>>(T1::globals)",
+          "category": "matmul",
+          "op": "v",
+          "grid": "(16, 12, 1)",
+          "block": "(384, 1, 1)",
+          "time_us": 30.816,
+          "read_MB": 4.351488,
+          "write_MB": 0.0,
+          "tensor_pct": 15.55
+        },
+        {
+          "idx": 3,
+          "kernel": "void attention_fwd<0>(att_globals)",
+          "category": "generated",
+          "op": "",
+          "grid": "(3, 12, 4)",
+          "block": "(512, 1, 1)",
+          "time_us": 27.936,
+          "read_MB": 9.463296,
+          "write_MB": 0.0,
+          "tensor_pct": 32.57
+        },
+        {
+          "idx": 4,
+          "kernel": "void kittens::kernel<gemm_template<64, 1, 1>>(T1::globals)",
+          "category": "matmul",
+          "op": "attn out",
+          "grid": "(16, 12, 1)",
+          "block": "(384, 1, 1)",
+          "time_us": 31.232,
+          "read_MB": 4.356096,
+          "write_MB": 0.0,
+          "tensor_pct": 15.5
+        },
+        {
+          "idx": 5,
+          "kernel": "own_row_add_output_LayerNorm_0",
+          "category": "generated",
+          "op": "",
+          "grid": "(2048, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 9.184,
+          "read_MB": 6.301952,
+          "write_MB": 0.0,
+          "tensor_pct": 1.16
+        },
+        {
+          "idx": 6,
+          "kernel": "void kittens::kernel<gemm_template<192, 1, 3>>(T1::globals)",
+          "category": "matmul",
+          "op": "intermediate",
+          "grid": "(16, 16, 1)",
+          "block": "(384, 1, 1)",
+          "time_us": 53.536,
+          "read_MB": 7.949568,
+          "write_MB": 0.000256,
+          "tensor_pct": 25.94
+        },
+        {
+          "idx": 7,
+          "kernel": "void kittens::kernel<gemm_template<64, 1, 1>>(T1::globals)",
+          "category": "matmul",
+          "op": "output",
+          "grid": "(16, 12, 1)",
+          "block": "(384, 1, 1)",
+          "time_us": 110.912,
+          "read_MB": 17.327872,
+          "write_MB": 0.000768,
+          "tensor_pct": 16.89
+        },
+        {
+          "idx": 8,
+          "kernel": "own_row_add_output_LayerNorm_0",
+          "category": "generated",
+          "op": "",
+          "grid": "(2048, 1, 1)",
+          "block": "(256, 1, 1)",
+          "time_us": 9.376,
+          "read_MB": 6.301952,
+          "write_MB": 0.0,
+          "tensor_pct": 1.17
+        }
+      ],
+      "totals": {
+        "matmul_library": {
+          "count": 6,
+          "time_ms": 0.28992,
+          "read_MB": 42.688512,
+          "write_MB": 0.001024,
+          "dram_MB": 42.689536000000004
+        },
+        "matmul_epilogue": {
+          "count": 0,
+          "time_ms": 0.0,
+          "read_MB": 0,
+          "write_MB": 0,
+          "dram_MB": 0
+        },
+        "generated": {
+          "count": 3,
+          "time_ms": 0.046495999999999996,
+          "read_MB": 22.0672,
+          "write_MB": 0.0,
+          "dram_MB": 22.0672
+        },
+        "all": {
+          "count": 9,
+          "time_ms": 0.336416,
+          "read_MB": 64.755712,
+          "write_MB": 0.001024,
+          "dram_MB": 64.756736
+        }
+      }
+    }
+  },
+  "timeline": {
+    "tunableop": {
+      "model": {
+        "kernels_per_call": 112,
+        "wall_ms": 3.9400045000093087,
+        "span_ms": 3.9022524999999995,
+        "busy_ms": 3.7371314999999914,
+        "gaps_ms": 0.16492950000000928,
+        "outside_ms": 0.03766800003308446,
+        "largest_gap_ms": 0.002175999999999476,
+        "largest_gap_between": [
+          "void kittens::prototype::lcf::kernel<gemm_template<64, true, 3> >(gemm_template<64, true, 3>::layout::globals)",
+          "own_row_transform_LayerNorm_2"
+        ],
+        "mean_gap_us": 1.485851351351435
+      }
+    }
+  },
+  "kernel_map": {},
+  "jax_overhead": null,
+  "estimate": null,
+  "ablation": null,
+  "tk_check": null
+}

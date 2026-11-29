@@ -1,0 +1,20 @@
+contestant,idx,kernel,grid,block,time_us,read_MB,write_MB,tensor_pct
+torch_eager,0,nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN,"(2, 64, 1)","(384, 1, 1)",10.816,4.352256,0.0,37.24
+torch_eager,1,nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN,"(2, 64, 1)","(384, 1, 1)",10.464,4.351488,0.0,40.98
+torch_eager,2,nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN,"(2, 64, 1)","(384, 1, 1)",10.624,4.351744,0.0,40.3
+torch_eager,3,"void at::elementwise_kernel<128, 4, void at::gpu_kernel_impl_nocast<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 12)]::operator ()() const::[lambda(c10::BFloat16) (instance 1)]>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)","(3072, 1, 1)","(128, 1, 1)",9.12,3.168512,0.0,3.18
+torch_eager,4,"void at::elementwise_kernel<128, 4, void at::gpu_kernel_impl_nocast<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 12)]::operator ()() const::[lambda(c10::BFloat16) (instance 1)]>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)","(3072, 1, 1)","(128, 1, 1)",15.04,3.168512,0.0,1.5
+torch_eager,5,nvjet_tst_256x128_64x4_1x2_h_bz_coopA_NNT,"(2, 66, 1)","(384, 1, 1)",12.608,6.312704,0.609792,21.73
+torch_eager,6,"void at::vectorized_elementwise_kernel<8, at::AUnaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, binary_internal::MulFunctor<float>>, std::array<char *, 2>, 0>(int, T2, T3)","(12288, 1, 1)","(128, 1, 1)",15.52,25.17248,4.689664,0.0
+torch_eager,7,"void <unnamed>::softmax_warp_forward<c10::BFloat16, c10::BFloat16, float, 9, 0, 0, 32>(T2 *, const T1 *, int, int, int, const bool *, int, bool)","(6144, 1, 1)","(32, 4, 1)",27.232,25.18272,6.355456,0.24
+torch_eager,8,"void at::elementwise_kernel<128, 4, void at::gpu_kernel_impl_nocast<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 12)]::operator ()() const::[lambda(c10::BFloat16) (instance 1)]>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)","(3072, 1, 1)","(128, 1, 1)",9.088,3.168512,0.0,3.18
+torch_eager,9,nvjet_tst_64x128_64x8_1x4_h_bz_NNN,"(4, 30, 1)","(384, 1, 1)",14.912,28.32896,0.003072,21.18
+torch_eager,10,"void at::elementwise_kernel<128, 4, void at::gpu_kernel_impl_nocast<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 12)]::operator ()() const::[lambda(c10::BFloat16) (instance 1)]>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)","(3072, 1, 1)","(128, 1, 1)",9.184,3.168512,0.0,3.18
+torch_eager,11,nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN,"(2, 64, 1)","(384, 1, 1)",10.432,4.357888,0.0,41.54
+torch_eager,12,"void at::vectorized_elementwise_kernel<8, at::CUDAFunctor_add<c10::BFloat16>, std::array<char *, 3>, 0>(int, T2, T3)","(1536, 1, 1)","(128, 1, 1)",5.792,6.298112,0.0,0.0
+torch_eager,13,"void at::<unnamed>::vectorized_layer_norm_kernel<c10::BFloat16, float, 0>(int, T2, const T1 *, const T1 *, const T1 *, T2 *, T2 *, T1 *)","(2048, 1, 1)","(32, 4, 1)",10.208,3.163136,0.0,0.52
+torch_eager,14,nvjet_tst_192x128_64x5_1x2_h_bz_coopB_bias_TNT,"(2, 66, 1)","(384, 1, 1)",23.232,7.894272,0.0,64.88
+torch_eager,15,"void at::vectorized_elementwise_kernel<8, at::GeluCUDAKernelImpl(at::TensorIteratorBase &, at::GeluType)::[lambda() (instance 2)]::operator ()() const::[lambda() (instance 4)]::operator ()() const::[lambda(c10::BFloat16) (instance 1)], std::array<char *, 2>, 0>(int, T2, T3)","(6144, 1, 1)","(128, 1, 1)",12.96,12.596224,0.002304,1.13
+torch_eager,16,nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN,"(2, 64, 1)","(384, 1, 1)",20.416,17.327872,0.002816,74.98
+torch_eager,17,"void at::vectorized_elementwise_kernel<8, at::CUDAFunctor_add<c10::BFloat16>, std::array<char *, 3>, 0>(int, T2, T3)","(1536, 1, 1)","(128, 1, 1)",5.728,6.298112,0.0,0.0
+torch_eager,18,"void at::<unnamed>::vectorized_layer_norm_kernel<c10::BFloat16, float, 0>(int, T2, const T1 *, const T1 *, const T1 *, T2 *, T2 *, T1 *)","(2048, 1, 1)","(32, 4, 1)",10.56,3.163136,0.0,0.54

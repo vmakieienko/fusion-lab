@@ -1,0 +1,46 @@
+{
+  "accuracy": {
+    "status": "ok",
+    "seconds": 10.1,
+    "finished": "2026-11-29T12:53:43+00:00",
+    "git": {
+      "commit": "1f6cecb",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --model gpt2 --impl own --out results/h100-80gb-hbm3-bf16/gpt2/raw/own/accuracy.json",
+    "xla_flags": ""
+  },
+  "bench_tunableop": {
+    "status": "ok",
+    "seconds": 13.2,
+    "finished": "2026-11-29T12:53:56+00:00",
+    "git": {
+      "commit": "1f6cecb",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/bench.py --model gpt2 --scope both --shapes 1x128 4x512 --contestants own_compile --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/gpt2/raw/own/bench_tunableop.json",
+    "xla_flags": ""
+  },
+  "ncu_tunableop": {
+    "status": "ok",
+    "seconds": 8.7,
+    "finished": "2026-11-29T12:54:05+00:00",
+    "git": {
+      "commit": "1f6cecb",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --model gpt2 --scope block --shape 4x512 --contestants own_compile --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/gpt2/raw/own/ncu_tunableop.csv",
+    "xla_flags": ""
+  },
+  "timeline_tunableop_model": {
+    "status": "ok",
+    "seconds": 9.0,
+    "finished": "2026-11-29T12:54:14+00:00",
+    "git": {
+      "commit": "1f6cecb",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model gpt2 --scope model --shape 4x512 --contestants own_compile --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/gpt2/raw/own/timeline_tunableop_model.json",
+    "xla_flags": ""
+  }
+}

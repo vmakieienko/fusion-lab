@@ -1,0 +1,26 @@
+{
+  "model": "gpt2",
+  "reference": "transformers gpt2 (eager attention, fp32)",
+  "batch": 4,
+  "seq": 128,
+  "tol": 0.001,
+  "dtype": "bf16",
+  "eager_bf16_err": 2.390697479248047,
+  "bf16_factor": 2.0,
+  "results": [
+    {
+      "variant": "torch eager (manual)",
+      "max_abs_diff": 2.390697479248047,
+      "argmax_agree": 0.830078125,
+      "ok": true,
+      "first_call_s": null
+    },
+    {
+      "variant": "torch eager (sdpa)",
+      "max_abs_diff": 2.390697479248047,
+      "argmax_agree": 0.845703125,
+      "ok": true,
+      "first_call_s": null
+    }
+  ]
+}

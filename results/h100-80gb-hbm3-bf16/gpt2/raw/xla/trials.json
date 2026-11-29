@@ -1,0 +1,46 @@
+{
+  "accuracy": {
+    "status": "ok",
+    "seconds": 10.3,
+    "finished": "2026-11-29T12:52:55+00:00",
+    "git": {
+      "commit": "1f6cecb",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --model gpt2 --impl xla --out results/h100-80gb-hbm3-bf16/gpt2/raw/xla/accuracy.json",
+    "xla_flags": ""
+  },
+  "bench_default": {
+    "status": "ok",
+    "seconds": 14.1,
+    "finished": "2026-11-29T12:53:09+00:00",
+    "git": {
+      "commit": "1f6cecb",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/bench.py --model gpt2 --scope both --shapes 1x128 4x512 --contestants jax_jit --out results/h100-80gb-hbm3-bf16/gpt2/raw/xla/bench_default.json",
+    "xla_flags": ""
+  },
+  "ncu_default": {
+    "status": "ok",
+    "seconds": 10.0,
+    "finished": "2026-11-29T12:53:19+00:00",
+    "git": {
+      "commit": "1f6cecb",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --model gpt2 --scope block --shape 4x512 --contestants jax_jit --out results/h100-80gb-hbm3-bf16/gpt2/raw/xla/ncu_default.csv",
+    "xla_flags": ""
+  },
+  "timeline_default_model": {
+    "status": "ok",
+    "seconds": 9.7,
+    "finished": "2026-11-29T12:53:28+00:00",
+    "git": {
+      "commit": "1f6cecb",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model gpt2 --scope model --shape 4x512 --contestants jax_jit --out results/h100-80gb-hbm3-bf16/gpt2/raw/xla/timeline_default_model.json",
+    "xla_flags": ""
+  }
+}

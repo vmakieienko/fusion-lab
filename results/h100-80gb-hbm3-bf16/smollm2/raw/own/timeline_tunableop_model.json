@@ -1,0 +1,35 @@
+{
+  "config": {
+    "model": "smollm2",
+    "scope": "model",
+    "shape": "4x512",
+    "contestants": [
+      "own_compile"
+    ],
+    "iters": 10,
+    "warmup": 25,
+    "torch_blas": "cublaslt",
+    "torch_tunableop": 8,
+    "xla_flags": "",
+    "tag": "",
+    "trace": "None",
+    "out": "results/h100-80gb-hbm3-bf16/smollm2/raw/own/timeline_tunableop_model.json",
+    "XLA_FLAGS": ""
+  },
+  "results": {
+    "own_compile": {
+      "kernels_per_call": 392,
+      "wall_ms": 6.0179999999832035,
+      "span_ms": 5.972752,
+      "busy_ms": 5.422515000000008,
+      "gaps_ms": 0.5474555000000727,
+      "outside_ms": 0.04713150001045685,
+      "largest_gap_ms": 0.025216999999996915,
+      "largest_gap_between": [
+        "own_row_model_embed_tokens_layers_input_layernorm_0",
+        "nvjet_tst_144x64_64x8_1x2_h_bz_TNN"
+      ],
+      "mean_gap_us": 1.4001419437342013
+    }
+  }
+}

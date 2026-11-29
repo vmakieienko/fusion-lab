@@ -1,0 +1,46 @@
+{
+  "accuracy": {
+    "status": "ok",
+    "seconds": 10.9,
+    "finished": "2026-11-29T13:05:33+00:00",
+    "git": {
+      "commit": "1f6cecb",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --model bert --impl torchax --out results/h100-80gb-hbm3-bf16/bert/raw/torchax/accuracy.json",
+    "xla_flags": ""
+  },
+  "bench_default": {
+    "status": "ok",
+    "seconds": 15.6,
+    "finished": "2026-11-29T13:05:48+00:00",
+    "git": {
+      "commit": "1f6cecb",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/bench.py --model bert --scope both --shapes 1x128 4x512 --contestants torchax_jit --out results/h100-80gb-hbm3-bf16/bert/raw/torchax/bench_default.json",
+    "xla_flags": ""
+  },
+  "ncu_default": {
+    "status": "ok",
+    "seconds": 10.1,
+    "finished": "2026-11-29T13:05:58+00:00",
+    "git": {
+      "commit": "1f6cecb",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --model bert --scope block --shape 4x512 --contestants torchax_jit --out results/h100-80gb-hbm3-bf16/bert/raw/torchax/ncu_default.csv",
+    "xla_flags": ""
+  },
+  "timeline_default_model": {
+    "status": "ok",
+    "seconds": 9.4,
+    "finished": "2026-11-29T13:06:08+00:00",
+    "git": {
+      "commit": "1f6cecb",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model bert --scope model --shape 4x512 --contestants torchax_jit --out results/h100-80gb-hbm3-bf16/bert/raw/torchax/timeline_default_model.json",
+    "xla_flags": ""
+  }
+}

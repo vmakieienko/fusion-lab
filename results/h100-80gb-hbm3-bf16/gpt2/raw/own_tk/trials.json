@@ -1,0 +1,57 @@
+{
+  "tk_check": {
+    "status": "ok",
+    "seconds": 2.6,
+    "finished": "2026-11-29T13:08:13+00:00",
+    "git": {
+      "commit": "fb91ec4",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/7_thunderkittens/check_tk.py --model gpt2 --out results/h100-80gb-hbm3-bf16/gpt2/raw/own_tk/tk_check.json",
+    "xla_flags": ""
+  },
+  "accuracy": {
+    "status": "ok",
+    "seconds": 15.1,
+    "finished": "2026-11-29T13:08:28+00:00",
+    "git": {
+      "commit": "fb91ec4",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --model gpt2 --impl own_tk --out results/h100-80gb-hbm3-bf16/gpt2/raw/own_tk/accuracy.json",
+    "xla_flags": ""
+  },
+  "bench_tunableop": {
+    "status": "ok",
+    "seconds": 12.2,
+    "finished": "2026-11-29T13:08:40+00:00",
+    "git": {
+      "commit": "fb91ec4",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/1_baseline/bench.py --model gpt2 --scope both --shapes 1x128 4x512 --contestants own_tk --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/gpt2/raw/own_tk/bench_tunableop.json",
+    "xla_flags": ""
+  },
+  "ncu_tunableop": {
+    "status": "ok",
+    "seconds": 7.9,
+    "finished": "2026-11-29T13:08:48+00:00",
+    "git": {
+      "commit": "fb91ec4",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --model gpt2 --scope block --shape 4x512 --contestants own_tk --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/gpt2/raw/own_tk/ncu_tunableop.csv",
+    "xla_flags": ""
+  },
+  "timeline_tunableop_model": {
+    "status": "ok",
+    "seconds": 8.4,
+    "finished": "2026-11-29T13:08:57+00:00",
+    "git": {
+      "commit": "fb91ec4",
+      "dirty": false
+    },
+    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model gpt2 --scope model --shape 4x512 --contestants own_tk --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/gpt2/raw/own_tk/timeline_tunableop_model.json",
+    "xla_flags": ""
+  }
+}

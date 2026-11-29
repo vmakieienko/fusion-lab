@@ -1,0 +1,28 @@
+{
+  "model": "bert",
+  "reference": "transformers google-bert/bert-base-uncased (eager attention, fp32)",
+  "batch": 4,
+  "seq": 128,
+  "tol": 0.001,
+  "dtype": "bf16",
+  "eager_bf16_err": 0.29125308990478516,
+  "bf16_factor": 2.0,
+  "results": [
+    {
+      "variant": "own compiler + TK",
+      "max_abs_diff": 0.21658992767333984,
+      "argmax_agree": 0.97265625,
+      "ok": true,
+      "first_call_s": 2.3703542690000177,
+      "plan": {
+        "pass": "fusion",
+        "steps": 112,
+        "kernels": 38,
+        "library_calls": 74,
+        "unique_kernels": 3,
+        "buffer_MB": 25.2,
+        "tk_steps": 85
+      }
+    }
+  ]
+}

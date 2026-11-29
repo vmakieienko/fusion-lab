@@ -119,8 +119,10 @@ Results go to `results/h100-80gb-hbm3-bf16/`, and the report to
 
 ## Status
 
-| | |
-|---|---|
-| Verified here | the TK source compiles for sm_90a (every instance, no register spills); the library links and loads; TK step coverage of the three models; the bf16 CUDA C path on all three models (block and model, 1 × 128 and 4 × 512, within the bound); the short-profile pipeline end to end in bf16 on the GTX 1660 Ti ([GPT-2 test report](../report/gtx-1660-ti-bf16/summary.md); Inductor is skipped there: Triton generates bf16 only from sm_80) |
-| Not yet | that the TK kernels are correct and fast: they have never run. `check_tk.py` is the first step of the H100 run, and own + TK results count only if it passes |
-| Left out | a SwiGLU epilogue (SmolLM2's gate · up, now a separate CUDA C kernel); residual epilogues, because `row_absorb` already folds the residual add into the next norm's row kernel at the same traffic |
+Run on the H100 on 2026-11-29: every implementation passes the accuracy bound, and the TK kernel
+check passes after one fix (causal mask off by one). Results and analysis:
+[findings.md](findings.md), [report](../report/h100-80gb-hbm3-bf16/summary.md).
+
+Left out: a SwiGLU epilogue (SmolLM2's gate · up, now a separate CUDA C kernel), and residual
+epilogues, because `row_absorb` already folds the residual add into the next norm's row kernel
+at the same traffic.

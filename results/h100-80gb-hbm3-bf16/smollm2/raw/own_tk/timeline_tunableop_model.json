@@ -1,0 +1,35 @@
+{
+  "config": {
+    "model": "smollm2",
+    "scope": "model",
+    "shape": "4x512",
+    "contestants": [
+      "own_tk"
+    ],
+    "iters": 10,
+    "warmup": 25,
+    "torch_blas": "cublaslt",
+    "torch_tunableop": 8,
+    "xla_flags": "",
+    "tag": "",
+    "trace": "None",
+    "out": "results/h100-80gb-hbm3-bf16/smollm2/raw/own_tk/timeline_tunableop_model.json",
+    "XLA_FLAGS": ""
+  },
+  "results": {
+    "own_tk": {
+      "kernels_per_call": 392,
+      "wall_ms": 6.54045099997802,
+      "span_ms": 6.4899650000000015,
+      "busy_ms": 5.932287499999978,
+      "gaps_ms": 0.5582524999999734,
+      "outside_ms": 0.05293450008150824,
+      "largest_gap_ms": 0.004319999999999709,
+      "largest_gap_between": [
+        "own_row_model_embed_tokens_layers_input_layernorm_0",
+        "void kittens::prototype::lcf::kernel<gemm_template<64, true, 0> >(gemm_template<64, true, 0>::layout::globals)"
+      ],
+      "mean_gap_us": 1.4277557544756354
+    }
+  }
+}

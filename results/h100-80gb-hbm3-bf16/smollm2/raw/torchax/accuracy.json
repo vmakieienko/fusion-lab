@@ -1,0 +1,19 @@
+{
+  "model": "smollm2",
+  "reference": "transformers HuggingFaceTB/SmolLM2-135M (eager attention, fp32)",
+  "batch": 4,
+  "seq": 128,
+  "tol": 0.001,
+  "dtype": "bf16",
+  "eager_bf16_err": 6.204965591430664,
+  "bf16_factor": 2.0,
+  "results": [
+    {
+      "variant": "torchax + jax.jit",
+      "max_abs_diff": 3.673847198486328,
+      "argmax_agree": 0.943359375,
+      "ok": true,
+      "first_call_s": 3.9235410640000055
+    }
+  ]
+}

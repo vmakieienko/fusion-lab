@@ -1,0 +1,19 @@
+{
+  "model": "bert",
+  "reference": "transformers google-bert/bert-base-uncased (eager attention, fp32)",
+  "batch": 4,
+  "seq": 128,
+  "tol": 0.001,
+  "dtype": "bf16",
+  "eager_bf16_err": 0.29125308990478516,
+  "bf16_factor": 2.0,
+  "results": [
+    {
+      "variant": "torchax + jax.jit",
+      "max_abs_diff": 0.5793132781982422,
+      "argmax_agree": 0.9609375,
+      "ok": true,
+      "first_call_s": 3.4786690470000394
+    }
+  ]
+}

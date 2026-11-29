@@ -1,0 +1,102 @@
+{
+  "env": {
+    "model": "bert",
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "torch": "2.14.1+cu126",
+    "jax": "0.12.1",
+    "python": "3.12.3",
+    "attn_impl": "manual",
+    "torch_blas": "_BlasBackend.Cublaslt",
+    "torch_tunableop_algos": 8,
+    "xla_flags": "",
+    "inductor_caches_disabled": true,
+    "warmup": 25,
+    "iters": 100
+  },
+  "results": [
+    {
+      "contestant": "own_compile",
+      "scope": "block",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 1.139305413000102,
+      "latency_ms_median": 0.1631720000432324,
+      "latency_ms_p90": 0.1782269999921482,
+      "tokens_per_s": 784448.3120025888,
+      "kernels": 10,
+      "mem_ops": 0,
+      "kernel_names": {
+        "nvjet_tst_24x64_64x16_4x2_v_bz_bias_TNN": 4,
+        "own_attention_0": 1,
+        "own_row_add_output_LayerNorm_1": 2,
+        "nvjet_tst_72x64_64x12_4x2_v_bz_bias_TNN": 1,
+        "own_pointwise_gelu_2": 1,
+        "nvjet_tst_64x16_64x16_2x4_v_bz_bias_TNT": 1
+      }
+    },
+    {
+      "contestant": "own_compile",
+      "scope": "block",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 0.7102799350000168,
+      "latency_ms_median": 0.2897084999631261,
+      "latency_ms_p90": 0.3015500000174143,
+      "tokens_per_s": 7069174.70581867,
+      "kernels": 10,
+      "mem_ops": 1,
+      "kernel_names": {
+        "nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN": 5,
+        "own_attention_0": 1,
+        "own_row_add_output_LayerNorm_1": 2,
+        "nvjet_tst_128x128_64x6_2x1_v_bz_bias_TNT": 1,
+        "own_pointwise_gelu_2": 1
+      }
+    },
+    {
+      "contestant": "own_compile",
+      "scope": "model",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 2.3246078600000146,
+      "latency_ms_median": 1.7702324999504526,
+      "latency_ms_p90": 1.9904389999965133,
+      "tokens_per_s": 72306.88624436768,
+      "kernels": 124,
+      "mem_ops": 0,
+      "kernel_names": {
+        "own_row_add_embeddings_LayerNorm_0": 1,
+        "nvjet_tst_24x64_64x16_4x2_v_bz_bias_TNN": 49,
+        "own_attention_1": 12,
+        "own_row_encoder_layer_output_LayerNorm_2": 24,
+        "nvjet_tst_72x64_64x12_4x2_v_bz_bias_TNN": 12,
+        "own_pointwise_encoder_layer_3": 12,
+        "nvjet_tst_64x16_64x16_2x4_v_bz_bias_TNT": 12,
+        "own_row_transform_LayerNorm_4": 1,
+        "void cutlass::Kernel2<cutlass_80_tensorop_bf16_s16816gemm_bf16_256x128_64x3_tn_align2>(cutlass_80_tensorop_bf16_s16816gemm_bf16_256x128_64x3_tn_align2::Params)": 1
+      }
+    },
+    {
+      "contestant": "own_compile",
+      "scope": "model",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 2.397347783999976,
+      "latency_ms_median": 3.0880764999778876,
+      "latency_ms_p90": 3.1316540000716486,
+      "tokens_per_s": 663196.0056736498,
+      "kernels": 124,
+      "mem_ops": 12,
+      "kernel_names": {
+        "own_row_add_embeddings_LayerNorm_0": 1,
+        "nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN": 61,
+        "own_attention_1": 12,
+        "own_row_encoder_layer_output_LayerNorm_2": 24,
+        "nvjet_tst_128x128_64x6_2x1_v_bz_bias_TNT": 12,
+        "own_pointwise_encoder_layer_3": 12,
+        "own_row_transform_LayerNorm_4": 1,
+        "void cutlass::Kernel2<cutlass_80_tensorop_bf16_s16816gemm_bf16_128x256_64x3_tn_align2>(cutlass_80_tensorop_bf16_s16816gemm_bf16_128x256_64x3_tn_align2::Params)": 1
+      }
+    }
+  ]
+}

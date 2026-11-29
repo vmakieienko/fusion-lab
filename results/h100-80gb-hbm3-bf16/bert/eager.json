@@ -1,0 +1,512 @@
+{
+  "impl": "eager",
+  "model": "bert",
+  "label": "PyTorch eager",
+  "generated_at": "2026-11-29T13:02:40+00:00",
+  "machine": {
+    "slug": "h100-80gb-hbm3-bf16",
+    "dtype": "bf16",
+    "profile": "short",
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "driver": "580.178.04",
+    "gpu_memory": "81559 MiB",
+    "compute_capability": "9.0",
+    "cpu": "Intel(R) Xeon(R) Platinum 8481C CPU @ 2.70GHz",
+    "os": "Linux-7.0.0-1018-gcp-x86_64-with-glibc2.39",
+    "wsl": false,
+    "python": "3.12.3",
+    "packages": {
+      "torch": "2.14.1+cu126",
+      "triton": "3.8.0",
+      "jax": "0.12.1",
+      "jaxlib": "0.12.1",
+      "jax-cuda12-plugin": "0.12.1",
+      "transformers": "5.24.1",
+      "numpy": "2.5.5"
+    }
+  },
+  "configs": [
+    {
+      "name": "default",
+      "label": "eager",
+      "contestant": "torch_eager",
+      "what": "no compiler; PyTorch's default matmul library (cuBLAS), heuristic algorithm",
+      "torch_args": [],
+      "xla_flags": "",
+      "bench": "all",
+      "ncu": true,
+      "timeline": true,
+      "slow": false,
+      "short": false
+    },
+    {
+      "name": "cublaslt",
+      "label": "eager cuBLASLt",
+      "contestant": "torch_eager",
+      "what": "matmuls through cuBLASLt, heuristic algorithm",
+      "torch_args": [
+        "--torch-blas",
+        "cublaslt"
+      ],
+      "xla_flags": "",
+      "bench": "all",
+      "ncu": false,
+      "timeline": false,
+      "slow": false,
+      "short": false
+    },
+    {
+      "name": "tunableop",
+      "label": "eager TunableOp",
+      "contestant": "torch_eager",
+      "what": "cuBLASLt with TunableOp: 8 candidates timed per matmul shape",
+      "torch_args": [
+        "--torch-blas",
+        "cublaslt",
+        "--torch-tunableop",
+        "8"
+      ],
+      "xla_flags": "",
+      "bench": "all",
+      "ncu": true,
+      "timeline": true,
+      "slow": false,
+      "short": true
+    }
+  ],
+  "trials": {
+    "accuracy": {
+      "status": "ok",
+      "seconds": 11.3,
+      "finished": "2026-11-29T13:02:19+00:00",
+      "git": {
+        "commit": "1f6cecb",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --model bert --impl eager --out results/h100-80gb-hbm3-bf16/bert/raw/eager/accuracy.json",
+      "xla_flags": ""
+    },
+    "bench_tunableop": {
+      "status": "ok",
+      "seconds": 6.7,
+      "finished": "2026-11-29T13:02:26+00:00",
+      "git": {
+        "commit": "1f6cecb",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/1_baseline/bench.py --model bert --scope both --shapes 1x128 4x512 --contestants torch_eager --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/bert/raw/eager/bench_tunableop.json",
+      "xla_flags": ""
+    },
+    "ncu_tunableop": {
+      "status": "ok",
+      "seconds": 7.9,
+      "finished": "2026-11-29T13:02:34+00:00",
+      "git": {
+        "commit": "1f6cecb",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --model bert --scope block --shape 4x512 --contestants torch_eager --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/bert/raw/eager/ncu_tunableop.csv",
+      "xla_flags": ""
+    },
+    "timeline_tunableop_model": {
+      "status": "ok",
+      "seconds": 5.8,
+      "finished": "2026-11-29T13:02:40+00:00",
+      "git": {
+        "commit": "1f6cecb",
+        "dirty": false
+      },
+      "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model bert --scope model --shape 4x512 --contestants torch_eager --torch-blas cublaslt --torch-tunableop 8 --out results/h100-80gb-hbm3-bf16/bert/raw/eager/timeline_tunableop_model.json",
+      "xla_flags": ""
+    }
+  },
+  "accuracy": {
+    "model": "bert",
+    "reference": "transformers google-bert/bert-base-uncased (eager attention, fp32)",
+    "batch": 4,
+    "seq": 128,
+    "tol": 0.001,
+    "dtype": "bf16",
+    "eager_bf16_err": 0.29125308990478516,
+    "bf16_factor": 2.0,
+    "results": [
+      {
+        "variant": "torch eager (manual)",
+        "max_abs_diff": 0.29125308990478516,
+        "argmax_agree": 0.96875,
+        "ok": true,
+        "first_call_s": null
+      },
+      {
+        "variant": "torch eager (sdpa)",
+        "max_abs_diff": 0.22185420989990234,
+        "argmax_agree": 0.978515625,
+        "ok": true,
+        "first_call_s": null
+      }
+    ]
+  },
+  "bench": [
+    {
+      "impl": "eager",
+      "config": "tunableop",
+      "contestant": "torch_eager",
+      "scope": "block",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 0.21964221299992914,
+      "latency_ms_median": 0.25646949995916657,
+      "latency_ms_p90": 0.28177600006529246,
+      "tokens_per_s": 499084.68656264915,
+      "kernels": 16,
+      "mem_ops": 0
+    },
+    {
+      "impl": "eager",
+      "config": "tunableop",
+      "contestant": "torch_eager",
+      "scope": "block",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 0.1388209059999781,
+      "latency_ms_median": 0.3439794999735568,
+      "latency_ms_p90": 0.3791660000160846,
+      "tokens_per_s": 5953843.180065785,
+      "kernels": 19,
+      "mem_ops": 2
+    },
+    {
+      "impl": "eager",
+      "config": "tunableop",
+      "contestant": "torch_eager",
+      "scope": "model",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 0.027180979000036132,
+      "latency_ms_median": 3.6847630000238496,
+      "latency_ms_p90": 3.869803999918986,
+      "tokens_per_s": 34737.64798419098,
+      "kernels": 202,
+      "mem_ops": 0
+    },
+    {
+      "impl": "eager",
+      "config": "tunableop",
+      "contestant": "torch_eager",
+      "scope": "model",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 0.19247648500004289,
+      "latency_ms_median": 4.410112000016397,
+      "latency_ms_p90": 4.77823599999283,
+      "tokens_per_s": 464387.2990056455,
+      "kernels": 238,
+      "mem_ops": 24
+    }
+  ],
+  "bench_env": {
+    "tunableop": {
+      "model": "bert",
+      "gpu": "NVIDIA H100 80GB HBM3",
+      "torch": "2.14.1+cu126",
+      "jax": "0.12.1",
+      "python": "3.12.3",
+      "attn_impl": "manual",
+      "torch_blas": "_BlasBackend.Cublaslt",
+      "torch_tunableop_algos": 8,
+      "xla_flags": "",
+      "inductor_caches_disabled": true,
+      "warmup": 25,
+      "iters": 100
+    }
+  },
+  "ncu": {
+    "tunableop": {
+      "scope": "block",
+      "shape": "4x512",
+      "kernels": [
+        {
+          "idx": 0,
+          "kernel": "nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN",
+          "category": "matmul",
+          "op": "q",
+          "grid": "(2, 64, 1)",
+          "block": "(384, 1, 1)",
+          "time_us": 10.816,
+          "read_MB": 4.352256,
+          "write_MB": 0.0,
+          "tensor_pct": 37.24
+        },
+        {
+          "idx": 1,
+          "kernel": "nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN",
+          "category": "matmul",
+          "op": "k",
+          "grid": "(2, 64, 1)",
+          "block": "(384, 1, 1)",
+          "time_us": 10.464,
+          "read_MB": 4.351488,
+          "write_MB": 0.0,
+          "tensor_pct": 40.98
+        },
+        {
+          "idx": 2,
+          "kernel": "nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN",
+          "category": "matmul",
+          "op": "v",
+          "grid": "(2, 64, 1)",
+          "block": "(384, 1, 1)",
+          "time_us": 10.624,
+          "read_MB": 4.351744,
+          "write_MB": 0.0,
+          "tensor_pct": 40.3
+        },
+        {
+          "idx": 3,
+          "kernel": "void at::elementwise_kernel<128, 4, void at::gpu_kernel_impl_nocast<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 12)]::operator ()() const::[lambda(c10::BFloat16) (instance 1)]>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
+          "category": "generated",
+          "op": "",
+          "grid": "(3072, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 9.12,
+          "read_MB": 3.168512,
+          "write_MB": 0.0,
+          "tensor_pct": 3.18
+        },
+        {
+          "idx": 4,
+          "kernel": "void at::elementwise_kernel<128, 4, void at::gpu_kernel_impl_nocast<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 12)]::operator ()() const::[lambda(c10::BFloat16) (instance 1)]>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
+          "category": "generated",
+          "op": "",
+          "grid": "(3072, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 15.04,
+          "read_MB": 3.168512,
+          "write_MB": 0.0,
+          "tensor_pct": 1.5
+        },
+        {
+          "idx": 5,
+          "kernel": "nvjet_tst_256x128_64x4_1x2_h_bz_coopA_NNT",
+          "category": "matmul",
+          "op": "q\u00b7k\u1d40",
+          "grid": "(2, 66, 1)",
+          "block": "(384, 1, 1)",
+          "time_us": 12.608,
+          "read_MB": 6.312704,
+          "write_MB": 0.609792,
+          "tensor_pct": 21.73
+        },
+        {
+          "idx": 6,
+          "kernel": "void at::vectorized_elementwise_kernel<8, at::AUnaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, binary_internal::MulFunctor<float>>, std::array<char *, 2>, 0>(int, T2, T3)",
+          "category": "generated",
+          "op": "",
+          "grid": "(12288, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 15.52,
+          "read_MB": 25.17248,
+          "write_MB": 4.689664,
+          "tensor_pct": 0.0
+        },
+        {
+          "idx": 7,
+          "kernel": "void <unnamed>::softmax_warp_forward<c10::BFloat16, c10::BFloat16, float, 9, 0, 0, 32>(T2 *, const T1 *, int, int, int, const bool *, int, bool)",
+          "category": "generated",
+          "op": "",
+          "grid": "(6144, 1, 1)",
+          "block": "(32, 4, 1)",
+          "time_us": 27.232,
+          "read_MB": 25.18272,
+          "write_MB": 6.355456,
+          "tensor_pct": 0.24
+        },
+        {
+          "idx": 8,
+          "kernel": "void at::elementwise_kernel<128, 4, void at::gpu_kernel_impl_nocast<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 12)]::operator ()() const::[lambda(c10::BFloat16) (instance 1)]>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
+          "category": "generated",
+          "op": "",
+          "grid": "(3072, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 9.088,
+          "read_MB": 3.168512,
+          "write_MB": 0.0,
+          "tensor_pct": 3.18
+        },
+        {
+          "idx": 9,
+          "kernel": "nvjet_tst_64x128_64x8_1x4_h_bz_NNN",
+          "category": "matmul",
+          "op": "att\u00b7v",
+          "grid": "(4, 30, 1)",
+          "block": "(384, 1, 1)",
+          "time_us": 14.912,
+          "read_MB": 28.32896,
+          "write_MB": 0.003072,
+          "tensor_pct": 21.18
+        },
+        {
+          "idx": 10,
+          "kernel": "void at::elementwise_kernel<128, 4, void at::gpu_kernel_impl_nocast<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 12)]::operator ()() const::[lambda(c10::BFloat16) (instance 1)]>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
+          "category": "generated",
+          "op": "",
+          "grid": "(3072, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 9.184,
+          "read_MB": 3.168512,
+          "write_MB": 0.0,
+          "tensor_pct": 3.18
+        },
+        {
+          "idx": 11,
+          "kernel": "nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN",
+          "category": "matmul",
+          "op": "attn out",
+          "grid": "(2, 64, 1)",
+          "block": "(384, 1, 1)",
+          "time_us": 10.432,
+          "read_MB": 4.357888,
+          "write_MB": 0.0,
+          "tensor_pct": 41.54
+        },
+        {
+          "idx": 12,
+          "kernel": "void at::vectorized_elementwise_kernel<8, at::CUDAFunctor_add<c10::BFloat16>, std::array<char *, 3>, 0>(int, T2, T3)",
+          "category": "generated",
+          "op": "",
+          "grid": "(1536, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 5.792,
+          "read_MB": 6.298112,
+          "write_MB": 0.0,
+          "tensor_pct": 0.0
+        },
+        {
+          "idx": 13,
+          "kernel": "void at::<unnamed>::vectorized_layer_norm_kernel<c10::BFloat16, float, 0>(int, T2, const T1 *, const T1 *, const T1 *, T2 *, T2 *, T1 *)",
+          "category": "generated",
+          "op": "",
+          "grid": "(2048, 1, 1)",
+          "block": "(32, 4, 1)",
+          "time_us": 10.208,
+          "read_MB": 3.163136,
+          "write_MB": 0.0,
+          "tensor_pct": 0.52
+        },
+        {
+          "idx": 14,
+          "kernel": "nvjet_tst_192x128_64x5_1x2_h_bz_coopB_bias_TNT",
+          "category": "matmul",
+          "op": "intermediate",
+          "grid": "(2, 66, 1)",
+          "block": "(384, 1, 1)",
+          "time_us": 23.232,
+          "read_MB": 7.894272,
+          "write_MB": 0.0,
+          "tensor_pct": 64.88
+        },
+        {
+          "idx": 15,
+          "kernel": "void at::vectorized_elementwise_kernel<8, at::GeluCUDAKernelImpl(at::TensorIteratorBase &, at::GeluType)::[lambda() (instance 2)]::operator ()() const::[lambda() (instance 4)]::operator ()() const::[lambda(c10::BFloat16) (instance 1)], std::array<char *, 2>, 0>(int, T2, T3)",
+          "category": "generated",
+          "op": "",
+          "grid": "(6144, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 12.96,
+          "read_MB": 12.596224,
+          "write_MB": 0.002304,
+          "tensor_pct": 1.13
+        },
+        {
+          "idx": 16,
+          "kernel": "nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN",
+          "category": "matmul",
+          "op": "output",
+          "grid": "(2, 64, 1)",
+          "block": "(384, 1, 1)",
+          "time_us": 20.416,
+          "read_MB": 17.327872,
+          "write_MB": 0.002816,
+          "tensor_pct": 74.98
+        },
+        {
+          "idx": 17,
+          "kernel": "void at::vectorized_elementwise_kernel<8, at::CUDAFunctor_add<c10::BFloat16>, std::array<char *, 3>, 0>(int, T2, T3)",
+          "category": "generated",
+          "op": "",
+          "grid": "(1536, 1, 1)",
+          "block": "(128, 1, 1)",
+          "time_us": 5.728,
+          "read_MB": 6.298112,
+          "write_MB": 0.0,
+          "tensor_pct": 0.0
+        },
+        {
+          "idx": 18,
+          "kernel": "void at::<unnamed>::vectorized_layer_norm_kernel<c10::BFloat16, float, 0>(int, T2, const T1 *, const T1 *, const T1 *, T2 *, T2 *, T1 *)",
+          "category": "generated",
+          "op": "",
+          "grid": "(2048, 1, 1)",
+          "block": "(32, 4, 1)",
+          "time_us": 10.56,
+          "read_MB": 3.163136,
+          "write_MB": 0.0,
+          "tensor_pct": 0.54
+        }
+      ],
+      "totals": {
+        "matmul_library": {
+          "count": 8,
+          "time_ms": 0.11350400000000001,
+          "read_MB": 77.27718399999999,
+          "write_MB": 0.61568,
+          "dram_MB": 77.892864
+        },
+        "matmul_epilogue": {
+          "count": 0,
+          "time_ms": 0.0,
+          "read_MB": 0,
+          "write_MB": 0,
+          "dram_MB": 0
+        },
+        "generated": {
+          "count": 11,
+          "time_ms": 0.130432,
+          "read_MB": 94.547968,
+          "write_MB": 11.047424,
+          "dram_MB": 105.595392
+        },
+        "all": {
+          "count": 19,
+          "time_ms": 0.24393600000000001,
+          "read_MB": 171.825152,
+          "write_MB": 11.663104,
+          "dram_MB": 183.488256
+        }
+      }
+    }
+  },
+  "timeline": {
+    "tunableop": {
+      "model": {
+        "kernels_per_call": 238,
+        "wall_ms": 5.3891924999902585,
+        "span_ms": 5.347455,
+        "busy_ms": 2.61516849999998,
+        "gaps_ms": 2.731199999999997,
+        "outside_ms": 0.04278650000656592,
+        "largest_gap_ms": 0.042625,
+        "largest_gap_between": [
+          "void at::native::(anonymous namespace)::vectorized_layer_norm_kernel<c10::BFloat16, float, false>(int, float, c10::BFloat16 const*, c10::BFloat16 const*, c10::BFloat16 const*, float*, float*, c10::BFloat16*)",
+          "nvjet_tst_96x128_64x7_2x1_v_bz_bias_TNN"
+        ],
+        "mean_gap_us": 11.524050632911381
+      }
+    }
+  },
+  "kernel_map": {},
+  "jax_overhead": null,
+  "estimate": null,
+  "ablation": null,
+  "tk_check": null
+}

@@ -1,0 +1,100 @@
+{
+  "env": {
+    "model": "gpt2",
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "torch": "2.14.1+cu126",
+    "jax": "0.12.1",
+    "python": "3.12.3",
+    "attn_impl": "manual",
+    "torch_blas": "_BlasBackend.Cublaslt",
+    "torch_tunableop_algos": 8,
+    "xla_flags": "",
+    "inductor_caches_disabled": true,
+    "warmup": 25,
+    "iters": 100
+  },
+  "results": [
+    {
+      "contestant": "own_tk",
+      "scope": "block",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 0.825633254999957,
+      "latency_ms_median": 0.09849499997471867,
+      "latency_ms_p90": 0.10407500008113857,
+      "tokens_per_s": 1299558.353549465,
+      "kernels": 8,
+      "mem_ops": 0,
+      "kernel_names": {
+        "own_row_ln_1_0": 1,
+        "void kittens::prototype::lcf::kernel<gemm_template<64, true, 1> >(gemm_template<64, true, 1>::layout::globals)": 3,
+        "void attention_fwd<true>(att_globals)": 1,
+        "own_row_add_ln_2_1": 1,
+        "void kittens::prototype::lcf::kernel<gemm_template<64, true, 2> >(gemm_template<64, true, 2>::layout::globals)": 1,
+        "own_pointwise_add_2": 1
+      }
+    },
+    {
+      "contestant": "own_tk",
+      "scope": "block",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 0.4094878079999944,
+      "latency_ms_median": 0.2696530000321218,
+      "latency_ms_p90": 0.27472199985822954,
+      "tokens_per_s": 7594946.096487103,
+      "kernels": 8,
+      "mem_ops": 0,
+      "kernel_names": {
+        "own_row_ln_1_0": 1,
+        "void kittens::prototype::lcf::kernel<gemm_template<192, true, 1> >(gemm_template<192, true, 1>::layout::globals)": 1,
+        "void attention_fwd<true>(att_globals)": 1,
+        "void kittens::prototype::lcf::kernel<gemm_template<64, true, 1> >(gemm_template<64, true, 1>::layout::globals)": 2,
+        "own_row_add_ln_2_1": 1,
+        "void kittens::prototype::lcf::kernel<gemm_template<192, true, 2> >(gemm_template<192, true, 2>::layout::globals)": 1,
+        "own_pointwise_add_2": 1
+      }
+    },
+    {
+      "contestant": "own_tk",
+      "scope": "model",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 2.1468991030001234,
+      "latency_ms_median": 1.4662989999578713,
+      "latency_ms_p90": 1.4774669998587342,
+      "tokens_per_s": 87294.61044689904,
+      "kernels": 86,
+      "mem_ops": 1,
+      "kernel_names": {
+        "own_row_add_ln_1_0": 1,
+        "void kittens::prototype::lcf::kernel<gemm_template<64, true, 1> >(gemm_template<64, true, 1>::layout::globals)": 36,
+        "void attention_fwd<true>(att_globals)": 12,
+        "own_row_add_ln_2_1": 24,
+        "void kittens::prototype::lcf::kernel<gemm_template<64, true, 2> >(gemm_template<64, true, 2>::layout::globals)": 12,
+        "void cutlass::Kernel2<cutlass_75_tensorop_bf16_s1688gemm_bf16_256x128_tn_align1>(cutlass_75_tensorop_bf16_s1688gemm_bf16_256x128_tn_align1::Params)": 1
+      }
+    },
+    {
+      "contestant": "own_tk",
+      "scope": "model",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 2.4293771119998837,
+      "latency_ms_median": 4.363651999938156,
+      "latency_ms_p90": 4.373785000097996,
+      "tokens_per_s": 469331.6515682335,
+      "kernels": 86,
+      "mem_ops": 0,
+      "kernel_names": {
+        "own_row_add_ln_1_0": 1,
+        "void kittens::prototype::lcf::kernel<gemm_template<192, true, 1> >(gemm_template<192, true, 1>::layout::globals)": 12,
+        "void attention_fwd<true>(att_globals)": 12,
+        "void kittens::prototype::lcf::kernel<gemm_template<64, true, 1> >(gemm_template<64, true, 1>::layout::globals)": 24,
+        "own_row_add_ln_2_1": 24,
+        "void kittens::prototype::lcf::kernel<gemm_template<192, true, 2> >(gemm_template<192, true, 2>::layout::globals)": 12,
+        "void cutlass::Kernel2<cutlass_75_tensorop_bf16_s1688gemm_bf16_256x128_tn_align1>(cutlass_75_tensorop_bf16_s1688gemm_bf16_256x128_tn_align1::Params)": 1
+      }
+    }
+  ]
+}

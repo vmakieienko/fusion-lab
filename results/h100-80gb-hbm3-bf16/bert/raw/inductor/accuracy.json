@@ -1,0 +1,26 @@
+{
+  "model": "bert",
+  "reference": "transformers google-bert/bert-base-uncased (eager attention, fp32)",
+  "batch": 4,
+  "seq": 128,
+  "tol": 0.001,
+  "dtype": "bf16",
+  "eager_bf16_err": 0.29125308990478516,
+  "bf16_factor": 2.0,
+  "results": [
+    {
+      "variant": "torch.compile (manual)",
+      "max_abs_diff": 0.2108936309814453,
+      "argmax_agree": 0.97265625,
+      "ok": true,
+      "first_call_s": 7.0332309440000245
+    },
+    {
+      "variant": "torch.compile (sdpa)",
+      "max_abs_diff": 0.2108936309814453,
+      "argmax_agree": 0.97265625,
+      "ok": true,
+      "first_call_s": 4.614005525999914
+    }
+  ]
+}

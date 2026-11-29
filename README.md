@@ -142,9 +142,9 @@ Design, build and status: [docs/7_thunderkittens/design.md](docs/7_thunderkitten
   the VM (`scripts/7_thunderkittens/build_tk.py`), checked there first (`check_tk.py`)
 - [x] bf16 for every implementation (`FUSION_LAB_DTYPE=bf16`), bound stated relative to eager
   bf16's own error; short pipeline profile (best configurations only) for the rented GPU
-- [ ] Run every implementation (eager, Inductor, XLA, own with CUDA C, own with TK) on the H100
+- [x] Run every implementation (eager, Inductor, XLA, own with CUDA C, own with TK) on the H100
   into `results/<machine>/` (e.g. `h100-80gb-hbm3`), and generate its report next to the GTX 1660 Ti one
-- [ ] Write up what TK changes: kernel time, achieved tensor-core utilization, and how much of the
+- [x] Write up what TK changes: kernel time, achieved tensor-core utilization, and how much of the
   gain is the library versus the fusion decisions
 
 ## Results
@@ -280,30 +280,25 @@ docs/
 
 ## Status
 
-Stage 7 code written and verified as far as possible without an H100 (see its design doc);
-waiting for the first H100 run. Stages 1 (baseline), 2 (fusion analysis), 3 (reproducible pipeline), 4 (own fusing
-compiler), 5 (PyTorch through XLA) and 6 (guided optimization) done, on GPT-2, SmolLM2 and BERT.
+Stages 1–7 done. Stages 1–6 ran on GPT-2, SmolLM2 and BERT on the GTX 1660 Ti (fp32); Stage 7
+ran all implementations on an H100 in bf16, own + ThunderKittens included.
 Results: [conclusions](docs/conclusions.md), [all models](docs/report/gtx-1660-ti/summary.md),
-[GPT-2 report](docs/report/gtx-1660-ti/gpt2.md);
+[GPT-2 report](docs/report/gtx-1660-ti/gpt2.md), [H100](docs/report/h100-80gb-hbm3-bf16/summary.md);
 explanations: [findings](docs/2_fusion_analysis/findings.md),
 [own compiler](docs/4_own_compiler/own_compiler.md),
 [PyTorch through XLA](docs/5_pytorch_through_xla/findings.md),
-[guided optimization](docs/6_guided_optimization/findings.md). Next: the Stage 7 run on the
-H100 (needs the remote setup below).
+[guided optimization](docs/6_guided_optimization/findings.md),
+[H100 and ThunderKittens](docs/7_thunderkittens/findings.md).
+On the H100, XLA wins the full model; the own compiler's next steps are in the Stage 7 findings.
 
 ### TODO
 
-- **Remote runs on a rented H100: first real run.** `scripts/remote/gcp_h100.sh` runs the whole
-  pipeline on a Google Cloud Spot VM (`a3-highgpu-1g`, 1× H100 80GB) and copies the results back;
-  usage is in the script's header. Written but not yet run against GCP. Open points:
-  - quota (project `fusion-lab-516119`, requested 2026-11-28): `GPUS_ALL_REGIONS` = 1 granted;
-    `PREEMPTIBLE_NVIDIA_H100_GPUS` = 1 granted in europe-west1, denied in europe-north1 (the
-    cheapest Spot zone). Until europe-north1 is granted, run with `REGIONS=europe-west1`
-    (Spot ~$6.17/h list; Flex-start ~$4.71/h). Status:
+- **Stage 7 follow-ups** ([findings](docs/7_thunderkittens/findings.md#next-steps-by-expected-gain)):
+  own with TK attention and cuBLAS matmuls; the step list launched as a CUDA Graph; Inductor with
+  `mode="reduce-overhead"`; faster row kernels for HBM3; TK GEMM tuning.
+- **Remote runs** (`scripts/remote/gcp_h100.sh`, first run 2026-11-29, about 35 min, about $4):
+  - quota (project `fusion-lab-516119`): `PREEMPTIBLE_NVIDIA_H100_GPUS` = 1 in europe-west1 only
+    (denied in europe-north1). Flex-start found no capacity there twice (30 min each); Spot
+    worked in europe-west1-c. Run with `REGIONS=europe-west1 PROVISIONING=spot`. Status:
     `gcloud beta quotas preferences list --project=fusion-lab-516119`
-  - check on the first run: the Deep Learning VM image family it picks, gVNIC and `pd-balanced`
-    on A3, that the driver reload opens the performance counters for `ncu`, the CUDA/`nvcc`
-    version (TK needs 12.8+), how long the full pipeline takes and what it costs
-  - the first run: `uv run scripts/7_thunderkittens/build_tk.py`, then `scripts/remote/gcp_h100.sh`
-    (short profile, bf16); if `check_tk.py` fails there, the own_tk numbers don't count
   - optional: register the VM as a GitHub self-hosted runner and start runs from Actions

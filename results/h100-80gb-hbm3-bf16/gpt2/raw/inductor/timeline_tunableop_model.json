@@ -1,0 +1,35 @@
+{
+  "config": {
+    "model": "gpt2",
+    "scope": "model",
+    "shape": "4x512",
+    "contestants": [
+      "torch_compile"
+    ],
+    "iters": 10,
+    "warmup": 25,
+    "torch_blas": "cublaslt",
+    "torch_tunableop": 8,
+    "xla_flags": "",
+    "tag": "",
+    "trace": "None",
+    "out": "results/h100-80gb-hbm3-bf16/gpt2/raw/inductor/timeline_tunableop_model.json",
+    "XLA_FLAGS": ""
+  },
+  "results": {
+    "torch_compile": {
+      "kernels_per_call": 171,
+      "wall_ms": 3.623738999991133,
+      "span_ms": 3.3722069999999995,
+      "busy_ms": 1.7892484999999998,
+      "gaps_ms": 1.5817769999999882,
+      "outside_ms": 0.24885949998850165,
+      "largest_gap_ms": 0.044896000000000644,
+      "largest_gap_between": [
+        "triton_per_fused_add_arange_embedding_native_layer_norm_0",
+        "nvjet_tst_192x192_64x4_2x1_v_bz_coopB_bias_TNN"
+      ],
+      "mean_gap_us": 9.304570588235224
+    }
+  }
+}

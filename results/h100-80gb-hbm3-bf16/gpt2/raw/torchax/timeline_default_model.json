@@ -1,0 +1,35 @@
+{
+  "config": {
+    "model": "gpt2",
+    "scope": "model",
+    "shape": "4x512",
+    "contestants": [
+      "torchax_jit"
+    ],
+    "iters": 10,
+    "warmup": 25,
+    "torch_blas": "default",
+    "torch_tunableop": 0,
+    "xla_flags": "",
+    "tag": "",
+    "trace": "None",
+    "out": "results/h100-80gb-hbm3-bf16/gpt2/raw/torchax/timeline_default_model.json",
+    "XLA_FLAGS": ""
+  },
+  "results": {
+    "torchax_jit": {
+      "kernels_per_call": 220,
+      "wall_ms": 2.389039999997067,
+      "span_ms": 2.106209,
+      "busy_ms": 1.977169999999971,
+      "gaps_ms": 0.12857599999999514,
+      "outside_ms": 0.28464400000234136,
+      "largest_gap_ms": 0.008160000000001673,
+      "largest_gap_between": [
+        "fusion_619",
+        "nvjet_tst_128x128_64x6_2x1_v_bz_bias_TNT"
+      ],
+      "mean_gap_us": 0.5871050228310281
+    }
+  }
+}

@@ -1,0 +1,108 @@
+{
+  "env": {
+    "model": "smollm2",
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "torch": "2.14.1+cu126",
+    "jax": "0.12.1",
+    "python": "3.12.3",
+    "attn_impl": "manual",
+    "torch_blas": "_BlasBackend.Cublaslt",
+    "torch_tunableop_algos": 8,
+    "xla_flags": "",
+    "inductor_caches_disabled": true,
+    "warmup": 25,
+    "iters": 100
+  },
+  "results": [
+    {
+      "contestant": "own_tk",
+      "scope": "block",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 0.8765352079999502,
+      "latency_ms_median": 0.111091500002658,
+      "latency_ms_p90": 0.11657899995043408,
+      "tokens_per_s": 1152203.3638661595,
+      "kernels": 14,
+      "mem_ops": 0,
+      "kernel_names": {
+        "own_row_input_layernorm_0": 1,
+        "void kittens::prototype::lcf::kernel<gemm_template<64, true, 0> >(gemm_template<64, true, 0>::layout::globals)": 7,
+        "own_pointwise_self_attn_1": 1,
+        "own_pointwise_self_attn_2": 1,
+        "void attention_fwd<true>(att_globals)": 1,
+        "own_row_add_post_attention_layernorm_3": 1,
+        "own_pointwise_mlp_4": 1,
+        "own_pointwise_add_5": 1
+      }
+    },
+    {
+      "contestant": "own_tk",
+      "scope": "block",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 0.510896313000103,
+      "latency_ms_median": 0.23033899992697116,
+      "latency_ms_p90": 0.23664999980610446,
+      "tokens_per_s": 8891242.910012275,
+      "kernels": 14,
+      "mem_ops": 0,
+      "kernel_names": {
+        "own_row_input_layernorm_0": 1,
+        "void kittens::prototype::lcf::kernel<gemm_template<64, true, 0> >(gemm_template<64, true, 0>::layout::globals)": 5,
+        "own_pointwise_self_attn_1": 1,
+        "own_pointwise_self_attn_2": 1,
+        "void attention_fwd<true>(att_globals)": 1,
+        "own_row_add_post_attention_layernorm_3": 1,
+        "void kittens::prototype::lcf::kernel<gemm_template<128, true, 0> >(gemm_template<128, true, 0>::layout::globals)": 2,
+        "own_pointwise_mlp_4": 1,
+        "own_pointwise_add_5": 1
+      }
+    },
+    {
+      "contestant": "own_tk",
+      "scope": "model",
+      "batch": 1,
+      "seq": 128,
+      "compile_s": 7.634771209000064,
+      "latency_ms_median": 3.55510949998461,
+      "latency_ms_p90": 3.5772830001405964,
+      "tokens_per_s": 36004.51687931247,
+      "kernels": 392,
+      "mem_ops": 0,
+      "kernel_names": {
+        "own_row_model_embed_tokens_layers_input_layernorm_0": 1,
+        "void kittens::prototype::lcf::kernel<gemm_template<64, true, 0> >(gemm_template<64, true, 0>::layout::globals)": 210,
+        "own_pointwise_layers_self_attn_1": 30,
+        "own_pointwise_layers_self_attn_2": 30,
+        "void attention_fwd<true>(att_globals)": 30,
+        "own_row_model_layers_layers_post_attention_layernorm_3": 60,
+        "own_pointwise_layers_mlp_4": 30,
+        "void kittens::prototype::lcf::kernel<gemm_template<192, true, 0> >(gemm_template<192, true, 0>::layout::globals)": 1
+      }
+    },
+    {
+      "contestant": "own_tk",
+      "scope": "model",
+      "batch": 4,
+      "seq": 512,
+      "compile_s": 7.9440903760000765,
+      "latency_ms_median": 6.444259499971849,
+      "latency_ms_p90": 6.4558510000551905,
+      "tokens_per_s": 317802.223825553,
+      "kernels": 392,
+      "mem_ops": 0,
+      "kernel_names": {
+        "own_row_model_embed_tokens_layers_input_layernorm_0": 1,
+        "void kittens::prototype::lcf::kernel<gemm_template<64, true, 0> >(gemm_template<64, true, 0>::layout::globals)": 150,
+        "own_pointwise_layers_self_attn_1": 30,
+        "own_pointwise_layers_self_attn_2": 30,
+        "void attention_fwd<true>(att_globals)": 30,
+        "own_row_model_layers_layers_post_attention_layernorm_3": 60,
+        "void kittens::prototype::lcf::kernel<gemm_template<128, true, 0> >(gemm_template<128, true, 0>::layout::globals)": 60,
+        "own_pointwise_layers_mlp_4": 30,
+        "void kittens::prototype::lcf::kernel<gemm_template<192, true, 0> >(gemm_template<192, true, 0>::layout::globals)": 1
+      }
+    }
+  ]
+}

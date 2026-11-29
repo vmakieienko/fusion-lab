@@ -1,0 +1,35 @@
+{
+  "config": {
+    "model": "gpt2",
+    "scope": "model",
+    "shape": "4x512",
+    "contestants": [
+      "jax_jit"
+    ],
+    "iters": 10,
+    "warmup": 25,
+    "torch_blas": "default",
+    "torch_tunableop": 0,
+    "xla_flags": "",
+    "tag": "",
+    "trace": "None",
+    "out": "results/h100-80gb-hbm3-bf16/gpt2/raw/xla/timeline_default_model.json",
+    "XLA_FLAGS": ""
+  },
+  "results": {
+    "jax_jit": {
+      "kernels_per_call": 170,
+      "wall_ms": 2.2973735000277884,
+      "span_ms": 2.0280005,
+      "busy_ms": 1.9519684999999964,
+      "gaps_ms": 0.07667299999998767,
+      "outside_ms": 0.2679645000277877,
+      "largest_gap_ms": 0.007679999999998472,
+      "largest_gap_between": [
+        "fusion_478",
+        "nvjet_tst_128x128_64x6_2x1_v_bz_bias_TNT"
+      ],
+      "mean_gap_us": 0.4536863905324714
+    }
+  }
+}

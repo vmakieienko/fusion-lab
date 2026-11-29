@@ -1,0 +1,35 @@
+{
+  "config": {
+    "model": "gpt2",
+    "scope": "model",
+    "shape": "4x512",
+    "contestants": [
+      "own_tk"
+    ],
+    "iters": 10,
+    "warmup": 25,
+    "torch_blas": "cublaslt",
+    "torch_tunableop": 8,
+    "xla_flags": "",
+    "tag": "",
+    "trace": "None",
+    "out": "results/h100-80gb-hbm3-bf16/gpt2/raw/own_tk/timeline_tunableop_model.json",
+    "XLA_FLAGS": ""
+  },
+  "results": {
+    "own_tk": {
+      "kernels_per_call": 86,
+      "wall_ms": 4.377171999976781,
+      "span_ms": 4.339162499999999,
+      "busy_ms": 4.220360999999993,
+      "gaps_ms": 0.11818950000000683,
+      "outside_ms": 0.03908549994233912,
+      "largest_gap_ms": 0.0021120000000009894,
+      "largest_gap_between": [
+        "void kittens::prototype::lcf::kernel<gemm_template<192, true, 2> >(gemm_template<192, true, 2>::layout::globals)",
+        "void kittens::prototype::lcf::kernel<gemm_template<64, true, 1> >(gemm_template<64, true, 1>::layout::globals)"
+      ],
+      "mean_gap_us": 1.3904647058824333
+    }
+  }
+}

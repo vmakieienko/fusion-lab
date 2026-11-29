@@ -1,0 +1,22 @@
+{
+  "slug": "h100-80gb-hbm3-bf16",
+  "dtype": "bf16",
+  "profile": "short",
+  "gpu": "NVIDIA H100 80GB HBM3",
+  "driver": "580.178.04",
+  "gpu_memory": "81559 MiB",
+  "compute_capability": "9.0",
+  "cpu": "Intel(R) Xeon(R) Platinum 8481C CPU @ 2.70GHz",
+  "os": "Linux-7.0.0-1018-gcp-x86_64-with-glibc2.39",
+  "wsl": false,
+  "python": "3.12.3",
+  "packages": {
+    "torch": "2.14.1+cu126",
+    "triton": "3.8.0",
+    "jax": "0.12.1",
+    "jaxlib": "0.12.1",
+    "jax-cuda12-plugin": "0.12.1",
+    "transformers": "5.24.1",
+    "numpy": "2.5.5"
+  }
+}

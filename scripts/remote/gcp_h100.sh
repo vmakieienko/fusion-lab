@@ -42,7 +42,7 @@
 #   PROVISIONING   flex (default) | spot. flex: Flex-start (Dynamic Workload Scheduler), cheaper
 #                  than Spot here and not preempted; the request waits up to FLEX_WAIT (default
 #                  30m) for capacity. Both use the PREEMPTIBLE_NVIDIA_H100_GPUS quota.
-#   NAME           VM name (default: fusion-lab-h100)
+#   VM_NAME        VM name (default: fusion-lab-h100)
 #   MAX_RUN        maximum lifetime before Google deletes the VM (default: 4h)
 #   DISK_GB        boot disk size (default: 200)
 #   IMAGE_FAMILY   image family in IMAGE_PROJECT (default: newest Deep Learning VM
@@ -62,7 +62,7 @@ ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 REGIONS_GIVEN=${REGIONS:+1}
 REGIONS=${REGIONS:-"europe-north1 europe-west8 europe-west4 europe-west1"}
 PRICE_REGIONS=${PRICE_REGIONS:-europe-}
-NAME=${NAME:-fusion-lab-h100}
+VM_NAME=${VM_NAME:-fusion-lab-h100}
 MAX_RUN=${MAX_RUN:-4h}
 DISK_GB=${DISK_GB:-200}
 IMAGE_PROJECT=${IMAGE_PROJECT:-deeplearning-platform-release}
@@ -84,7 +84,7 @@ zone() {
 }
 
 rssh() {  # rssh CMD: run CMD on the VM in a login shell
-    gcloud compute ssh "$NAME" --zone "$(zone)" --quiet \
+    gcloud compute ssh "$VM_NAME" --zone "$(zone)" --quiet \
         --ssh-flag=-oServerAliveInterval=30 --ssh-flag=-oServerAliveCountMax=10 \
         --command "bash -lc $(printf '%q' "export PATH=\$HOME/.local/bin:/usr/local/cuda/bin:\$PATH; $1")"
 }
@@ -144,7 +144,7 @@ cmd_up() {
     local created=""
     for z in $zones; do
         log "trying $z"
-        if gcloud compute instances create "$NAME" --zone "$z" \
+        if gcloud compute instances create "$VM_NAME" --zone "$z" \
             --machine-type "$MACHINE_TYPE" \
             "${prov[@]}" \
             --max-run-duration "$MAX_RUN" \
@@ -161,7 +161,7 @@ cmd_up() {
         log "no capacity or no quota in $z"
     done
     [[ -n $created ]] || die "could not create the VM in any zone"
-    log "created $NAME in $created"
+    log "created $VM_NAME in $created"
 
     wait_ssh
     setup
@@ -208,7 +208,7 @@ ship() {
     git -C "$ROOT" bundle create "$tmp/repo.bundle" HEAD ${branch:+"$branch"} >/dev/null 2>&1 \
         || die "git bundle failed (a shallow clone? run: git fetch --unshallow)"
     log "shipping $(git -C "$ROOT" rev-parse --short HEAD) and local results"
-    gcloud compute scp --zone "$(zone)" --quiet "$tmp/repo.bundle" "$NAME:repo.bundle"
+    gcloud compute scp --zone "$(zone)" --quiet "$tmp/repo.bundle" "$VM_NAME:repo.bundle"
     rm -rf "$tmp"
     rssh "set -e; rm -rf $REMOTE_DIR.new; git clone -q repo.bundle $REMOTE_DIR.new;
           if [ -d $REMOTE_DIR/results ]; then cp -a $REMOTE_DIR/results/. $REMOTE_DIR.new/results/; fi;
@@ -218,7 +218,7 @@ ship() {
     if [[ -f $ROOT/build/tk/libfl_tk_sm90a.so ]]; then
         log "shipping build/tk ($(python3 -c "import json; print(json.load(open('$ROOT/build/tk/build.json'))['nvcc'])" 2>/dev/null))"
         tar -C "$ROOT" -czf - build/tk \
-            | gcloud compute ssh "$NAME" --zone "$(zone)" --quiet --command "tar -C $REMOTE_DIR -xzf -"
+            | gcloud compute ssh "$VM_NAME" --zone "$(zone)" --quiet --command "tar -C $REMOTE_DIR -xzf -"
     fi
     rssh "$(remote_env) cd $REMOTE_DIR && uv run scripts/7_thunderkittens/build_tk.py --ensure" >&2 \
         || log "warning: no usable ThunderKittens library; own_tk trials will fail"
@@ -226,7 +226,7 @@ ship() {
     local slug; slug=$(machine_slug)
     if [[ -d $ROOT/results/$slug ]]; then
         tar -C "$ROOT" -czf - "results/$slug" \
-            | gcloud compute ssh "$NAME" --zone "$(zone)" --quiet --command "tar -C $REMOTE_DIR -xzf -"
+            | gcloud compute ssh "$VM_NAME" --zone "$(zone)" --quiet --command "tar -C $REMOTE_DIR -xzf -"
     fi
     echo "$slug"
 }
@@ -236,7 +236,7 @@ cmd_fetch() {
     [[ -n $slug ]] || slug=$(machine_slug)
     [[ $slug =~ ^[a-z0-9-]+$ ]] || die "bad machine name '$slug'"
     log "fetching results/$slug and docs/report/$slug"
-    gcloud compute ssh "$NAME" --zone "$(zone)" --quiet \
+    gcloud compute ssh "$VM_NAME" --zone "$(zone)" --quiet \
         --command "cd $REMOTE_DIR && d=\$(ls -d results/$slug docs/report/$slug 2>/dev/null); tar -czf - \${d:--T /dev/null}" \
         | tar -C "$ROOT" -xzf -
 }
@@ -286,13 +286,13 @@ cmd_exec() {
 cmd_down() {
     [[ -n ${ZONE:-} || -f $STATE ]] || { log "no VM to delete"; return 0; }
     local z; z=$(zone)
-    log "deleting $NAME in $z"
-    gcloud compute instances delete "$NAME" --zone "$z" --quiet || true
+    log "deleting $VM_NAME in $z"
+    gcloud compute instances delete "$VM_NAME" --zone "$z" --quiet || true
     rm -f "$STATE"
 }
 
 cmd_status() {
-    gcloud compute instances list --filter="name=$NAME" \
+    gcloud compute instances list --filter="name=$VM_NAME" \
         --format="table(name,zone.basename(),status,scheduling.provisioningModel,creationTimestamp)"
 }
 
@@ -309,7 +309,7 @@ case ${1:-all} in
     run) cmd_run ;;
     exec) shift; [[ ${1:-} == -- ]] && shift; cmd_exec "$@" ;;
     fetch) cmd_fetch ;;
-    ssh) gcloud compute ssh "$NAME" --zone "$(zone)" ;;
+    ssh) gcloud compute ssh "$VM_NAME" --zone "$(zone)" ;;
     down) cmd_down ;;
     status) cmd_status ;;
     prices) shift; python3 "$ROOT/scripts/remote/gcp_prices.py" --machine-type "$MACHINE_TYPE" "$@" ;;

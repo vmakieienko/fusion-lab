@@ -37,7 +37,7 @@ METRICS = ["gpu__time_duration.sum", "dram__bytes_read.sum", "dram__bytes_write.
 TC_METRICS = ["sm__pipe_tensor_op_gmma_cycles_active.avg.pct_of_peak_sustained_active",
               "sm__pipe_tensor_op_hmma_cycles_active.avg.pct_of_peak_sustained_active"]
 CONTESTANTS = ("torch_eager", "torch_compile", "jax_jit", "own_compile", "torchax_jit")
-ALL_CONTESTANTS = CONTESTANTS + ("own_tk",)
+ALL_CONTESTANTS = CONTESTANTS + ("torch_compile_cudagraphs", "own_tk", "own_tk_attn")
 
 
 def find_ncu() -> str:

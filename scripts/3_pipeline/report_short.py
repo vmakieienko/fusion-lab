@@ -14,28 +14,47 @@ from fusion_lab import pipeline as P
 from fusion_lab.pipeline import PROFILE_SHAPE, SHORT_SHAPES, f, table
 
 GRAY, BLUE, ORANGE, ORANGE2, AQUA, PURPLE, INK2 = "#9c9c9c", "#257de0", "#f47230", "#f9a77a", "#00b894", "#6c5ce7", "#6b6b6b"
-COLOR = {"eager": GRAY, "inductor": BLUE, "xla": ORANGE, "torchax": ORANGE2, "own": AQUA, "own_tk": PURPLE}
-NAME = {"eager": "eager", "inductor": "Inductor", "xla": "XLA (JAX port)", "torchax": "XLA (torchax)",
-        "own": "own (CUDA C)", "own_tk": "own + TK"}
+BLUE2, PURPLE2 = "#0f4a96", "#9887ef"
+# A column is (implementation, configuration): an implementation can have several short-profile
+# configurations (Config.short), e.g. Inductor with and without CUDA Graphs.
+COLOR = {"eager": GRAY, "inductor": BLUE, "inductor:cudagraphs": BLUE2, "xla": ORANGE, "torchax": ORANGE2,
+         "own": AQUA, "own_tk": PURPLE, "own_tk:tk_attention": PURPLE2}
+NAME = {"eager": "eager", "inductor": "Inductor", "inductor:cudagraphs": "Inductor + CUDA Graphs",
+        "xla": "XLA (JAX port)", "torchax": "XLA (torchax)", "own": "own (CUDA C)", "own_tk": "own + TK",
+        "own_tk:tk_attention": "own + TK attention"}
+OTHERS = ("inductor", "xla", "torchax")          # implementations that aren't the own compiler
 
 
 def best(S: dict, impl: str):
-    """The short-profile configuration of an implementation."""
+    """The first (main) short-profile configuration of an implementation."""
     return next((c for c in P.CONFIGS[impl] if c.short), None)
 
 
-def row(S, impl, scope="model", shape=PROFILE_SHAPE):
-    c = best(S, impl)
+def key(col) -> str:
+    impl, c = col
+    return impl if c is best(None, impl) else f"{impl}:{c.name}"
+
+
+def row(S, col, scope="model", shape=PROFILE_SHAPE):
+    if isinstance(col, str):
+        col = (col, best(S, col))
+    impl, c = col
     return P.bench_row(S[impl], c.name, scope, shape) if impl in S and c else None
 
 
-def ms(S, impl, scope="model", shape=PROFILE_SHAPE):
-    r = row(S, impl, scope, shape)
+def ms(S, col, scope="model", shape=PROFILE_SHAPE):
+    r = row(S, col, scope, shape)
     return r["latency_ms_median"] if r else None
 
 
 def order(all_S) -> list[str]:
     return [i for i in P.IMPLS if any(i in S for S in all_S.values())]
+
+
+def columns(all_S) -> list[tuple]:
+    """(impl, config) of every short-profile configuration measured on some model."""
+    return [(i, c) for i in order(all_S) for c in P.CONFIGS[i]
+            if c.short and any(row(S, (i, c), shape=sh) for S in all_S.values() for sh in SHORT_SHAPES)]
 
 
 def chart(all_S, img_dir) -> str:
@@ -44,18 +63,18 @@ def chart(all_S, img_dir) -> str:
     import matplotlib.pyplot as plt
     plt.rcParams.update({"font.size": 10, "axes.edgecolor": GRAY, "axes.labelcolor": INK2, "xtick.color": INK2,
                          "ytick.color": INK2, "axes.spines.top": False, "axes.spines.right": False})
-    impls = [i for i in order(all_S) if i != "eager"]
+    cols = [c for c in columns(all_S) if c[0] != "eager"]
     models = list(all_S)
-    fig, axes = plt.subplots(1, len(SHORT_SHAPES), figsize=(10, 3.9), dpi=130, sharey=True)
-    w = 0.8 / len(impls)
+    fig, axes = plt.subplots(1, len(SHORT_SHAPES), figsize=(10 + max(0, len(cols) - 5), 3.9), dpi=130, sharey=True)
+    w = 0.8 / len(cols)
     for ax, shape in zip(axes, SHORT_SHAPES):
-        for k, impl in enumerate(impls):
+        for k, col in enumerate(cols):
             vals = []
             for m in models:
-                base, v = ms(all_S[m], "eager", shape=shape), ms(all_S[m], impl, shape=shape)
+                base, v = ms(all_S[m], "eager", shape=shape), ms(all_S[m], col, shape=shape)
                 vals.append(base / v if base and v else 0)
-            xs = [i + (k - (len(impls) - 1) / 2) * w for i in range(len(models))]
-            bars = ax.bar(xs, vals, width=w - 0.02, color=COLOR[impl], label=NAME[impl])
+            xs = [i + (k - (len(cols) - 1) / 2) * w for i in range(len(models))]
+            bars = ax.bar(xs, vals, width=w - 0.02, color=COLOR[key(col)], label=NAME[key(col)])
             for b, v in zip(bars, vals):
                 if v:
                     ax.text(b.get_x() + b.get_width() / 2, v + 0.02, f"{v:.2f}", ha="center", fontsize=7, color=INK2)
@@ -64,7 +83,7 @@ def chart(all_S, img_dir) -> str:
         ax.set_title(f"full model, {shape.replace('x', ' × ')}", fontsize=10, color=INK2)
         ax.grid(axis="y", color="#e6e6e6", linewidth=0.8)
     axes[0].set_ylabel("speedup over eager + TunableOp")
-    axes[0].legend(frameon=False, fontsize=8, ncol=len(impls), loc="upper left", bbox_to_anchor=(0, 1.2))
+    axes[0].legend(frameon=False, fontsize=8, ncol=min(len(cols), 4), loc="upper left", bbox_to_anchor=(0, 1.3))
     fig.tight_layout()
     img_dir.mkdir(parents=True, exist_ok=True)
     p = img_dir / "short_speedup.png"
@@ -84,10 +103,11 @@ def build(slug: str, all_S: dict) -> str:
     any_S = next(iter(all_S.values()))
     mach = next(iter(any_S.values()))["machine"]
     impls = order(all_S)
+    cols = columns(all_S)
     commits = sorted({t.get("git", {}).get("commit", "?") for S in all_S.values() for s in S.values()
                       for t in s["trials"].values()})
     L = [f"# {mach.get('gpu', slug)}: all implementations, {mach.get('dtype', 'fp32')}", "",
-         f"Short profile (`collect.py --profile short`): each implementation in its best configuration, "
+         f"Short profile (`collect.py --profile short`): each implementation in its best configurations, "
          f"full model and one block at {' and '.join(s.replace('x', ' × ') for s in SHORT_SHAPES)}, one ncu block "
          f"profile and the model timeline at {PROFILE_SHAPE.replace('x', ' × ')}. Generated by "
          f"`scripts/3_pipeline/report.py` from `results/{slug}/`.", "",
@@ -96,7 +116,7 @@ def build(slug: str, all_S: dict) -> str:
 
     L += ["## Configurations", "",
           table(["implementation", "configuration"],
-                [[NAME[i], best(None, i).what] for i in impls], "ll"), ""]
+                [[NAME[key(c)], c[1].what] for c in cols], "ll"), ""]
 
     # Accuracy
     rs = []
@@ -122,18 +142,20 @@ def build(slug: str, all_S: dict) -> str:
         rs = []
         for m, S in all_S.items():
             for shape in SHORT_SHAPES:
-                vals = {i: ms(S, i, scope, shape) for i in impls}
-                others = [v for i, v in vals.items() if v and i in ("inductor", "xla", "torchax")]
+                vals = {key(c): ms(S, c, scope, shape) for c in cols}
+                others = [v for k, v in vals.items() if v and k.split(":")[0] in OTHERS]
                 cells = []
-                for i in impls:
-                    v = vals[i]
+                for k in vals:
+                    v = vals[k]
                     cells.append("" if v is None else (f"**{v:.2f}**" if v == min(x for x in vals.values() if x) else f"{v:.2f}"))
-                tk, own = vals.get("own_tk"), vals.get("own")
-                owns = [v for v in (own, tk) if v]
-                rs.append([m, shape.replace("x", "×"), *cells,
-                           f(100 * (tk - own) / own, "+.1f") + "%" if tk and own else "",
+                own = vals.get("own")
+                rel = [f(100 * (vals[k] - own) / own, "+.1f") + "%" if vals.get(k) and own else ""
+                       for k in ("own_tk", "own_tk:tk_attention")]
+                owns = [v for k, v in vals.items() if v and k.startswith("own")]
+                rs.append([m, shape.replace("x", "×"), *cells, *rel,
                            f(100 * (min(owns) - min(others)) / min(others), "+.1f") + "%" if owns and others else ""])
-        head = ["model", "shape", *[NAME[i] for i in impls], "own + TK vs own", "best own vs best other"]
+        head = ["model", "shape", *[NAME[key(c)] for c in cols], "own + TK vs own", "own + TK attention vs own",
+                "best own vs best other"]
         keep = [k for k in range(len(head)) if k < 2 or any(r[k] != "" for r in rs)]   # drop empty columns
         L += [f"{'Full model' if scope == 'model' else 'One block'}, median ms (bold: fastest):", "",
               table([head[k] for k in keep], [[r[k] for k in keep] for r in rs]), ""]
@@ -141,10 +163,10 @@ def build(slug: str, all_S: dict) -> str:
     # Kernels and compile time
     rs = []
     for m, S in all_S.items():
-        for i in impls:
-            r, r1 = row(S, i), row(S, i, shape=SHORT_SHAPES[0])
+        for col in cols:
+            r, r1 = row(S, col), row(S, col, shape=SHORT_SHAPES[0])
             if r:
-                rs.append([m, NAME[i], r["kernels"], f(r1["compile_s"] if r1 else None, ".1f"), f(r["compile_s"], ".1f")])
+                rs.append([m, NAME[key(col)], r["kernels"], f(r1["compile_s"] if r1 else None, ".1f"), f(r["compile_s"], ".1f")])
     L += ["## Kernels per call and compile time", "",
           f"Kernels per full-model call at {PROFILE_SHAPE.replace('x', ' × ')} (CUPTI); compile time = first call, cold caches.", "",
           table(["model", "implementation", "kernels", f"compile s, {SHORT_SHAPES[0]}", f"compile s, {PROFILE_SHAPE}"], rs), ""]
@@ -152,14 +174,13 @@ def build(slug: str, all_S: dict) -> str:
     # ncu per block
     rs = []
     for m, S in all_S.items():
-        for i in impls:
-            c = best(S, i)
-            n = S.get(i, {}).get("ncu", {}).get(c.name) if c else None
+        for i, c in cols:
+            n = S.get(i, {}).get("ncu", {}).get(c.name)
             if not n:
                 continue
             t = n["totals"]
             tc = tensor_pct(n)
-            rs.append([m, NAME[i], t["all"]["count"], f(t["matmul_library"]["time_ms"], ".3f"),
+            rs.append([m, NAME[key((i, c))], t["all"]["count"], f(t["matmul_library"]["time_ms"], ".3f"),
                        f(t["generated"]["time_ms"], ".3f"), f(t["all"]["time_ms"], ".3f"),
                        f(t["all"]["dram_MB"], ".0f"), f(tc, ".0f") if tc is not None else "n/a"])
     L += ["## Kernel time per block (ncu)", "",
@@ -172,11 +193,10 @@ def build(slug: str, all_S: dict) -> str:
     # Timeline
     rs = []
     for m, S in all_S.items():
-        for i in impls:
-            c = best(S, i)
-            t = S.get(i, {}).get("timeline", {}).get(c.name, {}).get("model") if c else None
+        for i, c in cols:
+            t = S.get(i, {}).get("timeline", {}).get(c.name, {}).get("model")
             if t:
-                rs.append([m, NAME[i], t["kernels_per_call"], f(t["wall_ms"]), f(t["busy_ms"]), f(t["gaps_ms"]),
+                rs.append([m, NAME[key((i, c))], t["kernels_per_call"], f(t["wall_ms"]), f(t["busy_ms"]), f(t["gaps_ms"]),
                            f(t["mean_gap_us"], ".1f"), f(t["outside_ms"])])
     L += ["## Timeline, full model", "",
           f"{PROFILE_SHAPE.replace('x', ' × ')}, CUPTI, median of 10 calls: busy = kernel time, gaps = GPU idle between "

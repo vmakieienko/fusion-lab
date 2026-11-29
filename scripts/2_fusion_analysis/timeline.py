@@ -36,7 +36,7 @@ def main() -> int:
     parser.add_argument("--model", default="gpt2", help="gpt2 | smollm2 | bert")
     parser.add_argument("--scope", choices=["block", "model"], default="block")
     parser.add_argument("--shape", default="4x512")
-    parser.add_argument("--contestants", nargs="+", choices=CONTESTANTS + ("own_tk",), default=list(CONTESTANTS))
+    parser.add_argument("--contestants", nargs="+", choices=CONTESTANTS + ("torch_compile_cudagraphs", "own_tk", "own_tk_attn"), default=list(CONTESTANTS))
     parser.add_argument("--iters", type=int, default=10)
     parser.add_argument("--warmup", type=int, default=25)
     parser.add_argument("--torch-blas", choices=["default", "cublas", "cublaslt"], default="default")

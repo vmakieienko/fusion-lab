@@ -20,8 +20,8 @@ Two run settings, recorded in machine.json:
   precision  FUSION_LAB_DTYPE=fp32 (default) | bf16 (fusion_lab/precision.py). A bf16 run goes to
              results/<machine>-bf16/, so it never mixes with fp32 results of the same GPU.
   profile    "full" (default): every configuration and analysis trial below. "short": per
-             implementation only its best configuration (all optimizations on, TunableOp for
-             PyTorch's matmuls) at SHORT_SHAPES, plus accuracy, one ncu block profile and the
+             implementation only its best configurations (all optimizations on, TunableOp for
+             PyTorch's matmuls; Config.short) at SHORT_SHAPES, plus accuracy, one ncu block profile and the
              model timeline; no kernel dumps, no Stage 6. For runs on rented GPUs (the H100).
 
 Used by scripts/3_pipeline/collect.py and scripts/3_pipeline/report.py. Nothing here imports
@@ -129,6 +129,9 @@ CONFIGS: dict[str, list[Config]] = {
                ["--torch-blas", "cublaslt"]),
         Config("tunableop", "Inductor TunableOp", "torch_compile", "cuBLASLt with TunableOp: 8 candidates timed per matmul shape",
                TUNABLEOP, ncu=True, timeline=True, short=True),
+        Config("cudagraphs", "Inductor CUDA Graphs", "torch_compile_cudagraphs",
+               "mode=\"reduce-overhead\": CUDA Graphs (one replay per call), cuBLASLt with TunableOp",
+               TUNABLEOP, ncu=True, timeline=True, short=True),
         Config("tunableop64", "Inductor TunableOp-64", "torch_compile", "TunableOp with 64 candidates per shape",
                ["--torch-blas", "cublaslt", "--torch-tunableop", "64"], bench="model"),
         Config("autotune", "Inductor autotune", "torch_compile_autotune",
@@ -158,6 +161,8 @@ CONFIGS: dict[str, list[Config]] = {
         Config("tunableop", "own TK", "own_tk", "own compiler, ThunderKittens GEMMs (bias / GELU epilogues) and attention; "
                "matmuls TK can't tile (vocabulary projections) on cuBLASLt with TunableOp", TUNABLEOP,
                ncu=True, timeline=True, short=True),
+        Config("tk_attention", "own TK attention", "own_tk_attn", "own compiler, ThunderKittens attention only; "
+               "every matmul on cuBLASLt with TunableOp", TUNABLEOP, ncu=True, timeline=True, short=True),
     ],
     "torchax": [
         Config("default", "torchax", "torchax_jit", "the PyTorch model traced through torchax, jax.jit defaults (as XLA)",
@@ -379,7 +384,7 @@ def matmul_names(model: str, impl: str, n_mm: int) -> list[str] | None:
     names = block_matmuls(model)
     if impl == "own" and n_mm == len(names) - 2:
         names = [n for n in names if n not in ("q·kᵀ", "att·v")]
-    if impl == "own_tk" and n_mm == len(names) - 2:
+    if impl == "own_tk" and n_mm == len(names) - 2:            # both TK configurations fuse attention
         names = [n for n in names if n not in ("q·kᵀ", "att·v")]
     trusted = model == "gpt2" or impl in ("eager", "own", "own_tk")
     return names if trusted and n_mm == len(names) else None

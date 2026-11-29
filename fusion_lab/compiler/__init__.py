@@ -9,6 +9,7 @@ NVRTC + launch plan (runtime.py). Shapes are fixed at compile time.
 
 backend="tk" (Stage 7): ThunderKittens GEMMs (with bias / GELU epilogues) and attention on
 Hopper, from the prebuilt library in fusion_lab/compiler/tk; everything else as above.
+backend="tk_attn": ThunderKittens attention only; every matmul stays a cuBLAS library call.
 """
 
 from __future__ import annotations
@@ -114,7 +115,8 @@ def compile(module: torch.nn.Module, example_inputs: tuple, check: bool = False,
     """Compile `module` for the shapes of `example_inputs`. check=True verifies every pass
     against the reference interpreter. `options`: an Options or a spec string (options.py);
     default all optimizations on. `graph`: a graph from capture() to start from (copied).
-    `backend`: "cuda" (generated CUDA C + cuBLAS) or "tk" (ThunderKittens where it applies)."""
+    `backend`: "cuda" (generated CUDA C + cuBLAS), "tk" (ThunderKittens where it applies) or
+    "tk_attn" (ThunderKittens attention, cuBLAS matmuls)."""
     opts = options if isinstance(options, Options) else Options.parse(options)
     t = {}
     t0 = time.perf_counter()
@@ -130,5 +132,5 @@ def compile(module: torch.nn.Module, example_inputs: tuple, check: bool = False,
                   "kernels": sum(s.kind not in ("mm", "bmm") for s in steps),
                   "library_calls": sum(s.kind in ("mm", "bmm") for s in steps),
                   "unique_kernels": exe.unique_kernels, "buffer_MB": round(exe.buffer_bytes / 1e6, 1),
-                  **({"tk_steps": len(exe.tk_specs)} if backend == "tk" else {})})
+                  **({"tk_steps": len(exe.tk_specs)} if backend != "cuda" else {})})
     return Compiled(exe, stats, opts, t)

@@ -21,8 +21,9 @@ Scopes:
 
 Contestants: torch_eager, torch_compile (Inductor, default mode), jax_jit, own_compile (the
 Stage 4 compiler, fusion_lab.compiler), torchax_jit (the PyTorch model through XLA via torchax,
-Stage 5), and opt-in torch_compile_autotune (Inductor
-max-autotune with the small-GPU check bypassed).
+Stage 5), and opt-in: torch_compile_autotune (Inductor max-autotune with the small-GPU check
+bypassed), torch_compile_cudagraphs (Inductor mode="reduce-overhead": CUDA Graphs), own_tk and
+own_tk_attn (the own compiler with ThunderKittens GEMMs and attention, or attention only; Hopper)
 """
 
 from __future__ import annotations
@@ -47,8 +48,9 @@ Runner = Callable[[], None]
 
 CONTESTANTS = ("torch_eager", "torch_compile", "jax_jit", "own_compile", "torchax_jit")
 # Opt-in: Inductor with matmul autotuning forced on. Compiles take minutes per shape.
-# own_tk: the own compiler with ThunderKittens kernels; Hopper GPUs only (Stage 7).
-EXTRA_CONTESTANTS = ("torch_compile_autotune", "own_tk")
+# torch_compile_cudagraphs: Inductor with CUDA Graphs (Stage 7 follow-up).
+# own_tk, own_tk_attn: the own compiler with ThunderKittens kernels; Hopper GPUs only (Stage 7).
+EXTRA_CONTESTANTS = ("torch_compile_autotune", "torch_compile_cudagraphs", "own_tk", "own_tk_attn")
 
 
 def configure_torch_blas(blas: str = "default", tunableop_algos: int = 0) -> None:
@@ -207,9 +209,14 @@ def _inputs(scope: str, batch: int, seq: int, seed: int = 0, model: str = "gpt2"
 def make_runner(contestant: str, scope: str, models: Models, x_np: np.ndarray) -> Runner:
     if contestant.startswith("torch_"):
         module = models.module(scope)
+        cudagraphs = contestant == "torch_compile_cudagraphs"
         if contestant == "torch_compile":
             torch._dynamo.reset()
             module = torch.compile(module, dynamic=False)
+        elif cudagraphs:
+            torch._dynamo.reset()
+            # CUDA Graphs (cudagraph trees): one graph replay per call instead of one launch per kernel.
+            module = torch.compile(module, dynamic=False, mode="reduce-overhead")
         elif contestant == "torch_compile_autotune":
             torch._dynamo.reset()
             force_inductor_gemm_autotune()
@@ -219,13 +226,15 @@ def make_runner(contestant: str, scope: str, models: Models, x_np: np.ndarray) -
 
         @torch.no_grad()
         def run() -> None:
+            if cudagraphs:
+                torch.compiler.cudagraph_mark_step_begin()   # the previous call's output may be overwritten
             module(x)
             torch.cuda.synchronize()
         return run
 
-    if contestant in ("own_compile", "own_tk"):
+    if contestant in ("own_compile", "own_tk", "own_tk_attn"):
         from fusion_lab import compiler
-        backend = "tk" if contestant == "own_tk" else "cuda"
+        backend = {"own_compile": "cuda", "own_tk": "tk", "own_tk_attn": "tk_attn"}[contestant]
 
         module = models.module(scope)
         x = precision.torch_input(x_np)

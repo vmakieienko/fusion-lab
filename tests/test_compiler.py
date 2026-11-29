@@ -91,3 +91,22 @@ def test_options_parse():
     assert o.enabled() == ["attention"] and Options.parse(o.spec()) == o
     with pytest.raises(ValueError):
         Options.parse("+nonsense")
+
+
+@pytest.mark.parametrize("name", MODELS)
+def test_thunderkittens_step_selection(tiny, name):
+    """Which steps the TK backends take (bf16, T a multiple of TK's 128-row tile). Selection
+    is static, so it runs without the library or a Hopper GPU."""
+    import copy
+
+    from fusion_lab.compiler.runtime import tk_select
+    mod = copy.deepcopy(blocks(tiny(name))[0]).to(torch.bfloat16)
+    x = (torch.randn(1, 128, 256, dtype=torch.bfloat16),)
+    _, steps, _, _ = compiler.plan(mod, x, "all", backend="tk")
+    full = tk_select(steps, "tk")
+    attn = tk_select(steps, "tk_attn")
+    assert [steps[i].kind for i in attn] == ["attention"]
+    assert set(attn) < set(full) and all(steps[i].kind == "mm" for i in set(full) - set(attn))
+    assert tk_select(steps, "cuda") == {}
+    with pytest.raises(ValueError):
+        tk_select(steps, "tk_gemm")

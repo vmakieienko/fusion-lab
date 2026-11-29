@@ -5,10 +5,11 @@ fixed-shape input batch, through each implementation and compares its logits wit
 Hugging Face transformers (GPT2LMHeadModel, eager attention, fp32):
 
   eager      PyTorch eager                    attn_impl="manual" and "sdpa"
-  inductor   torch.compile (TorchInductor)    attn_impl="manual" and "sdpa"
+  inductor   torch.compile (TorchInductor)    attn_impl="manual" and "sdpa"; mode="reduce-overhead"
   xla        jax.jit (XLA)
   own        the Stage 4 compiler (fusion_lab.compiler)   attn_impl="manual"
-  own_tk     the own compiler with ThunderKittens kernels (Hopper only, Stage 7)
+  own_tk     the own compiler with ThunderKittens kernels (Hopper only, Stage 7): GEMMs and
+             attention, and attention only (backend "tk_attn")
   torchax    the PyTorch model through XLA via torchax    attn_impl="manual"
 
 Reports max |logits - reference| and the fraction of positions whose argmax agrees.
@@ -121,11 +122,26 @@ def main() -> int:
                     results.append(compare(f"torch.compile ({attn_impl})", precision.to_numpy(out), ref,
                                            args.tol, time.perf_counter() - t0))
                     del compiled, out
+        if "inductor" in args.impl:
+            # CUDA Graphs: the output of a graph replay (third call: warm-up, record, replay).
+            spec.set_attn_impl(model, "manual")
+            torch._dynamo.reset()
+            compiled = torch.compile(model, dynamic=False, mode="reduce-overhead")
+            t0 = time.perf_counter()
+            with torch.no_grad():
+                for _ in range(3):
+                    torch.compiler.cudagraph_mark_step_begin()
+                    out = compiled(idx_t).clone()
+            torch.cuda.synchronize()
+            results.append(compare("torch.compile reduce-overhead (manual)", precision.to_numpy(out), ref,
+                                   args.tol, time.perf_counter() - t0))
+            del compiled, out
         del model
         torch._dynamo.reset()
         torch.cuda.empty_cache()
 
-    for impl, backend, label in (("own", "cuda", "own compiler"), ("own_tk", "tk", "own compiler + TK")):
+    for impl, backend, label in (("own", "cuda", "own compiler"), ("own_tk", "tk", "own compiler + TK"),
+                                 ("own_tk", "tk_attn", "own compiler + TK attention")):
         if impl not in args.impl:
             continue
         from fusion_lab import compiler

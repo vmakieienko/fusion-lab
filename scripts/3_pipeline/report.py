@@ -87,7 +87,7 @@ def main() -> int:
             if subprocess.run(cmd, cwd=P.ROOT).returncode != 0:
                 failed.append(f"{model}/{impl}")
         S = {}
-        for impl in impls:
+        for impl in P.IMPLS:                   # every report there, also ones this GPU can't run (own_tk)
             p = mdir / f"{impl}.json"
             if p.exists():
                 S[impl] = json.loads(p.read_text())

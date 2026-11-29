@@ -12,6 +12,7 @@
 - Everything runs on PyTorch's current stream.
 - backend="tk" (Stage 7, Hopper): matmuls and fused attention that ThunderKittens can tile run
   as TK kernels from a prebuilt library (fusion_lab/compiler/tk); the rest as above.
+  backend="tk_attn": only the fused attention runs on ThunderKittens; matmuls stay on cuBLAS.
 """
 
 from __future__ import annotations
@@ -54,6 +55,34 @@ def nvrtc_compile(source: str) -> bytes:
     return cubin
 
 
+def tk_select(steps: list[Step], backend: str) -> dict[int, object]:
+    """Steps ThunderKittens takes (static: shapes, strides, dtype), as step index -> spec.
+    backend "tk": matmuls it can tile and fused attention; "tk_attn": attention only, every
+    matmul stays on cuBLAS; "cuda": none."""
+    if backend not in ("cuda", "tk", "tk_attn"):
+        raise ValueError(f"backend {backend!r}: cuda, tk or tk_attn")
+    if backend == "cuda":
+        return {}
+    from fusion_lab.compiler import tk
+    out = {}
+    for i, s in enumerate(steps):
+        node = s.roots[0]
+        if s.kind == "mm" and backend == "tk":
+            spec = tk.gemm_spec(node, [_operand(x) for x in node.inputs])
+        elif s.kind == "attention":
+            spec = tk.attention_spec(node)
+        else:
+            spec = None
+        if spec is not None:
+            out[i] = spec
+    return out
+
+
+def _operand(n: Node):
+    base, shape, strides, offset = _single_view(n)
+    return base.id, shape, strides, offset
+
+
 class Executable:
     def __init__(self, g: Graph, steps: list[Step], materialized: set[int], opts: Options = Options(),
                  backend: str = "cuda"):
@@ -63,18 +92,10 @@ class Executable:
         t0 = time.perf_counter()
 
         # TK backend: which steps ThunderKittens takes (static: shapes, strides, dtype).
-        self.tk_specs: dict[int, object] = {}       # step index -> tk.GemmSpec | tk.AttentionSpec
-        if backend == "tk":
+        self.tk_specs = tk_select(steps, backend)   # step index -> tk.GemmSpec | tk.AttentionSpec
+        if self.tk_specs:
             from fusion_lab.compiler import tk
             tk.load()
-            for i, s in enumerate(steps):
-                node = s.roots[0]
-                spec = (tk.gemm_spec(node, [self._operand(x) for x in node.inputs]) if s.kind == "mm"
-                        else tk.attention_spec(node) if s.kind == "attention" else None)
-                if spec is not None:
-                    self.tk_specs[i] = spec
-        elif backend != "cuda":
-            raise ValueError(f"backend {backend!r}: cuda or tk")
 
         # Generate, deduplicate by body, compile one module.
         self.kernels = []                       # per generated step: dict(source, grid, block, ...)
@@ -200,8 +221,7 @@ class Executable:
         return s.reads(materialized)
 
     def _operand(self, n: Node):
-        base, shape, strides, offset = _single_view(n)
-        return base.id, shape, strides, offset
+        return _operand(n)
 
     def _tensor(self, nid: int, env: dict[int, torch.Tensor]) -> torch.Tensor:
         return env[nid] if nid in env else self.buffers[nid]

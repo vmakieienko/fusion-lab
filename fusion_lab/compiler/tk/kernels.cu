@@ -253,7 +253,7 @@ void attention_fwd(const __grid_constant__ att_globals g) {
             warp::mul(max_last_scaled, max_last_scaled, g.scale_log2);
             warpgroup::mma_async_wait();
             if constexpr (CAUSAL) {
-                if (kv * (ATT_KV_ROWS / 16) + (ATT_KV_ROWS / 16 - 1) > q_blk) {    // tile reaches past the diagonal
+                if (kv * (ATT_KV_ROWS / 16) + (ATT_KV_ROWS / 16 - 1) >= q_blk) {   // tile reaches the diagonal
                     #pragma unroll
                     for (int j = 0; j < ATT_KV_ROWS / 16; j++) {
                         const int k_blk = kv * (ATT_KV_ROWS / 16) + j;

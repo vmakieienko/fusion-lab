@@ -296,7 +296,11 @@ H100 (needs the remote setup below).
 - **Remote runs on a rented H100: first real run.** `scripts/remote/gcp_h100.sh` runs the whole
   pipeline on a Google Cloud Spot VM (`a3-highgpu-1g`, 1× H100 80GB) and copies the results back;
   usage is in the script's header. Written but not yet run against GCP. Open points:
-  - waiting for the quota (`PREEMPTIBLE_NVIDIA_H100_GPUS` and `GPUS_ALL_REGIONS`, both 1)
+  - quota (project `fusion-lab-516119`, requested 2026-11-28): `GPUS_ALL_REGIONS` = 1 granted;
+    `PREEMPTIBLE_NVIDIA_H100_GPUS` = 1 granted in europe-west1, denied in europe-north1 (the
+    cheapest Spot zone). Until europe-north1 is granted, run with `REGIONS=europe-west1`
+    (Spot ~$6.17/h list; Flex-start ~$4.71/h). Status:
+    `gcloud beta quotas preferences list --project=fusion-lab-516119`
   - check on the first run: the Deep Learning VM image family it picks, gVNIC and `pd-balanced`
     on A3, that the driver reload opens the performance counters for `ncu`, the CUDA/`nvcc`
     version (TK needs 12.8+), how long the full pipeline takes and what it costs

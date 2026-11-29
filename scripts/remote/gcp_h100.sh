@@ -175,7 +175,9 @@ setup() {
     # The Deep Learning VM may still be installing the driver on first boot.
     rssh 'for i in $(seq 60); do nvidia-smi >/dev/null 2>&1 && break; sleep 10; done; nvidia-smi'
     rssh 'command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh'
-    rssh 'command -v gcc >/dev/null || (sudo apt-get update -q && sudo apt-get install -yq build-essential)'
+    # gcc and Python's headers: Triton (Inductor) compiles a small C module against Python.h.
+    rssh 'command -v gcc >/dev/null && [ -f /usr/include/python3.12/Python.h ] ||
+          (sudo apt-get update -q && sudo DEBIAN_FRONTEND=noninteractive apt-get install -yq build-essential python3-dev)'
 
     # Nsight Compute needs the GPU performance counters, which the driver restricts to root by
     # default. Open them to all users; this needs a driver reload, or a reboot if that fails.

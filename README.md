@@ -167,6 +167,19 @@ Design, build and status: [docs/7_thunderkittens/design.md](docs/7_thunderkitten
   CUDA Graphs (`mode="reduce-overhead"`), both measured on the H100 and the latter also on the
   GTX 1660 Ti
 
+### Stage 8 — Verified kernel optimization (planned)
+
+An LLM agent rewrites a generated kernel for speed; a rewrite is accepted only if an equivalence
+checker ([Volta](https://github.com/willtunnels/volta)) proves its PTX equivalent to a reference
+kernel, then the pipeline checks accuracy and timing. First target: the fused attention kernel
+(4 × 4 register tiles today). Context, tools, steps and pitfalls:
+[docs/8_verified_optimization/plan.md](docs/8_verified_optimization/plan.md).
+
+- [ ] Build Volta; dump the own compiler's attention kernel as PTX (NVRTC)
+- [ ] Naive single-kernel reference; first `volta compare` at T = 64, plus a negative test
+- [ ] 8 × 8 register tiles: measure, then check with Volta
+- [ ] Agent loop: candidate source → PTX → Volta → accuracy → timing → feedback
+
 ## Results
 
 GTX 1660 Ti, fp32: **[conclusions across all three models](docs/conclusions.md)**, from the generated
@@ -343,6 +356,7 @@ the fastest kernels but is launch-bound. Next steps are in the Stage 7 findings.
 - **Stage 7 follow-ups** ([findings](docs/7_thunderkittens/findings.md#next-steps-by-expected-gain)):
   the own compiler's step list launched as a CUDA Graph (it is launch-bound with TK attention);
   faster row kernels for HBM3; TK GEMM tuning.
+- **Stage 8:** verified kernel optimization, see [plan](docs/8_verified_optimization/plan.md).
 - **Remote runs:** optionally, register the VM as a GitHub self-hosted runner and start runs
   from Actions.
 

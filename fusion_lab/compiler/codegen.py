@@ -491,6 +491,8 @@ extern "C" __global__ void __launch_bounds__(256) KERNEL(PARAMS) {
         for (int cc = 0; cc < 4; ++cc) s[r][cc] = fmaf(av[r], cv[cc], s[r][cc]);
     }
 
+    // Every float op is an explicit fmaf or __f*_rn: ptxas may not contract or reorder them, so the
+    // PTX fixes the rounding and a bit-exact equivalence check of the PTX covers the SASS.
     // No -inf anywhere, so the equivalence checker (Volta) can reason about the kernel: masked keys
     // are left out of the max and get p = 0, and the first tile starts the running max and sum
     // instead of rescaling from -inf. Bit-identical to masking with -inf.
@@ -501,7 +503,7 @@ extern "C" __global__ void __launch_bounds__(256) KERNEL(PARAMS) {
       const int i = q0 + ty * 4 + r;
       bool has = !diag || k0 + tx * 4 <= i;      // this lane holds at least one unmasked key
       #pragma unroll
-      for (int cc = 0; cc < 4; ++cc) s[r][cc] *= SCALE;
+      for (int cc = 0; cc < 4; ++cc) s[r][cc] = __fmul_rn(s[r][cc], SCALE);
       float mx = s[r][0];
       #pragma unroll
       for (int cc = 1; cc < 4; ++cc)
@@ -514,17 +516,17 @@ extern "C" __global__ void __launch_bounds__(256) KERNEL(PARAMS) {
         has = has || o_has;
       }
       const float m_new = kt == 0 ? mx : fmaxf(m[r], mx);
-      const float corr = kt == 0 ? 0.f : expf(m[r] - m_new);
+      const float corr = kt == 0 ? 0.f : expf(__fsub_rn(m[r], m_new));
       float sum = 0.f;
       #pragma unroll
       for (int cc = 0; cc < 4; ++cc) {
-        p[r][cc] = !diag || k0 + tx * 4 + cc <= i ? expf(s[r][cc] - m_new) : 0.f;
-        sum += p[r][cc];
+        p[r][cc] = !diag || k0 + tx * 4 + cc <= i ? expf(__fsub_rn(s[r][cc], m_new)) : 0.f;
+        sum = __fadd_rn(sum, p[r][cc]);
       }
-      l[r] = l[r] * corr + sum;                  // this thread's partial row sum
+      l[r] = fmaf(l[r], corr, sum);              // this thread's partial row sum
       m[r] = m_new;
       #pragma unroll
-      for (int cc = 0; cc < 4; ++cc) o[r][cc] *= corr;
+      for (int cc = 0; cc < 4; ++cc) o[r][cc] = __fmul_rn(o[r][cc], corr);
     }
 
     __syncthreads();                            // everyone done reading Ks
@@ -557,10 +559,11 @@ extern "C" __global__ void __launch_bounds__(256) KERNEL(PARAMS) {
   for (int r = 0; r < 4; ++r) {
     float lt = l[r];
     #pragma unroll
-    for (int off = 8; off > 0; off >>= 1) lt += __shfl_xor_sync(0xffffffff, lt, off);
+    for (int off = 8; off > 0; off >>= 1) lt = __fadd_rn(lt, __shfl_xor_sync(0xffffffff, lt, off));
     const float inv = 1.f / lt;
     st4(out + (q0 + ty * 4 + r) * OST + tx * 4,
-        make_float4(o[r][0] * inv, o[r][1] * inv, o[r][2] * inv, o[r][3] * inv));
+        make_float4(__fmul_rn(o[r][0], inv), __fmul_rn(o[r][1], inv), __fmul_rn(o[r][2], inv),
+                    __fmul_rn(o[r][3], inv)));
   }
 }
 """

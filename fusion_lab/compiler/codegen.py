@@ -462,7 +462,7 @@ extern "C" __global__ void __launch_bounds__(256) KERNEL(PARAMS) {
 
   float o[4][4] = {}, m[4], l[4];
   #pragma unroll
-  for (int r = 0; r < 4; ++r) { m[r] = NEG_INF; l[r] = 0.f; }
+  for (int r = 0; r < 4; ++r) { m[r] = 0.f; l[r] = 0.f; }   // m is set on the first tile
 
   const int n_kt = CAUSAL ? qt + 1 : NQT;
   for (int kt = 0; kt < n_kt; ++kt) {
@@ -491,25 +491,36 @@ extern "C" __global__ void __launch_bounds__(256) KERNEL(PARAMS) {
         for (int cc = 0; cc < 4; ++cc) s[r][cc] = fmaf(av[r], cv[cc], s[r][cc]);
     }
 
+    // No -inf anywhere, so the equivalence checker (Volta) can reason about the kernel: masked keys
+    // are left out of the max and get p = 0, and the first tile starts the running max and sum
+    // instead of rescaling from -inf. Bit-identical to masking with -inf.
+    const bool diag = CAUSAL && kt == qt;       // only the diagonal tile has masked keys
     float p[4][4];
     #pragma unroll
     for (int r = 0; r < 4; ++r) {
       const int i = q0 + ty * 4 + r;
-      float mx = NEG_INF;
+      bool has = !diag || k0 + tx * 4 <= i;      // this lane holds at least one unmasked key
       #pragma unroll
-      for (int cc = 0; cc < 4; ++cc) {
-        float x = s[r][cc] * SCALE;
-        if (CAUSAL && k0 + tx * 4 + cc > i) x = NEG_INF;
-        s[r][cc] = x;
-        mx = fmaxf(mx, x);
+      for (int cc = 0; cc < 4; ++cc) s[r][cc] *= SCALE;
+      float mx = s[r][0];
+      #pragma unroll
+      for (int cc = 1; cc < 4; ++cc)
+        if (!diag || k0 + tx * 4 + cc <= i) mx = fmaxf(mx, s[r][cc]);
+      #pragma unroll
+      for (int off = 8; off > 0; off >>= 1) {    // lane tx = 0 always has key k0 <= i
+        const float o_mx = __shfl_xor_sync(0xffffffff, mx, off);
+        const bool o_has = __shfl_xor_sync(0xffffffff, (int)has, off);
+        mx = has ? (o_has ? fmaxf(mx, o_mx) : mx) : o_mx;
+        has = has || o_has;
       }
-      #pragma unroll
-      for (int off = 8; off > 0; off >>= 1) mx = fmaxf(mx, __shfl_xor_sync(0xffffffff, mx, off));
-      const float m_new = fmaxf(m[r], mx);       // finite: key 0 <= every query row
-      const float corr = expf(m[r] - m_new);
+      const float m_new = kt == 0 ? mx : fmaxf(m[r], mx);
+      const float corr = kt == 0 ? 0.f : expf(m[r] - m_new);
       float sum = 0.f;
       #pragma unroll
-      for (int cc = 0; cc < 4; ++cc) { p[r][cc] = expf(s[r][cc] - m_new); sum += p[r][cc]; }
+      for (int cc = 0; cc < 4; ++cc) {
+        p[r][cc] = !diag || k0 + tx * 4 + cc <= i ? expf(s[r][cc] - m_new) : 0.f;
+        sum += p[r][cc];
+      }
       l[r] = l[r] * corr + sum;                  // this thread's partial row sum
       m[r] = m_new;
       #pragma unroll

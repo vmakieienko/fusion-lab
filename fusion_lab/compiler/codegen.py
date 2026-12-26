@@ -584,5 +584,6 @@ def attention_kernel(n: Node, params, decl, ins, outs) -> dict:
     for key in subs:
         src = re.sub(rf"\b{key}\b", str(subs[key]), src)
     shared = 3 * ATTN_TILE * ATTN_LD * 4
-    return {"source": src, "grid": (T // ATTN_TILE, B * H, 1), "block": (256, 1, 1), "shared": shared,
+    block = int(re.search(r"__launch_bounds__\((\d+)\)", src).group(1))  # the template picks its block size
+    return {"source": src, "grid": (T // ATTN_TILE, B * H, 1), "block": (block, 1, 1), "shared": shared,
             "inputs": ins, "outputs": outs}

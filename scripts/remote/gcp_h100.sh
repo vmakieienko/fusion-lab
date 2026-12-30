@@ -11,6 +11,13 @@
 #   scripts/remote/gcp_h100.sh down    delete the VM
 #   scripts/remote/gcp_h100.sh status  show the VM, if any
 #   scripts/remote/gcp_h100.sh prices  hourly list prices per zone (scripts/remote/gcp_prices.py)
+#   scripts/remote/gcp_h100.sh image   the Deep Learning VM image `up` would boot (family and name)
+#   scripts/remote/gcp_h100.sh sh CMD | put DIR FILE... | get FILE DIR | alive
+#                                      the transport other drivers use (volta-proved-kernels)
+#
+# TARGET=docker: the same commands against a local container made from that exact image
+# (scripts/remote/docker_vm.sh), on the local GPU and for free. A paid `up` (TARGET=gcp) refuses to
+# start until such a rehearsal passed for the code it ships (scripts/remote/rehearse.sh).
 #
 # What gets shipped: the committed HEAD (as a git bundle, so the pipeline records the commit),
 # the local results/<machine>/ folder, if there is one, and the prebuilt ThunderKittens library
@@ -54,6 +61,9 @@
 #   QUICK=1        pass --quick to collect.py (skip forced Inductor autotuning; full profile)
 #   FRESH=1        ignore the committed results/<machine> on the VM: a new run from scratch. Move the
 #                  local results/<machine> aside first; on a resume it holds the run's partial results.
+#   IMPLS          implementations for `run` (default: all of each model)
+#   TARGET         gcp (default) | docker
+#   SKIP_REHEARSAL=1  start a paid VM without a passed rehearsal (not recommended)
 #   RETRY_FAILED=1 pass --retry-failed to collect.py: re-run trials that failed in an earlier run
 #                  (by default they are skipped; interrupted trials always run again)
 
@@ -72,6 +82,9 @@ MACHINE_TYPE=a3-highgpu-1g
 STATE="$ROOT/.remote-gcp"          # remembers the zone of the current VM (git-ignored)
 REMOTE_DIR=fusion-lab
 PROVISIONING=${PROVISIONING:-flex}
+TARGET=${TARGET:-gcp}
+[[ $TARGET == gcp || $TARGET == docker ]] || { echo "TARGET must be gcp or docker" >&2; exit 1; }
+REHEARSAL_DIR=${REHEARSAL_DIR:-$HOME/.cache/fusion-lab-rehearsal}   # stamps of passed rehearsals
 FLEX_WAIT=${FLEX_WAIT:-30m}
 PROFILE=${PROFILE:-short}
 DTYPE=${DTYPE:-bf16}
@@ -80,15 +93,50 @@ log() { printf '\033[1m[gcp_h100]\033[0m %s\n' "$*" >&2; }
 die() { log "error: $*"; exit 1; }
 
 zone() {
+    [[ $TARGET == docker ]] && { echo docker; return; }
     [[ -n ${ZONE:-} ]] && { echo "$ZONE"; return; }
     [[ -f $STATE ]] && { cat "$STATE"; return; }
     die "no VM known; run '$0 up' first (or set ZONE)"
 }
 
+# Transport. vm_sh CMD runs CMD on the VM as `ssh host CMD` does (the user's shell, stdin passed
+# through); vm_put DIR FILE... copies local files into DIR (relative to the VM home); vm_get FILE DIR
+# copies one file back. TARGET=docker does the same with `docker exec` as the same user.
+vm_sh() {
+    if [[ $TARGET == docker ]]; then
+        docker exec -i -u "$USER" -w "/home/$USER" -e HOME="/home/$USER" -e USER="$USER" "$VM_NAME" bash -c "$1"
+    else
+        gcloud compute ssh "$VM_NAME" --zone "$(zone)" --quiet \
+            --ssh-flag=-oServerAliveInterval=30 --ssh-flag=-oServerAliveCountMax=10 --command "$1"
+    fi
+}
+vm_put() {
+    local dir=$1 f; shift
+    if [[ $TARGET == docker ]]; then
+        for f in "$@"; do
+            tar -C "$(dirname "$f")" -cf - "$(basename "$f")" | vm_sh "mkdir -p $dir && tar -C $dir -xf -"
+        done
+    else
+        gcloud compute scp --zone "$(zone)" --quiet "$@" "$VM_NAME:$dir/"
+    fi
+}
+vm_get() {
+    if [[ $TARGET == docker ]]; then
+        vm_sh "cat $1" > "$2/$(basename "$1")"
+    else
+        gcloud compute scp --zone "$(zone)" --quiet "$VM_NAME:$1" "$2/"
+    fi
+}
+vm_alive() {  # the VM exists and runs
+    if [[ $TARGET == docker ]]; then
+        [[ $(docker inspect -f '{{.State.Running}}' "$VM_NAME" 2>/dev/null) == true ]]
+    else
+        gcloud compute instances describe "$VM_NAME" --zone "$(zone)" --format='value(status)' 2>/dev/null | grep -q RUNNING
+    fi
+}
+
 rssh() {  # rssh CMD: run CMD on the VM in a login shell
-    gcloud compute ssh "$VM_NAME" --zone "$(zone)" --quiet \
-        --ssh-flag=-oServerAliveInterval=30 --ssh-flag=-oServerAliveCountMax=10 \
-        --command "bash -lc $(printf '%q' "export PATH=\$HOME/.local/bin:/usr/local/cuda/bin:\$PATH; $1")"
+    vm_sh "bash -lc $(printf '%q' "export PATH=\$HOME/.local/bin:/usr/local/cuda/bin:\$PATH; $1")"
 }
 
 wait_ssh() {
@@ -114,7 +162,35 @@ image_family() {
     echo "$fam"
 }
 
+image_name() {  # the image the family points to now; images are rebuilt every few weeks
+    gcloud compute images describe-from-family "$1" --project "$IMAGE_PROJECT" --format='value(name)'
+}
+
+# A paid VM starts only after a rehearsal in the docker copy of the same image passed for the code
+# shipped: REHEARSAL_KEY (set by the driver that ships; default this repository's HEAD) plus the image.
+rehearsal_key() {
+    echo "${REHEARSAL_KEY:-fl-$(git -C "$ROOT" rev-parse --short=12 HEAD)}_$1"
+}
+require_rehearsal() {
+    [[ ${SKIP_REHEARSAL:-0} == 1 ]] && { log "warning: SKIP_REHEARSAL=1, no rehearsal checked"; return; }
+    local key; key=$(rehearsal_key "$1")
+    [[ -f $REHEARSAL_DIR/$key.ok ]] && { log "rehearsal passed: $key"; return; }
+    die "no passed rehearsal for $key: run scripts/remote/rehearse.sh first (or SKIP_REHEARSAL=1)"
+}
+
+docker_up() {
+    local img; img=$("$ROOT/scripts/remote/docker_vm.sh" image)
+    docker rm -f "$VM_NAME" >/dev/null 2>&1 || true
+    log "starting container $VM_NAME from $img"
+    # DOCKER_RUN_ARGS: extra `docker run` arguments, e.g. cache mounts (rehearse.sh)
+    # shellcheck disable=SC2086
+    docker run -d --init --gpus all --name "$VM_NAME" ${DOCKER_RUN_ARGS:-} "$img" sleep infinity >/dev/null
+    wait_ssh
+    setup
+}
+
 cmd_up() {
+    [[ $TARGET == docker ]] && { docker_up; return; }
     local project fam zones z
     project=$(gcloud config get-value project 2>/dev/null)
     [[ -n $project ]] || die "no default project: gcloud config set project <id>"
@@ -126,7 +202,9 @@ cmd_up() {
                     --reservation-affinity none --request-valid-for-duration "$FLEX_WAIT") ;;
         *) die "PROVISIONING must be flex or spot" ;;
     esac
-    log "project $project, image $IMAGE_PROJECT/$fam, $PROVISIONING, max run $MAX_RUN"
+    local img; img=$(image_name "$fam")
+    require_rehearsal "$img"
+    log "project $project, image $IMAGE_PROJECT/$fam ($img), $PROVISIONING, max run $MAX_RUN"
 
     if [[ -n ${ZONE:-} ]]; then
         zones=$ZONE
@@ -151,7 +229,7 @@ cmd_up() {
             "${prov[@]}" \
             --max-run-duration "$MAX_RUN" \
             --maintenance-policy TERMINATE \
-            --image-family "$fam" --image-project "$IMAGE_PROJECT" \
+            --image "$img" --image-project "$IMAGE_PROJECT" \
             --boot-disk-size "${DISK_GB}GB" --boot-disk-type pd-balanced \
             --network-interface=network=default,nic-type=GVNIC \
             --metadata install-nvidia-driver=True \
@@ -183,7 +261,9 @@ setup() {
 
     # Nsight Compute needs the GPU performance counters, which the driver restricts to root by
     # default. Open them to all users; this needs a driver reload, or a reboot if that fails.
-    if ! rssh 'grep -q "RmProfilingAdminOnly: 0" /proc/driver/nvidia/params'; then
+    if [[ $TARGET == docker ]]; then
+        log "docker: performance counters follow the host driver"
+    elif ! rssh 'grep -q "RmProfilingAdminOnly: 0" /proc/driver/nvidia/params'; then
         log "opening GPU performance counters to non-root users"
         rssh 'echo "options nvidia NVreg_RestrictProfilingToAdminUsers=0" | sudo tee /etc/modprobe.d/nvidia-profiling.conf >/dev/null'
         if ! rssh 'sudo systemctl stop nvidia-persistenced 2>/dev/null; sudo modprobe -r nvidia_uvm nvidia_drm nvidia_modeset nvidia && sudo modprobe nvidia && sudo modprobe nvidia_uvm'; then
@@ -215,7 +295,7 @@ ship() {
     git -C "$ROOT" bundle create "$tmp/repo.bundle" HEAD ${branch:+"$branch"} >/dev/null 2>&1 \
         || die "git bundle failed (a shallow clone? run: git fetch --unshallow)"
     log "shipping $(git -C "$ROOT" rev-parse --short HEAD) and local results"
-    gcloud compute scp --zone "$(zone)" --quiet "$tmp/repo.bundle" "$VM_NAME:repo.bundle"
+    vm_put . "$tmp/repo.bundle"
     rm -rf "$tmp"
     rssh "set -e; rm -rf $REMOTE_DIR.new; git clone -q repo.bundle $REMOTE_DIR.new;
           if [ -d $REMOTE_DIR/results ]; then cp -a $REMOTE_DIR/results/. $REMOTE_DIR.new/results/; fi;
@@ -225,7 +305,7 @@ ship() {
     if [[ -f $ROOT/build/tk/libfl_tk_sm90a.so ]]; then
         log "shipping build/tk ($(python3 -c "import json; print(json.load(open('$ROOT/build/tk/build.json'))['nvcc'])" 2>/dev/null))"
         tar -C "$ROOT" -czf - build/tk \
-            | gcloud compute ssh "$VM_NAME" --zone "$(zone)" --quiet --command "tar -C $REMOTE_DIR -xzf -"
+            | vm_sh "tar -C $REMOTE_DIR -xzf -"
     fi
     rssh "$(remote_env) cd $REMOTE_DIR && uv run scripts/7_thunderkittens/build_tk.py --ensure" >&2 \
         || log "warning: no usable ThunderKittens library; own_tk trials will fail"
@@ -239,7 +319,7 @@ ship() {
     fi
     if [[ -d $ROOT/results/$slug ]]; then
         tar -C "$ROOT" -czf - "results/$slug" \
-            | gcloud compute ssh "$VM_NAME" --zone "$(zone)" --quiet --command "tar -C $REMOTE_DIR -xzf -"
+            | vm_sh "tar -C $REMOTE_DIR -xzf -"
     fi
     echo "$slug"
 }
@@ -249,8 +329,7 @@ cmd_fetch() {
     [[ -n $slug ]] || slug=$(machine_slug)
     [[ $slug =~ ^[a-z0-9-]+$ ]] || die "bad machine name '$slug'"
     log "fetching results/$slug and docs/report/$slug"
-    gcloud compute ssh "$VM_NAME" --zone "$(zone)" --quiet \
-        --command "cd $REMOTE_DIR && d=\$(ls -d results/$slug docs/report/$slug 2>/dev/null); tar -czf - \${d:--T /dev/null}" \
+    vm_sh "cd $REMOTE_DIR && d=\$(ls -d results/$slug docs/report/$slug 2>/dev/null); tar -czf - \${d:--T /dev/null}" \
         | tar -C "$ROOT" -xzf -
 }
 
@@ -273,7 +352,7 @@ cmd_run() {
     log "machine $slug, models: $models"
     for model in $models; do
         local impls
-        impls=$(rssh "cd $REMOTE_DIR && uv run --quiet python -c 'from fusion_lab import pipeline as P; print(*P.impls(\"$model\"))'" | tail -1)
+        impls=${IMPLS:-$(rssh "cd $REMOTE_DIR && uv run --quiet python -c 'from fusion_lab import pipeline as P; print(*P.impls(\"$model\"))'" | tail -1)}
         for impl in $impls; do
             log "collect: $model / $impl ($PROFILE, $DTYPE)"
             rssh "$(remote_env) cd $REMOTE_DIR && uv run scripts/3_pipeline/collect.py --model $model --impl $impl ${quick[*]}" \
@@ -297,6 +376,11 @@ cmd_exec() {
 }
 
 cmd_down() {
+    if [[ $TARGET == docker ]]; then
+        log "removing container $VM_NAME"
+        docker rm -f "$VM_NAME" >/dev/null 2>&1 || true
+        return 0
+    fi
     [[ -n ${ZONE:-} || -f $STATE ]] || { log "no VM to delete"; return 0; }
     local z; z=$(zone)
     log "deleting $VM_NAME in $z"
@@ -322,7 +406,14 @@ case ${1:-all} in
     run) cmd_run ;;
     exec) shift; [[ ${1:-} == -- ]] && shift; cmd_exec "$@" ;;
     fetch) cmd_fetch ;;
-    ssh) gcloud compute ssh "$VM_NAME" --zone "$(zone)" ;;
+    ssh) if [[ $TARGET == docker ]]; then docker exec -it -u "$USER" -w "/home/$USER" "$VM_NAME" bash -l
+         else gcloud compute ssh "$VM_NAME" --zone "$(zone)"; fi ;;
+    image) fam=$(image_family); echo "$fam $(image_name "$fam")" ;;
+    rehearsal-key) rehearsal_key "$2" ;;
+    sh) vm_sh "$2" ;;
+    put) shift; vm_put "$@" ;;
+    get) vm_get "$2" "$3" ;;
+    alive) vm_alive ;;
     down) cmd_down ;;
     status) cmd_status ;;
     prices) shift; python3 "$ROOT/scripts/remote/gcp_prices.py" --machine-type "$MACHINE_TYPE" "$@" ;;

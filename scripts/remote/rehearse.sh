@@ -35,7 +35,7 @@ cache_args() {
 clone() {  # clone REPO DEST: a fresh clone of REPO's committed HEAD
     rm -rf "$2"
     git clone -q "$1" "$2"
-    git -C "$2" checkout -q --detach "$(git -C "$1" rev-parse HEAD)"
+    git -C "$2" -c advice.detachedHead=false checkout -q --detach "$(git -C "$1" rev-parse HEAD)"
 }
 
 # check_trials CLONE SLUG: the pipeline wrote ok trials for the clone's commit

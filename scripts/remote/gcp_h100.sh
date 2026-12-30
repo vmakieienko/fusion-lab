@@ -52,6 +52,8 @@
 #   PROFILE        short (default) | full: collect.py --profile (full: every configuration, hours)
 #   DTYPE          bf16 (default) | fp32: FUSION_LAB_DTYPE; results go to results/<gpu>[-bf16]/
 #   QUICK=1        pass --quick to collect.py (skip forced Inductor autotuning; full profile)
+#   FRESH=1        ignore the committed results/<machine> on the VM: a new run from scratch. Move the
+#                  local results/<machine> aside first; on a resume it holds the run's partial results.
 #   RETRY_FAILED=1 pass --retry-failed to collect.py: re-run trials that failed in an earlier run
 #                  (by default they are skipped; interrupted trials always run again)
 
@@ -229,6 +231,12 @@ ship() {
         || log "warning: no usable ThunderKittens library; own_tk trials will fail"
     # Results collected here before (e.g. before a preemption) go back, so finished trials are skipped.
     local slug; slug=$(machine_slug)
+    # FRESH=1: drop the committed results/<machine> from the VM's copy, so only results shipped from
+    # here count (none on a fresh start; a preempted run's partial results on a resume).
+    if [[ ${FRESH:-0} == 1 ]]; then
+        log "FRESH=1: committed results/$slug removed on the VM"
+        rssh "rm -rf $REMOTE_DIR/results/$slug $REMOTE_DIR/docs/report/$slug"
+    fi
     if [[ -d $ROOT/results/$slug ]]; then
         tar -C "$ROOT" -czf - "results/$slug" \
             | gcloud compute ssh "$VM_NAME" --zone "$(zone)" --quiet --command "tar -C $REMOTE_DIR -xzf -"

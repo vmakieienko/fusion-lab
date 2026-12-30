@@ -1,5 +1,6 @@
 {
   "config": {
+    "model": "gpt2",
     "scope": "block",
     "shape": "4x512",
     "contestants": [
@@ -12,23 +13,23 @@
     "xla_flags": "",
     "tag": "",
     "trace": "None",
-    "out": "results/gtx-1660-ti/raw/own/timeline_tunableop_block.json",
+    "out": "results/gtx-1660-ti/gpt2/raw/own/timeline_tunableop_block.json",
     "XLA_FLAGS": ""
   },
   "results": {
     "own_compile": {
       "kernels_per_call": 9,
-      "wall_ms": 7.292048496310599,
-      "span_ms": 7.081246999999999,
-      "busy_ms": 6.9279920000000015,
-      "gaps_ms": 0.10256999999999783,
-      "outside_ms": 0.19715350402547882,
-      "largest_gap_ms": 0.10933800000000338,
+      "wall_ms": 11.325841995130759,
+      "span_ms": 11.207555999999997,
+      "busy_ms": 11.128982000000011,
+      "gaps_ms": 0.07796599999999287,
+      "outside_ms": 0.12179749379664973,
+      "largest_gap_ms": 0.08236699999999837,
       "largest_gap_between": [
         "own_row_ln_1_0",
-        "volta_sgemm_128x128_tn"
+        "void magma_sgemmEx_kernel<float, float, float, true, false, 6, 4, 6, 3, 4>(int, int, int, BatchedTensor, int, BatchedTensor, int, BatchedTensor, int, BatchedTensor, int, int, int, float const*, float const*, float, float, int, cublasLtEpilogue_t, int, void const*, long)"
       ],
-      "mean_gap_us": 12.82124999999973
+      "mean_gap_us": 9.74574999999911
     }
   }
 }

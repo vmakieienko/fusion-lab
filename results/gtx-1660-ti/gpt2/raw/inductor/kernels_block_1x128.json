@@ -19,7 +19,7 @@
       "name": "extern_kernels.bmm",
       "kind": "library call",
       "nodes": "linear, split, view, q_1, matmul, view_1, k_1, transpose_3",
-      "aten": "aten.view, aten.split, aten.transpose, aten.bmm"
+      "aten": "aten._unsafe_view, aten.split, aten.view, aten.transpose, aten.bmm"
     },
     {
       "name": "triton_per_fused__softmax_bitwise_not_masked_fill_mul_prepare_softmax_online_slice_view_1",
@@ -31,7 +31,7 @@
       "name": "extern_kernels.bmm",
       "kind": "library call",
       "nodes": "linear, split, getitem_3, invert, att_1, matmul, att, att_2, y, view_2, v_1",
-      "aten": "aten.view, aten.split, aten.slice, aten.bitwise_not, aten.masked_fill, aten.mul, aten._softmax, aten.transpose, aten.bmm"
+      "aten": "aten._unsafe_view, aten.split, aten.slice, aten.bitwise_not, aten.masked_fill, aten.view, aten.mul, aten._softmax, aten.transpose, aten.bmm"
     },
     {
       "name": "triton_poi_fused_clone_transpose_view_2",
@@ -46,34 +46,34 @@
       "aten": "aten.view, aten.transpose, aten.clone, aten.t, aten.addmm"
     },
     {
-      "name": "triton_per_fused_add_addmm_native_layer_norm_view_3",
+      "name": "triton_per_fused__unsafe_view_add_addmm_native_layer_norm_3",
       "kind": "Triton",
       "nodes": "linear_1, x, layer_norm_1",
-      "aten": "aten.addmm, aten.view, aten.add, aten.native_layer_norm"
+      "aten": "aten.addmm, aten._unsafe_view, aten.add, aten.native_layer_norm"
     },
     {
       "name": "extern_kernels.mm",
       "kind": "library call",
       "nodes": "linear_1, x, layer_norm_1, linear_2",
-      "aten": "aten.addmm, aten.view, aten.add, aten.native_layer_norm, aten.t"
+      "aten": "aten.addmm, aten._unsafe_view, aten.add, aten.native_layer_norm, aten.view, aten.t"
     },
     {
-      "name": "triton_poi_fused_addmm_gelu_view_4",
+      "name": "triton_poi_fused__unsafe_view_addmm_gelu_4",
       "kind": "Triton",
       "nodes": "linear_2, gelu",
-      "aten": "aten.addmm, aten.view, aten.gelu"
+      "aten": "aten.addmm, aten._unsafe_view, aten.gelu"
     },
     {
       "name": "extern_kernels.mm",
       "kind": "library call",
       "nodes": "linear_2, gelu, linear_3",
-      "aten": "aten.addmm, aten.view, aten.gelu, aten.t"
+      "aten": "aten.addmm, aten._unsafe_view, aten.gelu, aten.view, aten.t"
     },
     {
-      "name": "triton_poi_fused_add_addmm_view_5",
+      "name": "triton_poi_fused__unsafe_view_add_addmm_5",
       "kind": "Triton",
       "nodes": "linear_1, x, linear_3, x_1",
-      "aten": "aten.addmm, aten.view, aten.add"
+      "aten": "aten.addmm, aten._unsafe_view, aten.add"
     }
   ]
 }

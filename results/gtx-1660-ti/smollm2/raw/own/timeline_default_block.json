@@ -19,17 +19,17 @@
   "results": {
     "own_compile": {
       "kernels_per_call": 14,
-      "wall_ms": 6.369620998157188,
-      "span_ms": 6.189121499999999,
-      "busy_ms": 6.09661450000001,
-      "gaps_ms": 0.09605800000000864,
-      "outside_ms": 0.17427600202058224,
-      "largest_gap_ms": 0.08469900000000052,
+      "wall_ms": 5.964880998362787,
+      "span_ms": 5.843039000000001,
+      "busy_ms": 5.769917000000008,
+      "gaps_ms": 0.07392249999999301,
+      "outside_ms": 0.12042949865708774,
+      "largest_gap_ms": 0.05909100000000035,
       "largest_gap_between": [
         "own_row_input_layernorm_0",
-        "volta_sgemm_128x32_tn"
+        "volta_sgemm_32x128_tn"
       ],
-      "mean_gap_us": 7.389076923077587
+      "mean_gap_us": 5.686346153845616
     }
   }
 }

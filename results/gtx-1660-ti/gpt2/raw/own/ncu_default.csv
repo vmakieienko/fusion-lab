@@ -1,10 +1,10 @@
-contestant,idx,kernel,grid,block,time_us,read_MB,write_MB
-own_compile,0,own_row_ln_1_0,"(2048, 1, 1)","(256, 1, 1)",50.944,6.307456,5.604832
-own_compile,1,volta_sgemm_128x32_tn,"(18, 64, 1)","(256, 1, 1)",2456.64,123.997888,18.325664
-own_compile,2,own_attention_1,"(8, 48, 1)","(256, 1, 1)",753.216,19.285152,5.789184
-own_compile,3,volta_sgemm_128x32_tn,"(6, 64, 1)","(256, 1, 1)",823.648,36.666624,5.71408
-own_compile,4,own_row_add_ln_2_2,"(2048, 1, 1)","(256, 1, 1)",102.528,13.121856,11.71536
-own_compile,5,volta_sgemm_128x32_tn,"(24, 64, 1)","(256, 1, 1)",3241.92,163.185664,24.612
-own_compile,6,"void cublasLt::globalKernel<8, 32, float, float, float, 1, 0, 4>(int, int, long, T3 *, cublasLtEpilogue_t, int, T4 *, long, void *, long, long, long, T5 *, long, int *)","(384, 2, 1)","(8, 32, 1)",205.6,25.536704,24.414688
-own_compile,7,volta_sgemm_32x128_tn,"(24, 16, 2)","(256, 1, 1)",3282.336,177.560128,12.199104
-own_compile,8,own_pointwise_add_3,"(6144, 1, 1)","(256, 1, 1)",72.544,12.585376,5.533696
+contestant,idx,kernel,grid,block,time_us,read_MB,write_MB,tensor_pct
+own_compile,0,own_row_ln_1_0,"(2048, 1, 1)","(256, 1, 1)",51.232,6.326912,5.575168,
+own_compile,1,volta_sgemm_32x128_tn,"(72, 16, 1)","(256, 1, 1)",2483.808,142.321472,18.408736,
+own_compile,2,own_attention_1,"(8, 48, 1)","(256, 1, 1)",776.544,19.459168,5.773312,
+own_compile,3,volta_sgemm_32x128_tn,"(24, 16, 1)","(256, 1, 1)",829.632,40.418816,5.823008,
+own_compile,4,own_row_add_ln_2_2,"(2048, 1, 1)","(256, 1, 1)",108.672,13.954816,11.786912,
+own_compile,5,volta_sgemm_32x128_tn,"(96, 16, 1)","(256, 1, 1)",3293.248,176.35872,24.648864,
+own_compile,6,"void cublasLt::globalKernel<8, 32, float, float, float, 1, 0, 4>(int, int, long, T3 *, cublasLtEpilogue_t, int, T4 *, long, void *, long, long, long, T5 *, long, int *)","(384, 2, 1)","(8, 32, 1)",204.992,25.437376,24.409184,
+own_compile,7,volta_sgemm_32x128_tn,"(24, 16, 1)","(256, 1, 1)",3264.0,196.8864,5.904544,
+own_compile,8,own_pointwise_add_3,"(6144, 1, 1)","(256, 1, 1)",73.152,12.736032,5.530752,

@@ -2,8 +2,8 @@
   "env": {
     "model": "smollm2",
     "gpu": "NVIDIA GeForce GTX 1660 Ti",
-    "torch": "2.14.1+cu126",
-    "jax": "0.12.1",
+    "torch": "2.16.0+cu135",
+    "jax": "0.12.2",
     "python": "3.14.4",
     "attn_impl": "manual",
     "torch_blas": "_BlasBackend.Cublas",
@@ -19,15 +19,15 @@
       "scope": "model",
       "batch": 4,
       "seq": 512,
-      "compile_s": 240.37788547399396,
-      "latency_ms_median": 275.94290950219147,
-      "latency_ms_p90": 277.5131149974186,
-      "tokens_per_s": 7421.825056837473,
+      "compile_s": 195.64927448499657,
+      "latency_ms_median": 306.64499449630966,
+      "latency_ms_p90": 307.27279699931387,
+      "tokens_per_s": 6678.7328564225,
       "kernels": 512,
       "mem_ops": 0,
       "kernel_names": {
         "triton_per_fused_add_embedding_mean_mul_pow_rsqrt_0": 1,
-        "volta_sgemm_128x32_tn": 60,
+        "volta_sgemm_32x128_tn": 61,
         "triton_tem_fused_mm_t_view_1": 60,
         "triton_poi_fused__unsafe_view_add_cat_clone_mul_neg_slice_transpose_view_2": 30,
         "triton_poi_fused__unsafe_view_add_cat_clone_expand_mul_neg_slice_transpose_unsqueeze_view_3": 30,
@@ -39,15 +39,14 @@
         "triton_per_fused__unsafe_view_add_embedding_mean_mul_pow_rsqrt_9": 1,
         "triton_tem_fused_mm_t_view_10": 60,
         "triton_poi_fused__unsafe_view_mul_silu_11": 30,
-        "volta_sgemm_64x64_tn": 30,
-        "triton_per_fused__unsafe_view_add_embedding_mean_mul_pow_rsqrt_12": 1,
+        "triton_tem_fused__unsafe_view_mm_mul_silu_t_view_12": 30,
         "triton_per_fused__unsafe_view_add_embedding_mean_mul_pow_rsqrt_13": 1,
-        "triton_per_fused__unsafe_view_add_mean_mul_pow_rsqrt_14": 14,
+        "triton_per_fused__unsafe_view_add_embedding_mean_mul_pow_rsqrt_14": 1,
         "triton_per_fused__unsafe_view_add_mean_mul_pow_rsqrt_15": 14,
         "triton_per_fused__unsafe_view_add_mean_mul_pow_rsqrt_16": 14,
         "triton_per_fused__unsafe_view_add_mean_mul_pow_rsqrt_17": 14,
-        "triton_per_fused__unsafe_view_add_mean_mul_pow_rsqrt_18": 1,
-        "volta_sgemm_128x64_tn": 1
+        "triton_per_fused__unsafe_view_add_mean_mul_pow_rsqrt_18": 14,
+        "triton_per_fused__unsafe_view_add_mean_mul_pow_rsqrt_19": 1
       }
     }
   ]

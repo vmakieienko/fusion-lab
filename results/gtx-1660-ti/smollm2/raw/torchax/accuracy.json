@@ -4,13 +4,16 @@
   "batch": 4,
   "seq": 128,
   "tol": 0.001,
+  "dtype": "fp32",
+  "eager_bf16_err": null,
+  "bf16_factor": null,
   "results": [
     {
       "variant": "torchax + jax.jit",
-      "max_abs_diff": 0.000217437744140625,
+      "max_abs_diff": 0.00032901763916015625,
       "argmax_agree": 1.0,
       "ok": true,
-      "first_call_s": 3.3030203680100385
+      "first_call_s": 2.5524045339989243
     }
   ]
 }

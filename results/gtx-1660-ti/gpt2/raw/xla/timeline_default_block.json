@@ -1,5 +1,6 @@
 {
   "config": {
+    "model": "gpt2",
     "scope": "block",
     "shape": "4x512",
     "contestants": [
@@ -12,23 +13,23 @@
     "xla_flags": "",
     "tag": "",
     "trace": "None",
-    "out": "results/gtx-1660-ti/raw/xla/timeline_default_block.json",
+    "out": "results/gtx-1660-ti/gpt2/raw/xla/timeline_default_block.json",
     "XLA_FLAGS": ""
   },
   "results": {
     "jax_jit": {
-      "kernels_per_call": 25,
-      "wall_ms": 9.353116500278702,
-      "span_ms": 8.241937000000005,
-      "busy_ms": 8.233600499999985,
-      "gaps_ms": 0.008336499999989755,
-      "outside_ms": 1.147715000189204,
-      "largest_gap_ms": 0.0015359999999927823,
+      "kernels_per_call": 23,
+      "wall_ms": 13.39339949481655,
+      "span_ms": 12.248235000000001,
+      "busy_ms": 12.240587000000023,
+      "gaps_ms": 0.007647499999992036,
+      "outside_ms": 1.2083679885099183,
+      "largest_gap_ms": 0.0014400000000023283,
       "largest_gap_between": [
-        "volta_sgemm_128x128_tn",
-        "input_transpose_fusion"
+        "volta_sgemm_64x32_sliced1x4_tn",
+        "void cublasLt::epilogue::impl::globalKernel<8, 32, float, float, float, true, true, 1>(int, int, long, float*, cublasLtEpilogue_t, int, float*, long, void*, long, long, long, float*, long, int*)"
       ],
-      "mean_gap_us": 0.3473541666662398
+      "mean_gap_us": 0.34761363636327436
     }
   }
 }

@@ -4,7 +4,7 @@
   "seq": 128,
   "torchax": [
     {
-      "name": "wrapped_concatenate",
+      "name": "wrapped_concatenate.1",
       "kind": "kLoop",
       "shape": "f32[2304,768]",
       "ops": []
@@ -68,15 +68,6 @@
       "shape": "f32[12,128,64]",
       "ops": [
         "aten::bmm: dot_general"
-      ]
-    },
-    {
-      "name": "loop_transpose_fusion",
-      "kind": "kLoop",
-      "shape": "f32[1,128,12,64]",
-      "ops": [
-        "aten::bmm: dot_general",
-        "aten::transpose.int: transpose"
       ]
     },
     {

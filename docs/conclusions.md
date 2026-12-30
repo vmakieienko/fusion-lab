@@ -7,6 +7,32 @@ the compilers that do it. Every number below comes from the generated reports:
 [bert](report/gtx-1660-ti/bert.md)). Setup: GTX 1660 Ti (Turing, no tensor cores), fp32, TF32
 off, full model at batch 4 × sequence 512 unless stated.
 
+## Toolchain: CUDA 13 on Turing
+
+The analysis below was measured with PyTorch 2.14 / CUDA 12.6 (cuBLAS 12.6) and JAX 0.12.1 (the
+generated reports at commit c8d1a51 hold those numbers). Since 2026-12-30 the project uses the newest
+stable stack: PyTorch 2.16 / CUDA 13.5, cuBLAS 13.10, JAX 0.12.2 with CUDA 13. The
+[current reports](report/gtx-1660-ti/summary.md) come from it, and on this GPU one thing changed:
+
+- **cuBLAS 13 lost the fast fp32 GEMM on Turing.** For GPT-2's QKV matmul (2048 × 768 → 2304),
+  TunableOp picked a 1.45 ms cuBLASLt algorithm with cuBLAS 12.6; cuBLAS 13.10 offers only slower
+  ones, best 2.54 ms, even with 1000 candidates requested. The default heuristic is the same 2.75 ms
+  in both. XLA's GEMM autotuner loses the same way.
+- **Effect:** every autotuned variant slowed down ~1.5×, while eager and plain Inductor did not
+  (plain Inductor got faster, 242 → 203 ms on GPT-2). Full model, median ms, CUDA 13.5:
+
+| | eager + TunableOp | Inductor | XLA | Inductor + TunableOp | own + TunableOp | own vs best other |
+|---|--:|--:|--:|--:|--:|--:|
+| GPT-2 | 217.1 | 203.0 | 206.0 | 200.9 | **188.8** | −6.0% |
+| SmolLM2 | 283.4 | 239.5 | 249.8 | 236.3 | **214.8** | −9.1% |
+| BERT | 188.0 | 180.9 | 190.9 | 179.5 | **173.7** | −3.2% |
+
+- **What still holds:** the own compiler is the fastest on all three models, and Inductor with
+  TunableOp beats XLA. **What no longer holds on this stack:** "out of the box, XLA wins" (plain
+  Inductor is now slightly faster) and "TunableOp is the largest single optimization" (it gains
+  0–1%). Both conclusions below describe CUDA 12. The H100 (bf16, Hopper) should not be affected; H100
+  session 2 re-measures it on CUDA 13.5.
+
 ## The models
 
 They are close in size (110–135M parameters) but differ in exactly the places a fusing compiler

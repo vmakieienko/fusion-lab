@@ -19,17 +19,17 @@
   "results": {
     "torch_eager": {
       "kernels_per_call": 19,
-      "wall_ms": 8.836173001327552,
-      "span_ms": 8.603437999999997,
-      "busy_ms": 8.572775499999999,
-      "gaps_ms": 0.021977500000018857,
-      "outside_ms": 0.23273500132755398,
-      "largest_gap_ms": 0.005341999999996915,
+      "wall_ms": 12.67390599969076,
+      "span_ms": 12.511023999999997,
+      "busy_ms": 12.486606999999992,
+      "gaps_ms": 0.022913999999999213,
+      "outside_ms": 0.18601699567659669,
+      "largest_gap_ms": 0.003487999999997555,
       "largest_gap_between": [
-        "void (anonymous namespace)::softmax_warp_forward<float, float, float, 9, false, false, 32>(float*, float const*, int, int, int, bool const*, int, bool)",
-        "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1} const&)::{lambda(int)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1} const&)::{lambda(int)#1})"
+        "void magma_sgemmEx_kernel<float, float, float, true, false, 6, 4, 6, 3, 4>(int, int, int, BatchedTensor, int, BatchedTensor, int, BatchedTensor, int, BatchedTensor, int, int, int, float const*, float const*, float, float, int, cublasLtEpilogue_t, int, void const*, long)",
+        "void at::native::elementwise_kernel<128, 4, at::native::(anonymous namespace)::maybe_strided_chunk_copy(at::TensorIteratorBase&)::{lambda(int)#1}>(int, at::native::(anonymous namespace)::maybe_strided_chunk_copy(at::TensorIteratorBase&)::{lambda(int)#1})"
       ],
-      "mean_gap_us": 1.2209722222232697
+      "mean_gap_us": 1.2729999999999562
     }
   }
 }

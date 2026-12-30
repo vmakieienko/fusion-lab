@@ -31,7 +31,7 @@
       ]
     },
     {
-      "name": "wrapped_concatenate",
+      "name": "wrapped_concatenate.2",
       "kind": "kLoop",
       "shape": "f32[960,576]",
       "ops": [
@@ -62,7 +62,7 @@
       ]
     },
     {
-      "name": "wrapped_broadcast",
+      "name": "wrapped_broadcast.1",
       "kind": "kLoop",
       "shape": "f32[4,3,3,512,64]",
       "ops": [
@@ -106,7 +106,6 @@
       "kind": "kInput",
       "shape": "f32[36,512]",
       "ops": [
-        "aten::bitwise_not: not",
         "aten::masked_fill.Scalar/aten::where.ScalarSelf: broadcast_in_dim",
         "aten::masked_fill.Scalar/aten::where.ScalarSelf: select_n",
         "aten::_softmax: reduce_max"
@@ -117,10 +116,8 @@
       "kind": "kInput",
       "shape": "f32[4,9,512]",
       "ops": [
-        "aten::bitwise_not: not",
         "aten::masked_fill.Scalar/aten::where.ScalarSelf: broadcast_in_dim",
         "aten::masked_fill.Scalar/aten::where.ScalarSelf: select_n",
-        "aten::_softmax: reduce_max",
         "aten::_softmax: sub",
         "aten::_softmax: exp",
         "aten::_softmax: reduce_sum"
@@ -131,10 +128,8 @@
       "kind": "kLoop",
       "shape": "f32[4,9,512,512]",
       "ops": [
-        "aten::bitwise_not: not",
         "aten::masked_fill.Scalar/aten::where.ScalarSelf: broadcast_in_dim",
         "aten::masked_fill.Scalar/aten::where.ScalarSelf: select_n",
-        "aten::_softmax: reduce_max",
         "aten::_softmax: sub",
         "aten::_softmax: exp",
         "aten::_softmax: div"
@@ -158,12 +153,10 @@
       ]
     },
     {
-      "name": "loop_transpose_fusion",
+      "name": "wrapped_transpose",
       "kind": "kLoop",
       "shape": "f32[4,512,9,64]",
-      "ops": [
-        "aten::bmm: dot_general"
-      ]
+      "ops": []
     },
     {
       "name": "cublas-lt-matmul.4",
@@ -178,7 +171,6 @@
       "kind": "kInput",
       "shape": "f32[4,512]",
       "ops": [
-        "aten::add.Tensor: add",
         "aten::pow.Tensor_Scalar: pow",
         "aten::mean.dim: reduce_sum"
       ]
@@ -198,12 +190,11 @@
       "kind": "kLoop",
       "shape": "f32[4,512,576]",
       "ops": [
-        "aten::mul.Tensor: mul",
-        "aten::add.Tensor: add"
+        "aten::mul.Tensor: mul"
       ]
     },
     {
-      "name": "wrapped_concatenate.1",
+      "name": "wrapped_concatenate.3",
       "kind": "kLoop",
       "shape": "f32[3072,576]",
       "ops": [

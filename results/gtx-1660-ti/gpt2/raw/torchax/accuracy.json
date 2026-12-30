@@ -1,15 +1,19 @@
 {
-  "reference": "transformers GPT2LMHeadModel (eager attention, fp32)",
+  "model": "gpt2",
+  "reference": "transformers gpt2 (eager attention, fp32)",
   "batch": 4,
   "seq": 128,
   "tol": 0.001,
+  "dtype": "fp32",
+  "eager_bf16_err": null,
+  "bf16_factor": null,
   "results": [
     {
       "variant": "torchax + jax.jit",
-      "max_abs_diff": 0.00089263916015625,
+      "max_abs_diff": 0.0009613037109375,
       "argmax_agree": 1.0,
       "ok": true,
-      "first_call_s": 1.6261544939989108
+      "first_call_s": 1.0500512680009706
     }
   ]
 }

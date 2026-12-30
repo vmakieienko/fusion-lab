@@ -18,18 +18,18 @@
   },
   "results": {
     "torchax_jit": {
-      "kernels_per_call": 325,
-      "wall_ms": 126.39596499502659,
-      "span_ms": 124.79634449999995,
-      "busy_ms": 124.66434150000065,
-      "gaps_ms": 0.12637549999957542,
-      "outside_ms": 1.6105459938056725,
-      "largest_gap_ms": 0.005023999999975786,
+      "kernels_per_call": 301,
+      "wall_ms": 189.21827449958073,
+      "span_ms": 187.79962050000006,
+      "busy_ms": 187.68153600000008,
+      "gaps_ms": 0.10789349999961928,
+      "outside_ms": 1.932281007517318,
+      "largest_gap_ms": 0.001728000000002794,
       "largest_gap_between": [
-        "volta_sgemm_32x128_nn",
-        "loop_transpose_fusion_11"
+        "input_transpose_fusion_12",
+        "input_transpose_fusion_11"
       ],
-      "mean_gap_us": 0.39004783950486244
+      "mean_gap_us": 0.35964499999873095
     }
   }
 }

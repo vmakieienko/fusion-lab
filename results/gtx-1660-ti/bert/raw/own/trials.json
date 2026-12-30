@@ -1,10 +1,10 @@
 {
   "accuracy": {
     "status": "ok",
-    "seconds": 11.3,
-    "finished": "2026-11-28T20:55:34+01:00",
+    "seconds": 10.1,
+    "finished": "2026-12-30T05:20:02+01:00",
     "git": {
-      "commit": "1638f0e",
+      "commit": "c8d1a51",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --model bert --impl own --out results/gtx-1660-ti/bert/raw/own/accuracy.json",
@@ -12,10 +12,10 @@
   },
   "bench_default": {
     "status": "ok",
-    "seconds": 62.9,
-    "finished": "2026-11-28T20:56:37+01:00",
+    "seconds": 64.9,
+    "finished": "2026-12-30T05:21:07+01:00",
     "git": {
-      "commit": "1638f0e",
+      "commit": "c8d1a51",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/1_baseline/bench.py --model bert --scope both --shapes 1x128 8x128 1x512 4x512 --contestants own_compile --out results/gtx-1660-ti/bert/raw/own/bench_default.json",
@@ -23,10 +23,10 @@
   },
   "ncu_default": {
     "status": "ok",
-    "seconds": 12.0,
-    "finished": "2026-11-28T20:56:49+01:00",
+    "seconds": 10.3,
+    "finished": "2026-12-30T05:21:17+01:00",
     "git": {
-      "commit": "1638f0e",
+      "commit": "c8d1a51",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --model bert --scope block --shape 4x512 --contestants own_compile --out results/gtx-1660-ti/bert/raw/own/ncu_default.csv",
@@ -34,10 +34,10 @@
   },
   "timeline_default_block": {
     "status": "ok",
-    "seconds": 8.0,
-    "finished": "2026-11-28T20:56:57+01:00",
+    "seconds": 7.0,
+    "finished": "2026-12-30T05:21:24+01:00",
     "git": {
-      "commit": "1638f0e",
+      "commit": "c8d1a51",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model bert --scope block --shape 4x512 --contestants own_compile --out results/gtx-1660-ti/bert/raw/own/timeline_default_block.json",
@@ -45,10 +45,10 @@
   },
   "timeline_default_model": {
     "status": "ok",
-    "seconds": 16.0,
-    "finished": "2026-11-28T20:57:13+01:00",
+    "seconds": 15.0,
+    "finished": "2026-12-30T05:21:39+01:00",
     "git": {
-      "commit": "1638f0e",
+      "commit": "c8d1a51",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model bert --scope model --shape 4x512 --contestants own_compile --out results/gtx-1660-ti/bert/raw/own/timeline_default_model.json",
@@ -56,10 +56,10 @@
   },
   "bench_cublaslt": {
     "status": "ok",
-    "seconds": 63.6,
-    "finished": "2026-11-28T20:58:16+01:00",
+    "seconds": 61.7,
+    "finished": "2026-12-30T05:22:41+01:00",
     "git": {
-      "commit": "1638f0e",
+      "commit": "c8d1a51",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/1_baseline/bench.py --model bert --scope both --shapes 1x128 8x128 1x512 4x512 --contestants own_compile --torch-blas cublaslt --out results/gtx-1660-ti/bert/raw/own/bench_cublaslt.json",
@@ -67,10 +67,10 @@
   },
   "bench_tunableop": {
     "status": "ok",
-    "seconds": 57.5,
-    "finished": "2026-11-28T20:59:14+01:00",
+    "seconds": 64.7,
+    "finished": "2026-12-30T05:23:45+01:00",
     "git": {
-      "commit": "1638f0e",
+      "commit": "c8d1a51",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/1_baseline/bench.py --model bert --scope both --shapes 1x128 8x128 1x512 4x512 --contestants own_compile --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/bert/raw/own/bench_tunableop.json",
@@ -78,10 +78,10 @@
   },
   "ncu_tunableop": {
     "status": "ok",
-    "seconds": 13.4,
-    "finished": "2026-11-28T20:59:27+01:00",
+    "seconds": 11.2,
+    "finished": "2026-12-30T05:23:57+01:00",
     "git": {
-      "commit": "1638f0e",
+      "commit": "c8d1a51",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --model bert --scope block --shape 4x512 --contestants own_compile --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/bert/raw/own/ncu_tunableop.csv",
@@ -89,10 +89,10 @@
   },
   "timeline_tunableop_block": {
     "status": "ok",
-    "seconds": 9.2,
-    "finished": "2026-11-28T20:59:37+01:00",
+    "seconds": 7.8,
+    "finished": "2026-12-30T05:24:04+01:00",
     "git": {
-      "commit": "1638f0e",
+      "commit": "c8d1a51",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model bert --scope block --shape 4x512 --contestants own_compile --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/bert/raw/own/timeline_tunableop_block.json",
@@ -100,10 +100,10 @@
   },
   "timeline_tunableop_model": {
     "status": "ok",
-    "seconds": 18.5,
-    "finished": "2026-11-28T20:59:55+01:00",
+    "seconds": 16.3,
+    "finished": "2026-12-30T05:24:21+01:00",
     "git": {
-      "commit": "1638f0e",
+      "commit": "c8d1a51",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model bert --scope model --shape 4x512 --contestants own_compile --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/bert/raw/own/timeline_tunableop_model.json",
@@ -111,10 +111,10 @@
   },
   "kernels_block_1x128": {
     "status": "ok",
-    "seconds": 7.6,
-    "finished": "2026-11-28T21:00:03+01:00",
+    "seconds": 6.5,
+    "finished": "2026-12-30T05:24:27+01:00",
     "git": {
-      "commit": "1638f0e",
+      "commit": "c8d1a51",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/2_fusion_analysis/dump_kernels.py --model bert --compiler own --scope block --shape 1x128 --out results/gtx-1660-ti/bert/raw/own/dumps --json results/gtx-1660-ti/bert/raw/own/kernels_block_1x128.json",
@@ -122,10 +122,10 @@
   },
   "kernels_block_4x512": {
     "status": "ok",
-    "seconds": 8.2,
-    "finished": "2026-11-28T21:00:11+01:00",
+    "seconds": 6.6,
+    "finished": "2026-12-30T05:24:34+01:00",
     "git": {
-      "commit": "1638f0e",
+      "commit": "c8d1a51",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/2_fusion_analysis/dump_kernels.py --model bert --compiler own --scope block --shape 4x512 --out results/gtx-1660-ti/bert/raw/own/dumps --json results/gtx-1660-ti/bert/raw/own/kernels_block_4x512.json",
@@ -133,10 +133,10 @@
   },
   "steps_none": {
     "status": "ok",
-    "seconds": 65.4,
-    "finished": "2026-11-28T21:01:16+01:00",
+    "seconds": 67.5,
+    "finished": "2026-12-30T05:25:41+01:00",
     "git": {
-      "commit": "1638f0e",
+      "commit": "c8d1a51",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/6_guided_optimization/profile_steps.py --model bert --options none --scope model --shape 4x512 --out results/gtx-1660-ti/bert/raw/own/steps_none.csv",
@@ -144,10 +144,10 @@
   },
   "steps_all": {
     "status": "ok",
-    "seconds": 44.5,
-    "finished": "2026-11-28T21:02:01+01:00",
+    "seconds": 44.1,
+    "finished": "2026-12-30T05:26:25+01:00",
     "git": {
-      "commit": "1638f0e",
+      "commit": "c8d1a51",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/6_guided_optimization/profile_steps.py --model bert --options all --scope model --shape 4x512 --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/bert/raw/own/steps_all.csv",
@@ -155,10 +155,10 @@
   },
   "estimate": {
     "status": "ok",
-    "seconds": 39.6,
-    "finished": "2026-11-28T21:02:40+01:00",
+    "seconds": 36.0,
+    "finished": "2026-12-30T05:27:01+01:00",
     "git": {
-      "commit": "1638f0e",
+      "commit": "c8d1a51",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/6_guided_optimization/estimate.py --model bert --calib-none results/gtx-1660-ti/bert/raw/own/steps_none.csv --calib-all results/gtx-1660-ti/bert/raw/own/steps_all.csv --timeline results/gtx-1660-ti/bert/raw/own/timeline_default_model.json --shape 4x512 --out results/gtx-1660-ti/bert/raw/own/estimate.json",
@@ -166,10 +166,10 @@
   },
   "ablation": {
     "status": "ok",
-    "seconds": 1920.9,
-    "finished": "2026-11-28T21:34:41+01:00",
+    "seconds": 2080.3,
+    "finished": "2026-12-30T06:01:42+01:00",
     "git": {
-      "commit": "c7f9a34",
+      "commit": "c8d1a51",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/6_guided_optimization/ablation.py --model bert --shape 4x512 --out results/gtx-1660-ti/bert/raw/own/ablation.json",

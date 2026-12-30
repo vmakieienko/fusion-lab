@@ -4,17 +4,20 @@
   "batch": 4,
   "seq": 128,
   "tol": 0.001,
+  "dtype": "fp32",
+  "eager_bf16_err": null,
+  "bf16_factor": null,
   "results": [
     {
       "variant": "torch eager (manual)",
-      "max_abs_diff": 2.86102294921875e-05,
+      "max_abs_diff": 3.62396240234375e-05,
       "argmax_agree": 1.0,
       "ok": true,
       "first_call_s": null
     },
     {
       "variant": "torch eager (sdpa)",
-      "max_abs_diff": 3.147125244140625e-05,
+      "max_abs_diff": 3.528594970703125e-05,
       "argmax_agree": 1.0,
       "ok": true,
       "first_call_s": null

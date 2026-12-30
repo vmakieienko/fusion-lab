@@ -15,17 +15,17 @@ Model axis: [all models side by side](summary.md). XLA = the unchanged PyTorch m
 | CPU | Intel(R) Core(TM) i7-4790K CPU @ 4.00GHz |
 | OS | Linux-6.6.114.1-microsoft-standard-WSL2-x86_64-with-glibc2.43 (WSL2) |
 | Python | 3.14.4 |
-| packages | torch 2.14.1+cu126, triton 3.8.0, jax 0.12.1, jaxlib 0.12.1, jax-cuda12-plugin 0.12.1, transformers 5.24.1, numpy 2.5.5 |
+| packages | torch 2.16.0+cu135, triton 3.9.0, jax 0.12.2, jaxlib 0.12.2, transformers 5.27.1, numpy 2.6.0 |
 | precision | fp32 everywhere, TF32 off, `jax_default_matmul_precision=highest` |
 
 Trials per implementation (each one process; raw outputs and logs in `results/gtx-1660-ti/bert/raw/`):
 
 | implementation | ok | failed | code commit | collected | intermediate report |
 |---|--:|---|---|---|---|
-| PyTorch eager | 10/10 | — | 1638f0e | 2026-11-28 – 2026-11-28 | [eager.md](../../../results/gtx-1660-ti/bert/eager.md) |
-| TorchInductor (torch.compile) | 19/19 | — | 1638f0e, 9a63724 | 2026-11-28 – 2026-11-29 | [inductor.md](../../../results/gtx-1660-ti/bert/inductor.md) |
-| own compiler (fusion_lab.compiler) | 16/16 | — | 1638f0e, c7f9a34 | 2026-11-28 – 2026-11-28 | [own.md](../../../results/gtx-1660-ti/bert/own.md) |
-| XLA via torchax (unchanged PyTorch model) | 9/9 | — | c7f9a34 | 2026-11-28 – 2026-11-28 | [torchax.md](../../../results/gtx-1660-ti/bert/torchax.md) |
+| PyTorch eager | 10/10 | — | c8d1a51 | 2026-12-30 – 2026-12-30 | [eager.md](../../../results/gtx-1660-ti/bert/eager.md) |
+| TorchInductor (torch.compile) | 19/19 | — | c8d1a51 | 2026-12-30 – 2026-12-30 | [inductor.md](../../../results/gtx-1660-ti/bert/inductor.md) |
+| own compiler (fusion_lab.compiler) | 16/16 | — | c8d1a51 | 2026-12-30 – 2026-12-30 | [own.md](../../../results/gtx-1660-ti/bert/own.md) |
+| XLA via torchax (unchanged PyTorch model) | 9/9 | — | c8d1a51 | 2026-12-30 – 2026-12-30 | [torchax.md](../../../results/gtx-1660-ti/bert/torchax.md) |
 
 Reproduce:
 
@@ -41,13 +41,13 @@ uv run scripts/3_pipeline/report.py --model bert --collect none   # this file
 
 ## Key numbers (full model and one block, 4 × 512)
 
-- Out of the box, full model: XLA **127.27 ms**, Inductor **198.88 ms**, eager 176.05 ms; Inductor/XLA = 1.56×. Kernels per call: XLA 325, Inductor 196.
-- XLA with GEMM autotuning off: 228.86 ms. Inductor with cuBLASLt: 167.53 ms; forced autotune: 199.96 ms (172.86 ms with cuBLASLt).
-- Equal autotuned matmuls (Inductor + TunableOp vs XLA): **117.53 vs 127.27 ms** (-7.7%). One block: 8.25 vs 9.71 ms.
-- Per block (ncu), Inductor + TunableOp vs XLA: matmul library time 7.36 vs 7.08 ms; generated kernels 8 vs 18, 1.01 vs 1.57 ms (-35%), 235 vs 371 MB DRAM (-37%).
-- Timeline, full model: mean gap between kernels XLA 0.4 µs vs Inductor 2.2 µs; time outside kernels per call XLA 1.61 ms vs Inductor 1.02 ms.
-- Own compiler (Stages 4 and 6: all optimizations, incl. fused attention and matmul epilogues), full model: **161.43 ms** default, **111.83 ms** with TunableOp (-12.1% vs XLA, -4.9% vs Inductor + TunableOp); kernels per call 124. Per block (ncu, TunableOp): generated kernels 4, 1.66 ms, 132 MB DRAM.
-- Cold compile, full model: XLA 2.1 s, Inductor 11.0 s, Inductor forced autotune 194 s, own compiler 3.4 s.
+- Out of the box, full model: XLA **190.91 ms**, Inductor **180.88 ms**, eager 188.69 ms; Inductor/XLA = 0.95×. Kernels per call: XLA 313, Inductor 196.
+- XLA with GEMM autotuning off: 192.22 ms. Inductor with cuBLASLt: 180.63 ms; forced autotune: 207.03 ms (189.98 ms with cuBLASLt).
+- Equal autotuned matmuls (Inductor + TunableOp vs XLA): **179.48 vs 190.91 ms** (-6.0%). One block: 12.22 vs 13.71 ms.
+- Per block (ncu), Inductor + TunableOp vs XLA: matmul library time 12.19 vs 11.19 ms; generated kernels 8 vs 18, 0.98 vs 1.55 ms (-37%), 236 vs 368 MB DRAM (-36%).
+- Timeline, full model: mean gap between kernels XLA 0.4 µs vs Inductor 1.6 µs; time outside kernels per call XLA 1.93 ms vs Inductor 0.87 ms.
+- Own compiler (Stages 4 and 6: all optimizations, incl. fused attention and matmul epilogues), full model: **174.04 ms** default, **173.74 ms** with TunableOp (-9.0% vs XLA, -3.2% vs Inductor + TunableOp); kernels per call 124. Per block (ncu, TunableOp): generated kernels 4, 1.63 ms, 124 MB DRAM.
+- Cold compile, full model: XLA 1.5 s, Inductor 10.6 s, Inductor forced autotune 148 s, own compiler 3.3 s.
 
 <a id="accuracy"></a>
 
@@ -57,13 +57,13 @@ Max |logits − Hugging Face| for the full model at batch 4 × seq 128 (toleranc
 
 | variant | max abs diff | argmax agree | within tolerance |
 |---|--:|--:|--:|
-| torch eager (manual) | 2.86e-05 | 1.0000 | yes |
-| torch eager (sdpa) | 3.15e-05 | 1.0000 | yes |
-| torch.compile (manual) | 4.58e-05 | 1.0000 | yes |
+| torch eager (manual) | 3.62e-05 | 1.0000 | yes |
+| torch eager (sdpa) | 3.53e-05 | 1.0000 | yes |
+| torch.compile (manual) | 3.91e-05 | 1.0000 | yes |
 | torch.compile (sdpa) | 3.62e-05 | 1.0000 | yes |
-| torch.compile reduce-overhead (manual) | 4.58e-05 | 1.0000 | yes |
-| own compiler | 3.34e-05 | 1.0000 | yes |
-| torchax + jax.jit | 4.20e-05 | 1.0000 | yes |
+| torch.compile reduce-overhead (manual) | 3.91e-05 | 1.0000 | yes |
+| own compiler | 3.53e-05 | 1.0000 | yes |
+| torchax + jax.jit | 4.01e-05 | 1.0000 | yes |
 
 <a id="baseline"></a>
 
@@ -73,38 +73,38 @@ Median of 100 synchronized calls after 25 warm-up calls. Compile = wall time of 
 
 | scope | B×T | implementation | compile s | median ms | p90 ms | tokens/s | kernels |
 |---|---|---|--:|--:|--:|--:|--:|
-| block | 1×128 | eager | 0.08 | 1.25 | 1.68 | 102605 | 16 |
-| block | 1×128 | Inductor | 5.86 | 1.26 | 3.48 | 101854 | 13 |
-| block | 1×128 | own | 1.09 | 1.07 | 1.14 | 119364 | 10 |
-| block | 1×128 | torchax | 0.73 | 1.47 | 1.58 | 86977 | 22 |
-| block | 8×128 | eager | 0.01 | 5.87 | 6.25 | 174562 | 19 |
-| block | 8×128 | Inductor | 3.16 | 6.01 | 6.08 | 170324 | 16 |
-| block | 8×128 | own | 0.75 | 5.58 | 5.68 | 183593 | 10 |
-| block | 8×128 | torchax | 0.79 | 4.89 | 5.04 | 209216 | 26 |
-| block | 1×512 | eager | 0.00 | 3.00 | 3.34 | 170535 | 16 |
-| block | 1×512 | Inductor | 1.34 | 3.00 | 3.06 | 170391 | 13 |
-| block | 1×512 | own | 0.79 | 2.77 | 2.81 | 185168 | 10 |
-| block | 1×512 | torchax | 0.62 | 2.63 | 2.71 | 194469 | 21 |
-| block | 4×512 | eager | 0.01 | 12.89 | 13.58 | 158918 | 19 |
-| block | 4×512 | Inductor | 1.89 | 14.91 | 15.20 | 137352 | 16 |
-| block | 4×512 | own | 0.72 | 11.60 | 11.79 | 176544 | 10 |
-| block | 4×512 | torchax | 0.83 | 9.71 | 10.25 | 210905 | 26 |
-| model | 1×128 | eager | 0.02 | 15.00 | 24.88 | 8533 | 202 |
-| model | 1×128 | Inductor | 8.75 | 12.11 | 13.49 | 10570 | 160 |
-| model | 1×128 | own | 2.89 | 11.92 | 12.48 | 10742 | 124 |
-| model | 1×128 | torchax | 1.50 | 10.91 | 11.08 | 11731 | 260 |
-| model | 8×128 | eager | 0.08 | 80.73 | 81.09 | 12684 | 238 |
-| model | 8×128 | Inductor | 10.93 | 81.16 | 81.41 | 12617 | 196 |
-| model | 8×128 | own | 3.26 | 76.56 | 77.25 | 13375 | 124 |
-| model | 8×128 | torchax | 1.72 | 57.59 | 58.06 | 17780 | 326 |
-| model | 1×512 | eager | 0.04 | 40.87 | 41.21 | 12527 | 202 |
-| model | 1×512 | Inductor | 8.08 | 39.39 | 39.66 | 12998 | 160 |
-| model | 1×512 | own | 3.12 | 37.12 | 37.85 | 13792 | 124 |
-| model | 1×512 | torchax | 1.56 | 33.25 | 33.87 | 15398 | 261 |
-| model | 4×512 | eager | 0.17 | 176.05 | 176.80 | 11633 | 238 |
-| model | 4×512 | Inductor | 10.97 | 198.88 | 199.82 | 10298 | 196 |
-| model | 4×512 | own | 3.37 | 161.43 | 162.55 | 12687 | 124 |
-| model | 4×512 | torchax | 2.13 | 127.27 | 128.29 | 16092 | 325 |
+| block | 1×128 | eager | 0.07 | 1.28 | 1.31 | 99976 | 21 |
+| block | 1×128 | Inductor | 5.46 | 1.15 | 2.93 | 111766 | 18 |
+| block | 1×128 | own | 1.08 | 1.00 | 1.02 | 128019 | 15 |
+| block | 1×128 | torchax | 0.44 | 1.39 | 1.43 | 91874 | 19 |
+| block | 8×128 | eager | 0.01 | 5.76 | 5.83 | 177876 | 19 |
+| block | 8×128 | Inductor | 3.06 | 5.68 | 5.76 | 180275 | 16 |
+| block | 8×128 | own | 0.83 | 5.49 | 5.51 | 186573 | 10 |
+| block | 8×128 | torchax | 0.39 | 5.99 | 7.02 | 170929 | 25 |
+| block | 1×512 | eager | 0.00 | 3.28 | 3.34 | 155921 | 16 |
+| block | 1×512 | Inductor | 1.35 | 3.19 | 3.24 | 160549 | 13 |
+| block | 1×512 | own | 0.72 | 3.02 | 3.05 | 169339 | 10 |
+| block | 1×512 | torchax | 0.37 | 3.68 | 3.74 | 139287 | 19 |
+| block | 4×512 | eager | 0.01 | 12.83 | 12.96 | 159577 | 19 |
+| block | 4×512 | Inductor | 2.00 | 12.31 | 12.50 | 166325 | 16 |
+| block | 4×512 | own | 0.82 | 11.66 | 11.78 | 175594 | 10 |
+| block | 4×512 | torchax | 0.40 | 13.71 | 13.92 | 149336 | 25 |
+| model | 1×128 | eager | 0.02 | 14.80 | 20.58 | 8649 | 263 |
+| model | 1×128 | Inductor | 8.68 | 12.76 | 12.96 | 10034 | 223 |
+| model | 1×128 | own | 2.80 | 11.31 | 12.26 | 11315 | 185 |
+| model | 1×128 | torchax | 1.10 | 12.67 | 12.98 | 10102 | 248 |
+| model | 8×128 | eager | 0.09 | 86.16 | 86.49 | 11885 | 238 |
+| model | 8×128 | Inductor | 10.41 | 84.04 | 84.33 | 12184 | 196 |
+| model | 8×128 | own | 3.15 | 82.05 | 82.36 | 12479 | 124 |
+| model | 8×128 | torchax | 1.28 | 87.89 | 88.54 | 11651 | 314 |
+| model | 1×512 | eager | 0.05 | 47.61 | 47.93 | 10754 | 202 |
+| model | 1×512 | Inductor | 7.52 | 46.01 | 46.34 | 11127 | 160 |
+| model | 1×512 | own | 3.06 | 44.01 | 44.19 | 11634 | 124 |
+| model | 1×512 | torchax | 1.29 | 48.54 | 49.08 | 10547 | 237 |
+| model | 4×512 | eager | 0.19 | 188.69 | 189.01 | 10854 | 238 |
+| model | 4×512 | Inductor | 10.62 | 180.88 | 181.75 | 11322 | 196 |
+| model | 4×512 | own | 3.33 | 174.04 | 174.37 | 11768 | 124 |
+| model | 4×512 | torchax | 1.50 | 190.91 | 192.34 | 10728 | 313 |
 
 <a id="configs-model"></a>
 
@@ -113,28 +113,28 @@ Median of 100 synchronized calls after 25 warm-up calls. Compile = wall time of 
 ```mermaid
 xychart-beta
     title "Full model, 4x512: median latency (ms, lower is better)"
-    x-axis ["torchax no-autotune", "Inductor autotune", "Inductor", "eager cuBLASLt", "eager", "Inductor autotune cuBLASLt", "Inductor cuBLASLt", "own cuBLASLt", "own", "torchax", "eager TunableOp", "Inductor TunableOp", "Inductor TunableOp-64", "Inductor CUDA Graphs", "own TunableOp"]
-    y-axis "ms" 0 --> 248
-    bar [228.9, 200.0, 198.9, 176.2, 176.1, 172.9, 167.5, 163.2, 161.4, 127.3, 125.6, 117.5, 117.1, 117.1, 111.8]
+    x-axis ["Inductor autotune", "torchax no-autotune", "torchax", "Inductor autotune cuBLASLt", "eager cuBLASLt", "eager", "eager TunableOp", "Inductor", "Inductor cuBLASLt", "Inductor TunableOp", "Inductor CUDA Graphs", "Inductor TunableOp-64", "own cuBLASLt", "own", "own TunableOp"]
+    y-axis "ms" 0 --> 224
+    bar [207.0, 192.2, 190.9, 190.0, 189.2, 188.7, 188.0, 180.9, 180.6, 179.5, 179.2, 178.0, 174.6, 174.0, 173.7]
 ```
 
 | configuration | median ms | p90 ms | compile s | kernels | what changes |
 |---|--:|--:|--:|--:|---|
-| torchax no-autotune | 228.86 | 230.53 | 1.4 | 325 | --xla_gpu_autotune_level=0: cuBLASLt, heuristic algorithm |
-| Inductor autotune | 199.96 | 202.54 | 193.5 | 196 | max-autotune-no-cudagraphs with the 68-SM check bypassed: Triton templates vs cuBLAS |
-| Inductor | 198.88 | 199.82 | 11.0 | 196 | torch.compile defaults: cuBLAS, heuristic algorithm, no GEMM autotuning on <68 SMs |
-| eager cuBLASLt | 176.21 | 176.90 | 0.2 | 238 | matmuls through cuBLASLt, heuristic algorithm |
-| eager | 176.05 | 176.80 | 0.2 | 238 | no compiler; PyTorch's default matmul library (cuBLAS), heuristic algorithm |
-| Inductor autotune cuBLASLt | 172.86 | 173.87 | 184.1 | 196 | forced max-autotune, extern matmul through cuBLASLt |
-| Inductor cuBLASLt | 167.53 | 168.06 | 10.4 | 196 | matmuls through cuBLASLt, heuristic algorithm |
-| own cuBLASLt | 163.18 | 165.40 | 3.3 | 124 | matmuls through cuBLASLt, heuristic algorithm |
-| own | 161.43 | 162.55 | 3.4 | 124 | own compiler, all optimizations; matmuls through torch.mm/bmm/addmm with PyTorch's default library (cuBLAS, cuBLASLt for addmm) |
-| torchax | 127.27 | 128.29 | 2.1 | 325 | the PyTorch model traced through torchax, jax.jit defaults (as XLA) |
-| eager TunableOp | 125.57 | 125.85 | 1.6 | 238 | cuBLASLt with TunableOp: 8 candidates timed per matmul shape |
-| Inductor TunableOp | 117.53 | 117.85 | 11.9 | 196 | cuBLASLt with TunableOp: 8 candidates timed per matmul shape |
-| Inductor TunableOp-64 | 117.09 | 117.34 | 15.5 | 196 | TunableOp with 64 candidates per shape |
-| Inductor CUDA Graphs | 117.07 | 117.41 | 13.6 | 197 | mode="reduce-overhead": CUDA Graphs (one replay per call), cuBLASLt with TunableOp |
-| own TunableOp | 111.83 | 113.42 | 4.8 | 124 | cuBLASLt with TunableOp: 8 candidates timed per matmul shape |
+| Inductor autotune | 207.03 | 207.35 | 148.5 | 196 | max-autotune-no-cudagraphs with the 68-SM check bypassed: Triton templates vs cuBLAS |
+| torchax no-autotune | 192.22 | 193.00 | 1.3 | 325 | --xla_gpu_autotune_level=0: cuBLASLt, heuristic algorithm |
+| torchax | 190.91 | 192.34 | 1.5 | 313 | the PyTorch model traced through torchax, jax.jit defaults (as XLA) |
+| Inductor autotune cuBLASLt | 189.98 | 190.72 | 143.9 | 196 | forced max-autotune, extern matmul through cuBLASLt |
+| eager cuBLASLt | 189.24 | 189.50 | 0.2 | 238 | matmuls through cuBLASLt, heuristic algorithm |
+| eager | 188.69 | 189.01 | 0.2 | 238 | no compiler; PyTorch's default matmul library (cuBLAS), heuristic algorithm |
+| eager TunableOp | 188.01 | 188.30 | 0.7 | 238 | cuBLASLt with TunableOp: 8 candidates timed per matmul shape |
+| Inductor | 180.88 | 181.75 | 10.6 | 196 | torch.compile defaults: cuBLAS, heuristic algorithm, no GEMM autotuning on <68 SMs |
+| Inductor cuBLASLt | 180.63 | 181.17 | 9.8 | 196 | matmuls through cuBLASLt, heuristic algorithm |
+| Inductor TunableOp | 179.48 | 180.05 | 10.4 | 196 | cuBLASLt with TunableOp: 8 candidates timed per matmul shape |
+| Inductor CUDA Graphs | 179.17 | 179.81 | 10.5 | 197 | mode="reduce-overhead": CUDA Graphs (one replay per call), cuBLASLt with TunableOp |
+| Inductor TunableOp-64 | 178.03 | 178.31 | 13.1 | 196 | TunableOp with 64 candidates per shape |
+| own cuBLASLt | 174.61 | 175.12 | 2.9 | 124 | matmuls through cuBLASLt, heuristic algorithm |
+| own | 174.04 | 174.37 | 3.3 | 124 | own compiler, all optimizations; matmuls through torch.mm/bmm/addmm with PyTorch's default library (cuBLAS, cuBLASLt for addmm) |
+| own TunableOp | 173.74 | 174.01 | 3.5 | 124 | cuBLASLt with TunableOp: 8 candidates timed per matmul shape |
 
 <a id="configs-block"></a>
 
@@ -142,18 +142,18 @@ xychart-beta
 
 | configuration | median ms | p90 ms | compile s | kernels | what changes |
 |---|--:|--:|--:|--:|---|
-| torchax no-autotune | 17.13 | 17.47 | 0.2 | 26 | --xla_gpu_autotune_level=0: cuBLASLt, heuristic algorithm |
-| Inductor | 14.91 | 15.20 | 1.9 | 16 | torch.compile defaults: cuBLAS, heuristic algorithm, no GEMM autotuning on <68 SMs |
-| eager | 12.89 | 13.58 | 0.0 | 19 | no compiler; PyTorch's default matmul library (cuBLAS), heuristic algorithm |
-| eager cuBLASLt | 12.85 | 12.97 | 0.0 | 19 | matmuls through cuBLASLt, heuristic algorithm |
-| Inductor cuBLASLt | 12.22 | 12.37 | 1.9 | 16 | matmuls through cuBLASLt, heuristic algorithm |
-| own cuBLASLt | 11.68 | 11.91 | 0.7 | 10 | matmuls through cuBLASLt, heuristic algorithm |
-| own | 11.60 | 11.79 | 0.7 | 10 | own compiler, all optimizations; matmuls through torch.mm/bmm/addmm with PyTorch's default library (cuBLAS, cuBLASLt for addmm) |
-| torchax | 9.71 | 10.25 | 0.8 | 26 | the PyTorch model traced through torchax, jax.jit defaults (as XLA) |
-| eager TunableOp | 8.82 | 8.93 | 1.5 | 19 | cuBLASLt with TunableOp: 8 candidates timed per matmul shape |
-| Inductor TunableOp | 8.25 | 8.34 | 3.4 | 16 | cuBLASLt with TunableOp: 8 candidates timed per matmul shape |
-| Inductor CUDA Graphs | 8.23 | 8.32 | 3.4 | 17 | mode="reduce-overhead": CUDA Graphs (one replay per call), cuBLASLt with TunableOp |
-| own TunableOp | 7.68 | 7.80 | 2.0 | 10 | cuBLASLt with TunableOp: 8 candidates timed per matmul shape |
+| torchax no-autotune | 13.92 | 14.60 | 0.2 | 26 | --xla_gpu_autotune_level=0: cuBLASLt, heuristic algorithm |
+| torchax | 13.71 | 13.92 | 0.4 | 25 | the PyTorch model traced through torchax, jax.jit defaults (as XLA) |
+| eager cuBLASLt | 12.86 | 12.99 | 0.0 | 19 | matmuls through cuBLASLt, heuristic algorithm |
+| eager | 12.83 | 12.96 | 0.0 | 19 | no compiler; PyTorch's default matmul library (cuBLAS), heuristic algorithm |
+| eager TunableOp | 12.83 | 12.99 | 0.9 | 19 | cuBLASLt with TunableOp: 8 candidates timed per matmul shape |
+| Inductor | 12.31 | 12.50 | 2.0 | 16 | torch.compile defaults: cuBLAS, heuristic algorithm, no GEMM autotuning on <68 SMs |
+| Inductor cuBLASLt | 12.27 | 12.45 | 1.9 | 16 | matmuls through cuBLASLt, heuristic algorithm |
+| Inductor CUDA Graphs | 12.23 | 12.41 | 2.9 | 17 | mode="reduce-overhead": CUDA Graphs (one replay per call), cuBLASLt with TunableOp |
+| Inductor TunableOp | 12.22 | 12.41 | 2.8 | 16 | cuBLASLt with TunableOp: 8 candidates timed per matmul shape |
+| own cuBLASLt | 11.75 | 11.95 | 0.5 | 10 | matmuls through cuBLASLt, heuristic algorithm |
+| own TunableOp | 11.70 | 11.81 | 1.2 | 10 | cuBLASLt with TunableOp: 8 candidates timed per matmul shape |
+| own | 11.66 | 11.78 | 0.8 | 10 | own compiler, all optimizations; matmuls through torch.mm/bmm/addmm with PyTorch's default library (cuBLAS, cuBLASLt for addmm) |
 
 <a id="configs-shapes"></a>
 
@@ -163,19 +163,19 @@ xychart-beta
 
 | B×T | eager | eager cuBLASLt | eager TunableOp | Inductor | Inductor cuBLASLt | Inductor TunableOp | Inductor CUDA Graphs | own | own cuBLASLt | own TunableOp | torchax | torchax no-autotune |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
-| 1×128 | 15.00 | 14.68 | 14.25 | 12.11 | 12.52 | 9.17 | 10.14 | 11.92 | 12.02 | 8.99 | 10.91 | 13.28 |
-| 8×128 | 80.73 | 80.95 | 56.22 | 81.16 | 78.03 | 54.02 | 53.67 | 76.56 | 76.92 | 52.21 | 57.59 | 90.79 |
-| 1×512 | 40.87 | 40.86 | 32.48 | 39.39 | 38.90 | 30.45 | 30.20 | 37.12 | 37.33 | 29.20 | 33.25 | 43.39 |
-| 4×512 | 176.05 | 176.21 | 125.57 | 198.88 | 167.53 | 117.53 | 117.07 | 161.43 | 163.18 | 111.83 | 127.27 | 228.86 |
+| 1×128 | 14.80 | 14.57 | 14.77 | 12.76 | 12.58 | 12.02 | 11.72 | 11.31 | 11.35 | 10.76 | 12.67 | 13.05 |
+| 8×128 | 86.16 | 86.33 | 86.00 | 84.04 | 83.82 | 83.23 | 82.61 | 82.05 | 82.43 | 82.08 | 87.89 | 88.38 |
+| 1×512 | 47.61 | 47.80 | 47.23 | 46.01 | 45.85 | 45.11 | 45.08 | 44.01 | 44.17 | 44.59 | 48.54 | 49.03 |
+| 4×512 | 188.69 | 189.24 | 188.01 | 180.88 | 180.63 | 179.48 | 179.17 | 174.04 | 174.61 | 173.74 | 190.91 | 192.22 |
 
 **One block**
 
 | B×T | eager | eager cuBLASLt | eager TunableOp | Inductor | Inductor cuBLASLt | Inductor TunableOp | Inductor CUDA Graphs | own | own cuBLASLt | own TunableOp | torchax | torchax no-autotune |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
-| 1×128 | 1.25 | 1.26 | 1.11 | 1.26 | 1.21 | 0.96 | 0.95 | 1.07 | 1.08 | 1.23 | 1.47 | 1.49 |
-| 8×128 | 5.87 | 5.84 | 3.90 | 6.01 | 5.75 | 3.81 | 3.82 | 5.58 | 5.61 | 3.65 | 4.89 | 7.08 |
-| 1×512 | 3.00 | 3.04 | 2.32 | 3.00 | 2.95 | 2.26 | 2.27 | 2.77 | 2.79 | 2.13 | 2.63 | 3.72 |
-| 4×512 | 12.89 | 12.85 | 8.82 | 14.91 | 12.22 | 8.25 | 8.23 | 11.60 | 11.68 | 7.68 | 9.71 | 17.13 |
+| 1×128 | 1.28 | 1.28 | 1.19 | 1.15 | 2.30 | 0.96 | 0.88 | 1.00 | 1.01 | 1.05 | 1.39 | 1.39 |
+| 8×128 | 5.76 | 5.77 | 5.75 | 5.68 | 5.64 | 5.61 | 5.57 | 5.49 | 5.51 | 5.49 | 5.99 | 7.03 |
+| 1×512 | 3.28 | 3.29 | 3.24 | 3.19 | 3.19 | 3.14 | 3.16 | 3.02 | 3.04 | 3.01 | 3.68 | 3.85 |
+| 4×512 | 12.83 | 12.86 | 12.83 | 12.31 | 12.27 | 12.22 | 12.23 | 11.66 | 11.75 | 11.70 | 13.71 | 13.92 |
 
 <a id="kernel-profile"></a>
 
@@ -185,15 +185,15 @@ Nsight Compute replays each kernel in isolation with caches flushed (cold-cache 
 
 | configuration | matmul ms | matmul kernels | generated kernels | generated ms | generated DRAM MB | kernel sum ms | total DRAM MB | wall ms (bench) |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|
-| eager | 11.07 | 8 | 11 | 1.56 | 363 | 12.63 | 1079 | 12.89 |
-| eager TunableOp | 6.99 | 8 | 11 | 1.57 | 364 | 8.55 | 829 | 8.82 |
-| Inductor | 13.65 | 8 | 8 | 1.00 | 238 | 14.65 | 1617 | 14.91 |
-| Inductor TunableOp | 7.36 | 8 | 8 | 1.01 | 235 | 8.37 | 679 | 8.25 |
-| Inductor CUDA Graphs | 8.11 | 8 | 9 | 1.08 | 251 | 9.19 | 700 | 8.23 |
-| own | 9.86 | 6 | 4 | 1.65 | 132 | 11.51 | 694 | 11.60 |
-| own TunableOp | 5.73 | 6 | 4 | 1.66 | 132 | 7.40 | 428 | 7.68 |
-| torchax | 7.08 | 8 | 18 | 1.57 | 371 | 8.65 | 822 | 9.71 |
-| torchax no-autotune | 14.46 | 8 | 18 | 1.58 | 373 | 16.04 | 1931 | 17.13 |
+| eager | 11.12 | 8 | 11 | 1.50 | 362 | 12.63 | 1078 | 12.83 |
+| eager TunableOp | 10.96 | 8 | 11 | 1.52 | 365 | 12.48 | 1408 | 12.83 |
+| Inductor | 12.12 | 8 | 8 | 0.97 | 235 | 13.08 | 979 | 12.31 |
+| Inductor TunableOp | 12.19 | 8 | 8 | 0.98 | 236 | 13.17 | 1233 | 12.22 |
+| Inductor CUDA Graphs | 11.54 | 8 | 9 | 1.05 | 253 | 12.59 | 1142 | 12.23 |
+| own | 9.89 | 6 | 4 | 1.63 | 125 | 11.51 | 706 | 11.66 |
+| own TunableOp | 9.68 | 6 | 4 | 1.63 | 124 | 11.31 | 842 | 11.70 |
+| torchax | 11.19 | 6 | 18 | 1.55 | 368 | 12.75 | 1414 | 13.71 |
+| torchax no-autotune | 11.26 | 8 | 18 | 1.54 | 366 | 12.80 | 1155 | 13.92 |
 
 <a id="matmuls"></a>
 
@@ -203,43 +203,43 @@ Time (ms) / DRAM read (MB) of each matmul kernel, epilogue launches excluded. Ma
 
 | matmul | eager | eager TunableOp | Inductor | Inductor TunableOp | Inductor CUDA Graphs | own | own TunableOp | torchax | torchax no-autotune |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
-| q | 0.83 / 40 | 0.48 / 19 |  |  |  | 0.83 / 35 | 0.49 / 20 |  |  |
-| k | 0.82 / 36 | 0.49 / 25 |  |  |  | 0.82 / 38 | 0.48 / 17 |  |  |
-| v | 0.82 / 37 | 0.48 / 16 |  |  |  | 0.82 / 37 | 0.48 / 16 |  |  |
-| q·kᵀ | 0.63 / 14 | 0.63 / 16 |  |  |  |  |  |  |  |
-| att·v | 0.59 / 76 | 0.60 / 81 |  |  |  |  |  |  |  |
-| attn out | 0.82 / 36 | 0.48 / 17 |  |  |  | 0.82 / 40 | 0.48 / 21 |  |  |
-| intermediate | 3.27 / 164 | 1.91 / 81 |  |  |  | 3.27 / 159 | 1.89 / 66 |  |  |
-| output | 3.28 / 198 | 1.90 / 89 |  |  |  | 3.28 / 193 | 1.91 / 90 |  |  |
-| matmul 1 |  |  | 0.65 / 45 | 0.48 / 20 | 0.48 / 17 |  |  | 1.43 / 51 | 2.51 / 235 |
-| matmul 2 |  |  | 0.65 / 46 | 0.48 / 17 | 0.48 / 17 |  |  | 0.63 / 15 | 0.63 / 18 |
-| matmul 3 |  |  | 0.64 / 15 | 0.63 / 13 | 0.64 / 14 |  |  | 0.60 / 79 | 0.61 / 91 |
-| matmul 4 |  |  | 0.67 / 48 | 0.48 / 19 | 0.48 / 16 |  |  | 0.49 / 23 | 0.67 / 58 |
-| matmul 5 |  |  | 0.64 / 80 | 0.60 / 78 | 0.65 / 77 |  |  | 1.90 / 71 | 3.40 / 320 |
-| matmul 6 |  |  | 0.68 / 57 | 0.53 / 18 | 0.57 / 24 |  |  | 1.85 / 73 | 6.47 / 701 |
-| matmul 7 |  |  | 3.50 / 323 | 2.09 / 66 | 2.48 / 82 |  |  |  |  |
-| matmul 8 |  |  | 6.23 / 654 | 2.06 / 93 | 2.33 / 81 |  |  |  |  |
+| q | 0.84 / 42 | 0.83 / 79 |  |  |  | 0.84 / 44 | 0.82 / 41 |  |  |
+| k | 0.83 / 42 | 0.83 / 84 |  |  |  | 0.83 / 41 | 0.82 / 41 |  |  |
+| v | 0.83 / 43 | 0.83 / 80 |  |  |  | 0.83 / 45 | 0.82 / 39 |  |  |
+| q·kᵀ | 0.63 / 15 | 0.63 / 16 |  |  |  |  |  |  |  |
+| att·v | 0.60 / 77 | 0.60 / 79 |  |  |  |  |  |  |  |
+| attn out | 0.83 / 40 | 0.83 / 81 |  |  |  | 0.83 / 40 | 0.82 / 41 |  |  |
+| intermediate | 3.31 / 184 | 3.31 / 187 |  |  |  | 3.31 / 186 | 3.30 / 177 |  |  |
+| output | 3.25 / 165 | 3.11 / 327 |  |  |  | 3.26 / 172 | 3.11 / 321 |  |  |
+| matmul 1 |  |  | 0.83 / 48 | 0.82 / 40 | 0.82 / 38 |  |  | 2.52 / 267 | 2.47 / 142 |
+| matmul 2 |  |  | 0.83 / 46 | 0.82 / 38 | 0.82 / 39 |  |  | 0.63 / 13 | 0.63 / 20 |
+| matmul 3 |  |  | 0.63 / 15 | 0.63 / 13 | 0.63 / 15 |  |  | 0.61 / 93 | 0.60 / 77 |
+| matmul 4 |  |  | 0.83 / 40 | 0.82 / 41 | 0.82 / 53 |  |  | 0.83 / 45 | 0.83 / 48 |
+| matmul 5 |  |  | 0.62 / 91 | 0.61 / 80 | 0.61 / 77 |  |  | 3.38 / 326 | 3.31 / 187 |
+| matmul 6 |  |  | 0.89 / 40 | 0.82 / 40 | 1.00 / 40 |  |  | 3.21 / 172 | 3.25 / 179 |
+| matmul 7 |  |  | 4.09 / 183 | 3.56 / 179 | 3.39 / 184 |  |  |  |  |
+| matmul 8 |  |  | 3.40 / 172 | 4.11 / 454 | 3.44 / 328 |  |  |  |  |
 
 Kernel chosen for each matmul:
 
 | matmul | eager | eager TunableOp | Inductor | Inductor TunableOp | Inductor CUDA Graphs | own | own TunableOp | torchax | torchax no-autotune |
 |---|---|---|---|---|---|---|---|---|---|
-| q | `volta_sgemm_128x32_tn` | `volta_sgemm_128x128_tn` |  |  |  | `volta_sgemm_128x32_tn` | `volta_sgemm_128x128_tn` |  |  |
-| k | `volta_sgemm_128x32_tn` | `volta_sgemm_128x128_tn` |  |  |  | `volta_sgemm_128x32_tn` | `volta_sgemm_128x128_tn` |  |  |
-| v | `volta_sgemm_128x32_tn` | `volta_sgemm_128x128_tn` |  |  |  | `volta_sgemm_128x32_tn` | `volta_sgemm_128x128_tn` |  |  |
+| q | `volta_sgemm_32x128_tn` | `volta_sgemm_64x32_sliced1x4_tn` |  |  |  | `volta_sgemm_32x128_tn` | `magma_sgemmEx_kernel` |  |  |
+| k | `volta_sgemm_32x128_tn` | `volta_sgemm_64x32_sliced1x4_tn` |  |  |  | `volta_sgemm_32x128_tn` | `magma_sgemmEx_kernel` |  |  |
+| v | `volta_sgemm_32x128_tn` | `volta_sgemm_64x32_sliced1x4_tn` |  |  |  | `volta_sgemm_32x128_tn` | `magma_sgemmEx_kernel` |  |  |
 | q·kᵀ | `volta_sgemm_32x128_nn` | `volta_sgemm_32x128_nn` |  |  |  |  |  |  |  |
 | att·v | `volta_sgemm_32x128_nn` | `volta_sgemm_32x128_nn` |  |  |  |  |  |  |  |
-| attn out | `volta_sgemm_128x32_tn` | `volta_sgemm_128x128_tn` |  |  |  | `volta_sgemm_128x32_tn` | `volta_sgemm_128x128_tn` |  |  |
-| intermediate | `volta_sgemm_128x32_tn` | `volta_sgemm_128x128_tn` |  |  |  | `volta_sgemm_128x32_tn` | `volta_sgemm_128x128_tn` |  |  |
-| output | `volta_sgemm_32x128_tn` | `volta_sgemm_128x128_tn` |  |  |  | `volta_sgemm_32x128_tn` | `volta_sgemm_128x128_tn` |  |  |
-| matmul 1 |  |  | `volta_sgemm_64x64_tn` | `volta_sgemm_128x128_tn` | `volta_sgemm_128x128_tn` |  |  | `volta_sgemm_128x128_tn` | `magma_sgemmEx_kernel` |
-| matmul 2 |  |  | `volta_sgemm_64x64_tn` | `volta_sgemm_128x128_tn` | `volta_sgemm_128x128_tn` |  |  | `volta_sgemm_32x128_nn` | `volta_sgemm_32x128_nn` |
+| attn out | `volta_sgemm_32x128_tn` | `volta_sgemm_64x32_sliced1x4_tn` |  |  |  | `volta_sgemm_32x128_tn` | `magma_sgemmEx_kernel` |  |  |
+| intermediate | `volta_sgemm_32x128_tn` | `volta_sgemm_32x128_tn` |  |  |  | `volta_sgemm_32x128_tn` | `volta_sgemm_32x128_tn` |  |  |
+| output | `volta_sgemm_32x128_tn` | `volta_sgemm_64x32_sliced1x4_tn` |  |  |  | `volta_sgemm_32x128_tn` | `volta_sgemm_64x32_sliced1x4_tn` |  |  |
+| matmul 1 |  |  | `volta_sgemm_32x128_tn` | `magma_sgemmEx_kernel` | `magma_sgemmEx_kernel` |  |  | `magma_sgemmEx_kernel` | `volta_sgemm_32x128_tn` |
+| matmul 2 |  |  | `volta_sgemm_32x128_tn` | `magma_sgemmEx_kernel` | `magma_sgemmEx_kernel` |  |  | `volta_sgemm_32x128_nn` | `volta_sgemm_32x128_nn` |
 | matmul 3 |  |  | `volta_sgemm_32x128_nn` | `volta_sgemm_32x128_nn` | `volta_sgemm_32x128_nn` |  |  | `volta_sgemm_32x128_nn` | `volta_sgemm_32x128_nn` |
-| matmul 4 |  |  | `volta_sgemm_64x64_tn` | `volta_sgemm_128x128_tn` | `volta_sgemm_128x128_tn` |  |  | `volta_sgemm_128x128_tn` | `volta_sgemm_64x64_tn` |
-| matmul 5 |  |  | `volta_sgemm_32x128_nn` | `volta_sgemm_32x128_nn` | `volta_sgemm_32x128_nn` |  |  | `volta_sgemm_128x128_tn` | `magma_sgemmEx_kernel` |
-| matmul 6 |  |  | `volta_sgemm_64x64_tn` | `volta_sgemm_128x128_tn` | `volta_sgemm_128x128_tn` |  |  | `volta_sgemm_128x128_tn` | `volta_sgemm_64x64_tn` |
-| matmul 7 |  |  | `magma_sgemmEx_kernel` | `volta_sgemm_128x128_tn` | `volta_sgemm_128x128_tn` |  |  |  |  |
-| matmul 8 |  |  | `volta_sgemm_64x64_tn` | `volta_sgemm_128x128_tn` | `volta_sgemm_128x128_tn` |  |  |  |  |
+| matmul 4 |  |  | `volta_sgemm_32x128_tn` | `magma_sgemmEx_kernel` | `magma_sgemmEx_kernel` |  |  | `magma_sgemmEx_kernel` | `volta_sgemm_32x128_tn` |
+| matmul 5 |  |  | `volta_sgemm_32x128_nn` | `volta_sgemm_32x128_nn` | `volta_sgemm_32x128_nn` |  |  | `magma_sgemmEx_kernel` | `volta_sgemm_32x128_tn` |
+| matmul 6 |  |  | `volta_sgemm_32x128_tn` | `magma_sgemmEx_kernel` | `magma_sgemmEx_kernel` |  |  | `magma_sgemmEx_kernel` | `volta_sgemm_32x128_tn` |
+| matmul 7 |  |  | `volta_sgemm_32x128_tn` | `volta_sgemm_32x128_tn` | `volta_sgemm_32x128_tn` |  |  |  |  |
+| matmul 8 |  |  | `volta_sgemm_32x128_tn` | `volta_sgemm_64x32_sliced1x4_tn` | `volta_sgemm_64x32_sliced1x4_tn` |  |  |  |  |
 
 <a id="kernel-map"></a>
 
@@ -253,7 +253,7 @@ Compiler-level launches from XLA's optimized HLO, Inductor's generated code and 
 | TorchInductor (torch.compile) | 4×512 | 16 | 8 |
 | own compiler (fusion_lab.compiler) | 1×128 | 10 | 6 |
 | own compiler (fusion_lab.compiler) | 4×512 | 10 | 6 |
-| XLA via torchax (unchanged PyTorch model) | 1×128 | 19 | 6 |
+| XLA via torchax (unchanged PyTorch model) | 1×128 | 18 | 6 |
 | XLA via torchax (unchanged PyTorch model) | 4×512 | 24 | 6 |
 
 <details><summary>TorchInductor (torch.compile), block 1x128: 13 kernels</summary>
@@ -262,17 +262,17 @@ Compiler-level launches from XLA's optimized HLO, Inductor's generated code and 
 |--:|---|---|---|---|
 | 0 | `extern_kernels.addmm` | library call | linear | aten.view, aten.t, aten.addmm |
 | 1 | `extern_kernels.addmm` | library call | linear_1 | aten.view, aten.t, aten.addmm |
-| 2 | `extern_kernels.bmm` | library call | linear, view, q, matmul, linear_1, view_1, k, transpose_3 | aten.view, aten.transpose, aten.bmm |
+| 2 | `extern_kernels.bmm` | library call | linear, view, q, matmul, linear_1, view_1, k, transpose_3 | aten._unsafe_view, aten.view, aten.transpose, aten.bmm |
 | 3 | `triton_per_fused__softmax_abs_all_amax_eq_mul_ne_sub_view_0` | Triton | matmul, softmax | aten.view, aten.mul, aten.eq, aten.abs, aten.ne, aten.all, aten.amax, aten.sub, aten._softmax |
 | 4 | `extern_kernels.addmm` | library call | linear_2 | aten.view, aten.t, aten.addmm |
-| 5 | `extern_kernels.bmm` | library call | matmul, softmax, y, linear_2, view_2, v | aten.view, aten.mul, aten.all, aten.sub, aten._softmax, aten.transpose, aten.bmm |
+| 5 | `extern_kernels.bmm` | library call | matmul, softmax, y, linear_2, view_2, v | aten.view, aten.mul, aten.all, aten.sub, aten._softmax, aten._unsafe_view, aten.transpose, aten.bmm |
 | 6 | `triton_poi_fused_clone_transpose_view_1` | Triton | y, transpose_4, reshape | aten.view, aten.transpose, aten.clone |
 | 7 | `extern_kernels.mm` | library call | y, transpose_4, reshape, linear_3 | aten.view, aten.transpose, aten.clone, aten._unsafe_view, aten.t, aten.addmm |
-| 8 | `triton_per_fused_add_addmm_native_layer_norm_view_2` | Triton | linear_3, add, x | aten.addmm, aten.view, aten.add, aten.native_layer_norm |
+| 8 | `triton_per_fused__unsafe_view_add_addmm_native_layer_norm_2` | Triton | linear_3, add, x | aten.addmm, aten._unsafe_view, aten.add, aten.native_layer_norm |
 | 9 | `extern_kernels.mm` | library call | linear_4 | aten.view, aten.t, aten.addmm |
-| 10 | `triton_poi_fused_addmm_gelu_view_3` | Triton | linear_4, h | aten.addmm, aten.view, aten.gelu |
-| 11 | `extern_kernels.mm` | library call | linear_4, h, linear_5 | aten.addmm, aten.view, aten.gelu, aten.t |
-| 12 | `triton_per_fused_add_addmm_native_layer_norm_view_4` | Triton | linear_5, add_1, layer_norm_1 | aten.addmm, aten.view, aten.add, aten.native_layer_norm |
+| 10 | `triton_poi_fused__unsafe_view_addmm_gelu_3` | Triton | linear_4, h | aten.addmm, aten._unsafe_view, aten.gelu |
+| 11 | `extern_kernels.mm` | library call | linear_4, h, linear_5 | aten.addmm, aten._unsafe_view, aten.gelu, aten.view, aten.t |
+| 12 | `triton_per_fused__unsafe_view_add_addmm_native_layer_norm_4` | Triton | linear_5, add_1, layer_norm_1 | aten.addmm, aten._unsafe_view, aten.add, aten.native_layer_norm |
 
 </details>
 
@@ -282,20 +282,20 @@ Compiler-level launches from XLA's optimized HLO, Inductor's generated code and 
 |--:|---|---|---|---|
 | 0 | `extern_kernels.mm` | library call | linear | aten.view, aten.t, aten.addmm |
 | 1 | `extern_kernels.mm` | library call | linear_1 | aten.view, aten.t, aten.addmm |
-| 2 | `triton_poi_fused_addmm_clone_transpose_view_0` | Triton | linear, view, q, matmul | aten.addmm, aten.view, aten.transpose, aten.clone |
-| 3 | `triton_poi_fused_addmm_clone_transpose_view_1` | Triton | linear_1, view_1, k, transpose_3, matmul | aten.addmm, aten.view, aten.transpose, aten.clone |
-| 4 | `extern_kernels.bmm` | library call | linear, view, q, matmul, linear_1, view_1, k, transpose_3 | aten.addmm, aten.view, aten.transpose, aten.clone, aten._unsafe_view, aten.bmm |
+| 2 | `triton_poi_fused__unsafe_view_addmm_clone_transpose_view_0` | Triton | linear, view, q, matmul | aten.addmm, aten._unsafe_view, aten.view, aten.transpose, aten.clone |
+| 3 | `triton_poi_fused__unsafe_view_addmm_clone_transpose_view_1` | Triton | linear_1, view_1, k, transpose_3, matmul | aten.addmm, aten._unsafe_view, aten.view, aten.transpose, aten.clone |
+| 4 | `extern_kernels.bmm` | library call | linear, view, q, matmul, linear_1, view_1, k, transpose_3 | aten.addmm, aten._unsafe_view, aten.view, aten.transpose, aten.clone, aten.bmm |
 | 5 | `triton_per_fused__softmax_abs_all_amax_eq_mul_ne_sub_view_2` | Triton | matmul, softmax | aten.view, aten.mul, aten.eq, aten.abs, aten.ne, aten.all, aten.amax, aten.sub, aten._softmax |
 | 6 | `extern_kernels.mm` | library call | linear_2 | aten.view, aten.t, aten.addmm |
-| 7 | `triton_poi_fused_addmm_clone_transpose_view_0` | Triton | linear_2, view_2, v, y | aten.addmm, aten.view, aten.transpose, aten.clone |
-| 8 | `extern_kernels.bmm` | library call | matmul, softmax, y, linear_2, view_2, v | aten.view, aten.mul, aten.all, aten.sub, aten._softmax, aten.addmm, aten.transpose, aten.clone, aten._unsafe_view, aten.bmm |
+| 7 | `triton_poi_fused__unsafe_view_addmm_clone_transpose_view_0` | Triton | linear_2, view_2, v, y | aten.addmm, aten._unsafe_view, aten.view, aten.transpose, aten.clone |
+| 8 | `extern_kernels.bmm` | library call | matmul, softmax, y, linear_2, view_2, v | aten.view, aten.mul, aten.all, aten.sub, aten._softmax, aten.addmm, aten._unsafe_view, aten.transpose, aten.clone, aten.bmm |
 | 9 | `triton_poi_fused_clone_transpose_view_3` | Triton | y, transpose_4, reshape | aten.view, aten.transpose, aten.clone |
 | 10 | `extern_kernels.mm` | library call | y, transpose_4, reshape, linear_3 | aten.view, aten.transpose, aten.clone, aten._unsafe_view, aten.t, aten.addmm |
-| 11 | `triton_per_fused_add_addmm_native_layer_norm_view_4` | Triton | linear_3, add, x | aten.addmm, aten.view, aten.add, aten.native_layer_norm |
+| 11 | `triton_per_fused__unsafe_view_add_addmm_native_layer_norm_4` | Triton | linear_3, add, x | aten.addmm, aten._unsafe_view, aten.add, aten.native_layer_norm |
 | 12 | `extern_kernels.mm` | library call | linear_4 | aten.view, aten.t, aten.addmm |
-| 13 | `triton_poi_fused_addmm_gelu_view_5` | Triton | linear_4, h | aten.addmm, aten.view, aten.gelu |
-| 14 | `extern_kernels.mm` | library call | linear_4, h, linear_5 | aten.addmm, aten.view, aten.gelu, aten.t |
-| 15 | `triton_per_fused_add_addmm_native_layer_norm_view_6` | Triton | linear_5, add_1, layer_norm_1 | aten.addmm, aten.view, aten.add, aten.native_layer_norm |
+| 13 | `triton_poi_fused__unsafe_view_addmm_gelu_5` | Triton | linear_4, h | aten.addmm, aten._unsafe_view, aten.gelu |
+| 14 | `extern_kernels.mm` | library call | linear_4, h, linear_5 | aten.addmm, aten._unsafe_view, aten.gelu, aten.view, aten.t |
+| 15 | `triton_per_fused__unsafe_view_add_addmm_native_layer_norm_6` | Triton | linear_5, add_1, layer_norm_1 | aten.addmm, aten._unsafe_view, aten.add, aten.native_layer_norm |
 
 </details>
 
@@ -333,11 +333,11 @@ Compiler-level launches from XLA's optimized HLO, Inductor's generated code and 
 
 </details>
 
-<details><summary>XLA via torchax (unchanged PyTorch model), block 1x128: 19 kernels</summary>
+<details><summary>XLA via torchax (unchanged PyTorch model), block 1x128: 18 kernels</summary>
 
 | # | kernel | kind | output | model ops |
 |--:|---|---|---|---|
-| 0 | `wrapped_concatenate` | kLoop | `f32[2304,768]` |  |
+| 0 | `wrapped_concatenate.1` | kLoop | `f32[2304,768]` |  |
 | 1 | `custom-call.9` | cuBLASLt matmul | `f32[128,2304]` | linear/...a,ba->...b: dot_general |
 | 2 | `input_add_transpose_fusion` | kInput | `f32[12,1,128,64]` | linear/...a,ba->...b: dot_general<br>linear: add |
 | 3 | `custom-call.10` | cuBLASLt matmul | `f32[12,128,128]` | aten::bmm: dot_general |
@@ -345,17 +345,16 @@ Compiler-level launches from XLA's optimized HLO, Inductor's generated code and 
 | 5 | `input_reduce_fusion` | kInput | `f32[12,128]` | aten::_softmax: sub<br>aten::_softmax: exp<br>aten::_softmax: reduce_sum |
 | 6 | `loop_divide_fusion` | kLoop | `f32[12,128,128]` | aten::_softmax: sub<br>aten::_softmax: exp<br>aten::_softmax: div |
 | 7 | `custom-call.11` | cuBLASLt matmul | `f32[12,128,64]` | aten::bmm: dot_general |
-| 8 | `loop_transpose_fusion` | kLoop | `f32[1,128,12,64]` | aten::bmm: dot_general<br>aten::transpose.int: transpose |
-| 9 | `cublas-lt-matmul.7` | cuBLASLt matmul | `f32[128,768]` | linear/...a,ba->...b: dot_general |
-| 10 | `input_reduce_fusion.4` | kInput | `f32[128]` | aten::native_layer_norm: reduce_sum |
-| 11 | `input_reduce_fusion.2` | kInput | `f32[128]` | aten::native_layer_norm: div<br>aten::native_layer_norm: sub<br>aten::native_layer_norm: square<br>aten::native_layer_norm: reduce_sum |
-| 12 | `loop_add_fusion.1` | kLoop | `f32[128,768]` | aten::native_layer_norm: div<br>aten::native_layer_norm: sub<br>aten::native_layer_norm: add<br>aten::native_layer_norm: rsqrt<br>aten::native_layer_norm: mul |
-| 13 | `cublas-lt-matmul.8` | cuBLASLt matmul | `f32[128,3072]` | linear/...a,ba->...b: dot_general |
-| 14 | `loop_multiply_fusion` | kLoop | `f32[128,3072]` | aten::gelu: mul<br>aten::gelu: neg<br>aten::gelu: lt<br>aten::gelu: abs<br>aten::gelu: min<br>aten::gelu: add<br>aten::gelu: sub<br>aten::gelu: exp2<br>aten::gelu: integer_pow<br>aten::gelu: fmuladd<br>aten::gelu: select_n |
-| 15 | `cublas-lt-matmul.9` | cuBLASLt matmul | `f32[128,768]` | linear/...a,ba->...b: dot_general |
-| 16 | `input_reduce_fusion.5` | kInput | `f32[128]` | aten::native_layer_norm: reduce_sum |
-| 17 | `input_reduce_fusion.1` | kInput | `f32[128]` | aten::native_layer_norm: div<br>aten::native_layer_norm: sub<br>aten::native_layer_norm: square<br>aten::native_layer_norm: reduce_sum |
-| 18 | `loop_add_fusion` | kLoop | `f32[128,768]` | aten::native_layer_norm: div<br>aten::native_layer_norm: sub<br>aten::native_layer_norm: add<br>aten::native_layer_norm: rsqrt<br>aten::native_layer_norm: mul |
+| 8 | `cublas-lt-matmul.7` | cuBLASLt matmul | `f32[128,768]` | linear/...a,ba->...b: dot_general |
+| 9 | `input_reduce_fusion.4` | kInput | `f32[128]` | aten::native_layer_norm: reduce_sum |
+| 10 | `input_reduce_fusion.2` | kInput | `f32[128]` | aten::native_layer_norm: div<br>aten::native_layer_norm: sub<br>aten::native_layer_norm: square<br>aten::native_layer_norm: reduce_sum |
+| 11 | `loop_add_fusion.1` | kLoop | `f32[128,768]` | aten::native_layer_norm: div<br>aten::native_layer_norm: sub<br>aten::native_layer_norm: add<br>aten::native_layer_norm: rsqrt<br>aten::native_layer_norm: mul |
+| 12 | `cublas-lt-matmul.8` | cuBLASLt matmul | `f32[128,3072]` | linear/...a,ba->...b: dot_general |
+| 13 | `loop_multiply_fusion` | kLoop | `f32[128,3072]` | aten::gelu: mul<br>aten::gelu: neg<br>aten::gelu: lt<br>aten::gelu: abs<br>aten::gelu: min<br>aten::gelu: add<br>aten::gelu: sub<br>aten::gelu: exp2<br>aten::gelu: integer_pow<br>aten::gelu: fmuladd<br>aten::gelu: select_n |
+| 14 | `cublas-lt-matmul.9` | cuBLASLt matmul | `f32[128,768]` | linear/...a,ba->...b: dot_general |
+| 15 | `input_reduce_fusion.5` | kInput | `f32[128]` | aten::native_layer_norm: reduce_sum |
+| 16 | `input_reduce_fusion.1` | kInput | `f32[128]` | aten::native_layer_norm: div<br>aten::native_layer_norm: sub<br>aten::native_layer_norm: square<br>aten::native_layer_norm: reduce_sum |
+| 17 | `loop_add_fusion` | kLoop | `f32[128,768]` | aten::native_layer_norm: div<br>aten::native_layer_norm: sub<br>aten::native_layer_norm: add<br>aten::native_layer_norm: rsqrt<br>aten::native_layer_norm: mul |
 
 </details>
 
@@ -363,30 +362,30 @@ Compiler-level launches from XLA's optimized HLO, Inductor's generated code and 
 
 | # | kernel | kind | output | model ops |
 |--:|---|---|---|---|
-| 0 | `wrapped_concatenate` | kLoop | `f32[2304,768]` | x |
+| 0 | `wrapped_concatenate.1` | kLoop | `f32[2304,768]` | x |
 | 1 | `custom-call.9` | cuBLASLt matmul | `f32[2048,2304]` | linear/...a,ba->...b: dot_general |
 | 2 | `input_transpose_fusion.1` | kInput | `f32[4,768,512]` | linear/...a,ba->...b: dot_general<br>linear: add |
 | 3 | `input_transpose_fusion` | kInput | `f32[4,12,512,64]` | linear/...a,ba->...b: dot_general<br>linear: add |
 | 4 | `custom-call.10` | cuBLASLt matmul | `f32[48,512,512]` | aten::bmm: dot_general |
 | 5 | `input_reduce_fusion.5` | kInput | `f32[48,512]` | aten::_softmax: reduce_max |
-| 6 | `input_reduce_fusion.2` | kInput | `f32[4,12,512]` | aten::mul.Tensor: mul<br>aten::_softmax: reduce_max<br>aten::_softmax: sub<br>aten::_softmax: exp<br>aten::_softmax: reduce_sum |
-| 7 | `loop_divide_fusion` | kLoop | `f32[4,12,512,512]` | aten::mul.Tensor: mul<br>aten::_softmax: reduce_max<br>aten::_softmax: sub<br>aten::_softmax: exp<br>aten::_softmax: div |
+| 6 | `input_reduce_fusion.2` | kInput | `f32[4,12,512]` | aten::_softmax: sub<br>aten::_softmax: exp<br>aten::_softmax: reduce_sum |
+| 7 | `loop_divide_fusion` | kLoop | `f32[4,12,512,512]` | aten::_softmax: sub<br>aten::_softmax: exp<br>aten::_softmax: div |
 | 8 | `custom-call.11` | cuBLASLt matmul | `f32[48,512,64]` | aten::bmm: dot_general |
-| 9 | `loop_transpose_fusion` | kLoop | `f32[4,512,12,64]` | aten::bmm: dot_general |
+| 9 | `wrapped_transpose` | kLoop | `f32[4,512,12,64]` |  |
 | 10 | `cublas-lt-matmul.7` | cuBLASLt matmul | `f32[2048,768]` | linear/...a,ba->...b: dot_general |
-| 11 | `input_reduce_fusion.1` | kInput | `f32[4,512]` | aten::add.Tensor: add<br>aten::native_layer_norm: reduce_sum |
+| 11 | `input_reduce_fusion.1` | kInput | `f32[4,512]` | aten::native_layer_norm: reduce_sum |
 | 12 | `loop_multiply_fusion.1` | kLoop | `f32[4,512]` | aten::native_layer_norm: div |
-| 13 | `input_reduce_fusion.4` | kInput | `f32[4,512]` | aten::add.Tensor: add<br>aten::native_layer_norm: sub<br>aten::native_layer_norm: square<br>aten::native_layer_norm: reduce_sum |
+| 13 | `input_reduce_fusion.4` | kInput | `f32[4,512]` | aten::native_layer_norm: sub<br>aten::native_layer_norm: square<br>aten::native_layer_norm: reduce_sum |
 | 14 | `loop_rsqrt_fusion.1` | kLoop | `f32[4,512]` | aten::native_layer_norm: div<br>aten::native_layer_norm: add<br>aten::native_layer_norm: rsqrt |
-| 15 | `loop_add_fusion.1` | kLoop | `f32[4,512,768]` | aten::add.Tensor: add<br>aten::native_layer_norm: sub<br>aten::native_layer_norm: mul<br>aten::native_layer_norm: add |
+| 15 | `loop_add_fusion.1` | kLoop | `f32[4,512,768]` | aten::native_layer_norm: sub<br>aten::native_layer_norm: mul<br>aten::native_layer_norm: add |
 | 16 | `cublas-lt-matmul.8` | cuBLASLt matmul | `f32[2048,3072]` | linear/...a,ba->...b: dot_general |
 | 17 | `loop_multiply_fusion` | kLoop | `f32[4,512,3072]` | aten::gelu: mul<br>aten::gelu: neg<br>aten::gelu: lt<br>aten::gelu: abs<br>aten::gelu: min<br>aten::gelu: add<br>aten::gelu: sub<br>aten::gelu: exp2<br>aten::gelu: integer_pow<br>aten::gelu: fmuladd<br>aten::gelu: select_n |
 | 18 | `cublas-lt-matmul.9` | cuBLASLt matmul | `f32[2048,768]` | linear/...a,ba->...b: dot_general |
-| 19 | `input_reduce_fusion` | kInput | `f32[4,512]` | aten::add.Tensor: add<br>aten::native_layer_norm: reduce_sum |
+| 19 | `input_reduce_fusion` | kInput | `f32[4,512]` | aten::native_layer_norm: reduce_sum |
 | 20 | `loop_multiply_fusion.2` | kLoop | `f32[4,512]` | aten::native_layer_norm: div |
-| 21 | `input_reduce_fusion.3` | kInput | `f32[4,512]` | aten::add.Tensor: add<br>aten::native_layer_norm: sub<br>aten::native_layer_norm: square<br>aten::native_layer_norm: reduce_sum |
+| 21 | `input_reduce_fusion.3` | kInput | `f32[4,512]` | aten::native_layer_norm: sub<br>aten::native_layer_norm: square<br>aten::native_layer_norm: reduce_sum |
 | 22 | `loop_rsqrt_fusion` | kLoop | `f32[4,512]` | aten::native_layer_norm: div<br>aten::native_layer_norm: add<br>aten::native_layer_norm: rsqrt |
-| 23 | `loop_add_fusion` | kLoop | `f32[4,512,768]` | aten::add.Tensor: add<br>aten::native_layer_norm: sub<br>aten::native_layer_norm: mul<br>aten::native_layer_norm: add |
+| 23 | `loop_add_fusion` | kLoop | `f32[4,512,768]` | aten::native_layer_norm: sub<br>aten::native_layer_norm: mul<br>aten::native_layer_norm: add |
 
 </details>
 
@@ -398,50 +397,50 @@ CUPTI activity records (torch.profiler), median of 10 synchronized calls. busy =
 
 | scope | configuration | kernels | wall ms | busy ms | gaps ms | mean gap µs | outside ms |
 |---|---|--:|--:|--:|--:|--:|--:|
-| block | eager | 19 | 12.88 | 12.64 | 0.03 | 1.8 | 0.21 |
-| block | eager TunableOp | 19 | 8.84 | 8.57 | 0.02 | 1.2 | 0.23 |
-| block | Inductor | 16 | 14.98 | 14.54 | 0.02 | 1.5 | 0.35 |
-| block | Inductor TunableOp | 16 | 8.29 | 7.75 | 0.02 | 1.4 | 0.37 |
-| block | Inductor CUDA Graphs | 17 | 8.37 | 7.85 | 0.08 | 4.7 | 0.42 |
-| block | own | 10 | 11.70 | 11.45 | 0.01 | 1.3 | 0.24 |
-| block | own TunableOp | 10 | 7.86 | 7.59 | 0.01 | 1.4 | 0.27 |
-| block | torchax | 27 | 9.35 | 8.64 | 0.01 | 0.3 | 0.75 |
-| model | eager | 238 | 175.37 | 174.23 | 0.87 | 3.7 | 0.29 |
-| model | eager TunableOp | 238 | 124.60 | 123.60 | 0.83 | 3.5 | 0.28 |
-| model | Inductor | 196 | 198.40 | 196.93 | 0.39 | 2.0 | 1.06 |
-| model | Inductor TunableOp | 196 | 117.06 | 115.67 | 0.42 | 2.2 | 1.02 |
-| model | Inductor CUDA Graphs | 197 | 117.16 | 115.72 | 0.18 | 0.9 | 1.16 |
-| model | own | 124 | 160.81 | 160.22 | 0.28 | 2.2 | 0.31 |
-| model | own TunableOp | 124 | 112.41 | 111.77 | 0.28 | 2.3 | 0.32 |
-| model | torchax | 325 | 126.40 | 124.66 | 0.13 | 0.4 | 1.61 |
+| block | eager | 19 | 12.84 | 12.66 | 0.02 | 1.2 | 0.14 |
+| block | eager TunableOp | 19 | 12.67 | 12.49 | 0.02 | 1.3 | 0.19 |
+| block | Inductor | 16 | 12.08 | 11.73 | 0.02 | 1.2 | 0.29 |
+| block | Inductor TunableOp | 16 | 12.09 | 11.84 | 0.02 | 1.2 | 0.23 |
+| block | Inductor CUDA Graphs | 17 | 12.21 | 11.89 | 0.03 | 1.7 | 0.34 |
+| block | own | 10 | 11.66 | 11.48 | 0.01 | 1.7 | 0.18 |
+| block | own TunableOp | 10 | 11.61 | 11.42 | 0.01 | 1.4 | 0.18 |
+| block | torchax | 25 | 13.78 | 12.57 | 0.01 | 0.3 | 1.17 |
+| model | eager | 238 | 188.03 | 187.18 | 0.58 | 2.5 | 0.24 |
+| model | eager TunableOp | 238 | 186.05 | 185.23 | 0.57 | 2.4 | 0.23 |
+| model | Inductor | 196 | 179.68 | 178.64 | 0.27 | 1.4 | 0.77 |
+| model | Inductor TunableOp | 196 | 177.97 | 176.80 | 0.31 | 1.6 | 0.87 |
+| model | Inductor CUDA Graphs | 197 | 177.46 | 176.38 | 0.15 | 0.7 | 0.95 |
+| model | own | 124 | 173.82 | 173.33 | 0.21 | 1.7 | 0.29 |
+| model | own TunableOp | 124 | 172.21 | 171.69 | 0.25 | 2.0 | 0.26 |
+| model | torchax | 301 | 189.22 | 187.68 | 0.11 | 0.4 | 1.93 |
 
 <a id="guided"></a>
 
 ## Guided optimization: predicted vs measured gains (Stage 6)
 
-Own compiler, full model 4 × 512. 134 configurations (all 2^7 combinations of the toggles below, plus each `codegen` flag alone), 3 rounds of the median of 20 calls; median spread between rounds 0.88 ms. Predictions: the cost model in `fusion_lab/estimate.py`, calibrated on one ncu profile each of all toggles off and all on, fixed and committed before the ablation ran. See [the write-up](../../6_guided_optimization/findings.md).
+Own compiler, full model 4 × 512. 134 configurations (all 2^7 combinations of the toggles below, plus each `codegen` flag alone), 3 rounds of the median of 20 calls; median spread between rounds 0.99 ms. Predictions: the cost model in `fusion_lab/estimate.py`, calibrated on one ncu profile each of all toggles off and all on, fixed and committed before the ablation ran. See [the write-up](../../6_guided_optimization/findings.md).
 
-All off: measured **221.3 ms**, predicted 216.5. All on: measured **112.2 ms**, predicted 108.4 (from the all-off calibration: 139.4).
+All off: measured **192.8 ms**, predicted 189.0. All on: measured **175.3 ms**, predicted 169.7 (from the all-off calibration: 172.3).
 
 Gain in ms (positive = faster). *Add*: enabled alone, from all off (predicted from the all-off calibration). *Remove*: disabled alone, from all on (predicted from the all-on calibration). *Shapley*: averaged over every order of enabling the seven toggles (predicted: all-off calibration).
 
 | toggle | add, measured | add, predicted | remove, measured | remove, predicted | Shapley, measured | Shapley, predicted |
 |---|--:|--:|--:|--:|--:|--:|
-| `tunableop` | 92.39 | 62.91 | 51.63 | 0.00 | 72.32 | 35.46 |
-| `horizontal` | -0.96 | 0.00 | 0.20 | 0.00 | -0.09 | 0.00 |
-| `row_absorb` | 0.56 | 1.59 | 0.78 | 0.97 | 0.96 | 1.42 |
-| `transposed_copy` | -0.36 | 0.51 | 0.18 | 0.00 | 0.17 | 0.91 |
-| `codegen` | 5.62 | -2.74 | 1.47 | 0.30 | 3.77 | -0.47 |
-| `epilogue` | 42.64 | 51.31 | 3.72 | 4.08 | 23.38 | 29.41 |
-| `attention` | 8.75 | 9.26 | 7.65 | 0.03 | 8.62 | 10.37 |
+| `tunableop` | 1.65 | 2.69 | 1.36 | 0.00 | 1.77 | 2.78 |
+| `horizontal` | -0.60 | 0.00 | 0.13 | 0.00 | -0.11 | 0.00 |
+| `row_absorb` | 1.04 | 1.16 | 0.58 | 0.81 | 0.78 | 1.19 |
+| `transposed_copy` | 0.50 | 0.58 | 0.15 | 0.00 | 0.27 | 0.92 |
+| `codegen` | 5.92 | -2.73 | 1.33 | 0.16 | 3.66 | -0.48 |
+| `epilogue` | 1.27 | -3.75 | 3.10 | 4.62 | 2.15 | 1.78 |
+| `attention` | 9.82 | 9.69 | 8.03 | 5.46 | 9.04 | 10.49 |
 
 The three flags grouped as `codegen`, one at a time:
 
 | flag | add, measured | add, predicted | remove, measured | remove, predicted |
 |---|--:|--:|--:|--:|
-| `view_index` | -0.19 | -4.77 | 0.06 | 0.30 |
-| `register_carry` | -0.29 | 4.11 | 0.22 | 0.30 |
-| `row_block` | 5.34 | 4.11 | 1.41 | 0.30 |
+| `view_index` | 0.13 | -4.91 | 0.03 | 0.16 |
+| `register_carry` | 0.39 | 3.87 | 0.05 | 0.16 |
+| `row_block` | 5.82 | 3.87 | 1.65 | 0.16 |
 
 ![cumulative time along orders](img/bert_stage6_orders.png)
 
@@ -449,10 +448,10 @@ Mean time over the 8 points of each curve (lower: the gain arrives earlier), and
 
 | order | toggles | mean ms | after 2 | after 3 |
 |---|---|--:|--:|--:|
-| greedy, measured gains (hindsight) | tunableop → attention → epilogue → codegen → row_absorb → horizontal → transposed_copy | 129.19 | 118.75 | 114.93 |
-| greedy, predicted gains | tunableop → attention → epilogue → row_absorb → horizontal → transposed_copy → codegen | 129.62 | 118.75 | 114.93 |
-| alphabetical | attention → codegen → epilogue → horizontal → row_absorb → transposed_copy → tunableop | 176.66 | 209.90 | 164.88 |
-| random orders (median, 5–95%) |  | 159.22 (131.60–189.41) | 178.77 | 166.74 |
+| greedy, measured gains (hindsight) | attention → epilogue → codegen → tunableop → row_absorb → transposed_copy → horizontal | 179.27 | 179.24 | 177.39 |
+| greedy, predicted gains | attention → tunableop → epilogue → row_absorb → horizontal → transposed_copy → codegen | 179.98 | 180.90 | 177.76 |
+| alphabetical | attention → codegen → epilogue → horizontal → row_absorb → transposed_copy → tunableop | 180.06 | 180.52 | 177.39 |
+| random orders (median, 5–95%) |  | 183.52 (180.37–187.12) | 186.79 | 184.78 |
 
 ![Shapley values](img/bert_stage6_shapley.png)
 
@@ -460,18 +459,18 @@ Largest pairwise interactions, gain(A+B) − gain(A) − gain(B) from all off, m
 
 | pair | measured | predicted |
 |---|--:|--:|
-| `tunableop` + `epilogue` | -40.84 | -54.34 |
-| `epilogue` + `attention` | 3.40 | 6.11 |
-| `codegen` + `attention` | -2.96 | 1.47 |
-| `horizontal` + `codegen` | 2.29 | 0.00 |
-| `row_absorb` + `transposed_copy` | 2.06 | -0.00 |
-| `tunableop` + `attention` | 1.42 | -0.42 |
-| `horizontal` + `row_absorb` | 1.30 | 0.00 |
-| `transposed_copy` + `codegen` | 1.28 | 2.69 |
+| `codegen` + `attention` | -3.43 | 1.21 |
+| `epilogue` + `attention` | 2.50 | 5.78 |
+| `horizontal` + `attention` | 1.19 | 0.00 |
+| `row_absorb` + `codegen` | -0.91 | -0.22 |
+| `row_absorb` + `transposed_copy` | -0.73 | 0.00 |
+| `horizontal` + `codegen` | 0.71 | 0.00 |
+| `horizontal` + `transposed_copy` | 0.69 | 0.00 |
+| `tunableop` + `horizontal` | 0.55 | 0.00 |
 
 Calibration constants:
 
 | calibration | BW GB/s | launch µs | mm TFLOP/s median / best | attention TFLOP/s |
 |---|--:|--:|--:|--:|
-| none | 171 | 2.25 | 3.59 / 3.83 | 2.59 |
-| all | 256 | 2.25 | 5.03 / 5.10 | 2.60 |
+| none | 174 | 1.71 | 2.92 / 2.98 | 2.62 |
+| all | 261 | 1.71 | 2.96 / 3.11 | 2.63 |

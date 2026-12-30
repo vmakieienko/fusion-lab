@@ -11,12 +11,11 @@
   "wsl": true,
   "python": "3.14.4",
   "packages": {
-    "torch": "2.14.1+cu126",
-    "triton": "3.8.0",
-    "jax": "0.12.1",
-    "jaxlib": "0.12.1",
-    "jax-cuda12-plugin": "0.12.1",
-    "transformers": "5.24.1",
-    "numpy": "2.5.5"
+    "torch": "2.16.0+cu135",
+    "triton": "3.9.0",
+    "jax": "0.12.2",
+    "jaxlib": "0.12.2",
+    "transformers": "5.27.1",
+    "numpy": "2.6.0"
   }
 }

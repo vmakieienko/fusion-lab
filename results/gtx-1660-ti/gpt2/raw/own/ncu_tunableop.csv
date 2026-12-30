@@ -1,10 +1,10 @@
-contestant,idx,kernel,grid,block,time_us,read_MB,write_MB
-own_compile,0,own_row_ln_1_0,"(2048, 1, 1)","(256, 1, 1)",51.136,6.305152,5.572992
-own_compile,1,volta_sgemm_128x128_tn,"(18, 16, 1)","(256, 1, 1)",1424.352,50.659328,18.08848
-own_compile,2,own_attention_1,"(8, 48, 1)","(256, 1, 1)",755.584,19.03632,5.796736
-own_compile,3,volta_sgemm_128x128_tn,"(6, 16, 1)","(256, 1, 1)",479.616,16.449024,5.489696
-own_compile,4,own_row_add_ln_2_2,"(2048, 1, 1)","(256, 1, 1)",99.808,12.676224,11.775648
-own_compile,5,volta_sgemm_128x128_tn,"(24, 16, 1)","(256, 1, 1)",1927.68,85.772096,24.356448
-own_compile,6,"void cublasLt::globalKernel<8, 32, float, float, float, 1, 0, 4>(int, int, long, T3 *, cublasLtEpilogue_t, int, T4 *, long, void *, long, long, long, T5 *, long, int *)","(384, 2, 1)","(8, 32, 1)",203.776,25.258048,24.41392
-own_compile,7,volta_sgemm_128x128_tn,"(6, 16, 3)","(256, 1, 1)",1911.328,89.690944,18.096512
-own_compile,8,own_pointwise_add_3,"(6144, 1, 1)","(256, 1, 1)",72.48,12.597152,5.526016
+contestant,idx,kernel,grid,block,time_us,read_MB,write_MB,tensor_pct
+own_compile,0,own_row_ln_1_0,"(2048, 1, 1)","(256, 1, 1)",51.136,6.30784,5.593984,
+own_compile,1,volta_sgemm_32x128_tn,"(72, 16, 1)","(256, 1, 1)",2482.592,139.288384,18.408352,
+own_compile,2,own_attention_1,"(8, 48, 1)","(256, 1, 1)",777.536,19.081824,5.771776,
+own_compile,3,"void magma_sgemmEx_kernel<float, float, float, 1, 0, 6, 4, 6, 3, 4>(int, int, int, BatchedTensor, int, BatchedTensor, int, BatchedTensor, int, BatchedTensor, int, int, int, const T1 *, const T1 *, T1, T1, int, cublasLtEpilogue_t, int, const void *, long)","(12, 32, 1)","(8, 16, 1)",817.28,38.980672,6.563808,
+own_compile,4,own_row_add_ln_2_2,"(2048, 1, 1)","(256, 1, 1)",99.552,12.626048,11.779872,
+own_compile,5,volta_sgemm_32x128_tn,"(96, 16, 1)","(256, 1, 1)",3287.456,183.228608,24.655776,
+own_compile,6,"void cublasLt::globalKernel<8, 32, float, float, float, 1, 0, 4>(int, int, long, T3 *, cublasLtEpilogue_t, int, T4 *, long, void *, long, long, long, T5 *, long, int *)","(384, 2, 1)","(8, 32, 1)",203.424,25.316288,24.4024,
+own_compile,7,volta_sgemm_64x32_sliced1x4_tn,"(12, 64, 1)","(256, 1, 1)",3097.376,321.780032,6.100896,
+own_compile,8,own_pointwise_add_3,"(6144, 1, 1)","(256, 1, 1)",72.448,12.610464,5.519488,

@@ -1,15 +1,27 @@
 {
-  "reference": "transformers GPT2LMHeadModel (eager attention, fp32)",
+  "model": "gpt2",
+  "reference": "transformers gpt2 (eager attention, fp32)",
   "batch": 4,
   "seq": 128,
   "tol": 0.001,
+  "dtype": "fp32",
+  "eager_bf16_err": null,
+  "bf16_factor": null,
   "results": [
     {
       "variant": "own compiler",
-      "max_abs_diff": 0.00089263916015625,
+      "max_abs_diff": 0.0009918212890625,
       "argmax_agree": 1.0,
       "ok": true,
-      "first_call_s": 3.520318845010479
+      "first_call_s": 3.50767944099789,
+      "plan": {
+        "pass": "fusion",
+        "steps": 86,
+        "kernels": 37,
+        "library_calls": 49,
+        "unique_kernels": 3,
+        "buffer_MB": 17.3
+      }
     }
   ]
 }

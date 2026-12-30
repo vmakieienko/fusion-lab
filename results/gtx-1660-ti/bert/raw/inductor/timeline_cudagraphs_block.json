@@ -19,17 +19,17 @@
   "results": {
     "torch_compile_cudagraphs": {
       "kernels_per_call": 17,
-      "wall_ms": 8.371437506866641,
-      "span_ms": 7.938445000000002,
-      "busy_ms": 7.847486500000008,
-      "gaps_ms": 0.07531049999999606,
-      "outside_ms": 0.4188415006817596,
-      "largest_gap_ms": 0.0024000000000014552,
+      "wall_ms": 12.208353997266386,
+      "span_ms": 11.892509500000003,
+      "busy_ms": 11.88687750000001,
+      "gaps_ms": 0.027871999999996788,
+      "outside_ms": 0.34316599679141646,
+      "largest_gap_ms": 0.023296000000002096,
       "largest_gap_between": [
-        "triton_poi_fused_addmm_gelu_view_5",
-        "volta_sgemm_128x128_tn"
+        "void at::native::(anonymous namespace)::multi_tensor_apply_kernel<at::native::(anonymous namespace)::TensorListMetadata<2>, at::native::(anonymous namespace)::UnaryOpFunctor<float, 2, 1, 1>, at::native::Copy<float, float> >(at::native::(anonymous namespace)::TensorListMetadata<2>, at::native::(anonymous namespace)::UnaryOpFunctor<float, 2, 1, 1>, at::native::Copy<float, float>)",
+        "void magma_sgemmEx_kernel<float, float, float, true, false, 6, 4, 6, 3, 4>(int, int, int, BatchedTensor, int, BatchedTensor, int, BatchedTensor, int, BatchedTensor, int, int, int, float const*, float const*, float, float, int, cublasLtEpilogue_t, int, void const*, long)"
       ],
-      "mean_gap_us": 4.706906249999754
+      "mean_gap_us": 1.7419999999997993
     }
   }
 }

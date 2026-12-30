@@ -1,5 +1,6 @@
 {
   "config": {
+    "model": "gpt2",
     "scope": "model",
     "shape": "4x512",
     "contestants": [
@@ -12,23 +13,23 @@
     "xla_flags": "",
     "tag": "",
     "trace": "None",
-    "out": "results/gtx-1660-ti/raw/own/timeline_tunableop_model.json",
+    "out": "results/gtx-1660-ti/gpt2/raw/own/timeline_tunableop_model.json",
     "XLA_FLAGS": ""
   },
   "results": {
     "own_compile": {
       "kernels_per_call": 98,
-      "wall_ms": 117.14412050059764,
-      "span_ms": 116.86658299999999,
-      "busy_ms": 116.6147315000001,
-      "gaps_ms": 0.24279449999978908,
-      "outside_ms": 0.2846455037421123,
-      "largest_gap_ms": 0.10915700000000651,
+      "wall_ms": 188.09349500224926,
+      "span_ms": 187.79459050000003,
+      "busy_ms": 187.59415250000075,
+      "gaps_ms": 0.20192400000000532,
+      "outside_ms": 0.2820575015999367,
+      "largest_gap_ms": 0.08064199999999255,
       "largest_gap_between": [
         "own_row_add_ln_1_0",
-        "volta_sgemm_128x128_tn"
+        "volta_sgemm_32x128_tn"
       ],
-      "mean_gap_us": 2.5030360824720526
+      "mean_gap_us": 2.0816907216495393
     }
   }
 }

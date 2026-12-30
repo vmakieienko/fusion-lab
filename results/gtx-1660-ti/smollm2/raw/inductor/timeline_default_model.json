@@ -19,17 +19,17 @@
   "results": {
     "torch_compile": {
       "kernels_per_call": 512,
-      "wall_ms": 234.85644850006793,
-      "span_ms": 233.2570770000001,
-      "busy_ms": 232.38942099999835,
-      "gaps_ms": 0.8676560000017304,
-      "outside_ms": 1.5847755023466306,
-      "largest_gap_ms": 0.09565100000007078,
+      "wall_ms": 238.60693799360888,
+      "span_ms": 237.455708,
+      "busy_ms": 236.77624349999707,
+      "gaps_ms": 0.6844780000025708,
+      "outside_ms": 1.1515054990818072,
+      "largest_gap_ms": 0.08445100000011735,
       "largest_gap_between": [
         "triton_per_fused_add_embedding_mean_mul_pow_rsqrt_0",
-        "volta_sgemm_128x32_tn"
+        "volta_sgemm_32x128_tn"
       ],
-      "mean_gap_us": 1.697956947165813
+      "mean_gap_us": 1.3394872798484752
     }
   }
 }

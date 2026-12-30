@@ -2,8 +2,8 @@
   "env": {
     "model": "bert",
     "gpu": "NVIDIA GeForce GTX 1660 Ti",
-    "torch": "2.14.1+cu126",
-    "jax": "0.12.1",
+    "torch": "2.16.0+cu135",
+    "jax": "0.12.2",
     "python": "3.14.4",
     "attn_impl": "manual",
     "torch_blas": "_BlasBackend.Cublas",
@@ -19,27 +19,26 @@
       "scope": "model",
       "batch": 4,
       "seq": 512,
-      "compile_s": 193.5220607049996,
-      "latency_ms_median": 199.95802250195993,
-      "latency_ms_p90": 202.53512900671922,
-      "tokens_per_s": 10242.1496990946,
+      "compile_s": 148.45219142599672,
+      "latency_ms_median": 207.03001599758863,
+      "latency_ms_p90": 207.3495179938618,
+      "tokens_per_s": 9892.285377709935,
       "kernels": 196,
       "mem_ops": 0,
       "kernel_names": {
         "triton_per_fused_add_arange_embedding_native_layer_norm_select_0": 1,
         "triton_tem_fused_addmm_t_view_1": 49,
-        "triton_poi_fused_addmm_clone_transpose_view_2": 24,
-        "triton_poi_fused_addmm_clone_transpose_view_3": 12,
+        "triton_poi_fused__unsafe_view_addmm_clone_transpose_view_2": 24,
+        "triton_poi_fused__unsafe_view_addmm_clone_transpose_view_3": 12,
         "triton_tem_fused__unsafe_view_addmm_bmm_clone_transpose_view_4": 12,
         "triton_per_fused__softmax_abs_all_amax_eq_mul_ne_sub_view_5": 12,
         "triton_tem_fused__softmax__unsafe_view_addmm_all_bmm_clone_mul_sub_transpose_view_6": 12,
         "triton_poi_fused_clone_transpose_view_7": 12,
-        "triton_per_fused_add_addmm_native_layer_norm_view_8": 24,
+        "triton_per_fused__unsafe_view_add_addmm_native_layer_norm_8": 24,
         "triton_tem_fused_addmm_t_view_9": 12,
-        "triton_poi_fused_addmm_gelu_view_10": 12,
-        "triton_tem_fused_addmm_gelu_t_view_11": 12,
-        "triton_per_fused_addmm_gelu_native_layer_norm_view_12": 1,
-        "volta_sgemm_128x64_tn": 1
+        "triton_poi_fused__unsafe_view_addmm_gelu_10": 12,
+        "volta_sgemm_32x128_tn": 13,
+        "triton_per_fused__unsafe_view_addmm_gelu_native_layer_norm_11": 1
       }
     }
   ]

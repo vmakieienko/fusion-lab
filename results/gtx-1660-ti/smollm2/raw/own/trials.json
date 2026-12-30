@@ -1,10 +1,10 @@
 {
   "accuracy": {
     "status": "ok",
-    "seconds": 19.9,
-    "finished": "2026-11-28T19:33:40+01:00",
+    "seconds": 18.0,
+    "finished": "2026-12-30T03:53:42+01:00",
     "git": {
-      "commit": "1638f0e",
+      "commit": "c8d1a51",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --model smollm2 --impl own --out results/gtx-1660-ti/smollm2/raw/own/accuracy.json",
@@ -12,10 +12,10 @@
   },
   "bench_default": {
     "status": "ok",
-    "seconds": 105.8,
-    "finished": "2026-11-28T19:35:26+01:00",
+    "seconds": 102.5,
+    "finished": "2026-12-30T03:55:24+01:00",
     "git": {
-      "commit": "1638f0e",
+      "commit": "c8d1a51",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/1_baseline/bench.py --model smollm2 --scope both --shapes 1x128 8x128 1x512 4x512 --contestants own_compile --out results/gtx-1660-ti/smollm2/raw/own/bench_default.json",
@@ -23,10 +23,10 @@
   },
   "ncu_default": {
     "status": "ok",
-    "seconds": 12.6,
-    "finished": "2026-11-28T19:35:38+01:00",
+    "seconds": 12.3,
+    "finished": "2026-12-30T03:55:36+01:00",
     "git": {
-      "commit": "1638f0e",
+      "commit": "c8d1a51",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --model smollm2 --scope block --shape 4x512 --contestants own_compile --out results/gtx-1660-ti/smollm2/raw/own/ncu_default.csv",
@@ -34,10 +34,10 @@
   },
   "timeline_default_block": {
     "status": "ok",
-    "seconds": 8.5,
-    "finished": "2026-11-28T19:35:47+01:00",
+    "seconds": 7.2,
+    "finished": "2026-12-30T03:55:44+01:00",
     "git": {
-      "commit": "1638f0e",
+      "commit": "c8d1a51",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model smollm2 --scope block --shape 4x512 --contestants own_compile --out results/gtx-1660-ti/smollm2/raw/own/timeline_default_block.json",
@@ -45,10 +45,10 @@
   },
   "timeline_default_model": {
     "status": "ok",
-    "seconds": 25.8,
-    "finished": "2026-11-28T19:36:13+01:00",
+    "seconds": 23.7,
+    "finished": "2026-12-30T03:56:07+01:00",
     "git": {
-      "commit": "1638f0e",
+      "commit": "c8d1a51",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model smollm2 --scope model --shape 4x512 --contestants own_compile --out results/gtx-1660-ti/smollm2/raw/own/timeline_default_model.json",
@@ -56,10 +56,10 @@
   },
   "bench_cublaslt": {
     "status": "ok",
-    "seconds": 103.9,
-    "finished": "2026-11-28T19:37:57+01:00",
+    "seconds": 98.2,
+    "finished": "2026-12-30T03:57:46+01:00",
     "git": {
-      "commit": "1638f0e",
+      "commit": "c8d1a51",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/1_baseline/bench.py --model smollm2 --scope both --shapes 1x128 8x128 1x512 4x512 --contestants own_compile --torch-blas cublaslt --out results/gtx-1660-ti/smollm2/raw/own/bench_cublaslt.json",
@@ -67,10 +67,10 @@
   },
   "bench_tunableop": {
     "status": "ok",
-    "seconds": 99.6,
-    "finished": "2026-11-28T19:39:36+01:00",
+    "seconds": 100.9,
+    "finished": "2026-12-30T03:59:26+01:00",
     "git": {
-      "commit": "1638f0e",
+      "commit": "c8d1a51",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/1_baseline/bench.py --model smollm2 --scope both --shapes 1x128 8x128 1x512 4x512 --contestants own_compile --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/smollm2/raw/own/bench_tunableop.json",
@@ -78,10 +78,10 @@
   },
   "ncu_tunableop": {
     "status": "ok",
-    "seconds": 13.8,
-    "finished": "2026-11-28T19:39:50+01:00",
+    "seconds": 11.6,
+    "finished": "2026-12-30T03:59:38+01:00",
     "git": {
-      "commit": "1638f0e",
+      "commit": "c8d1a51",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --model smollm2 --scope block --shape 4x512 --contestants own_compile --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/smollm2/raw/own/ncu_tunableop.csv",
@@ -89,10 +89,10 @@
   },
   "timeline_tunableop_block": {
     "status": "ok",
-    "seconds": 9.4,
-    "finished": "2026-11-28T19:39:59+01:00",
+    "seconds": 8.0,
+    "finished": "2026-12-30T03:59:46+01:00",
     "git": {
-      "commit": "1638f0e",
+      "commit": "c8d1a51",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model smollm2 --scope block --shape 4x512 --contestants own_compile --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/smollm2/raw/own/timeline_tunableop_block.json",
@@ -100,10 +100,10 @@
   },
   "timeline_tunableop_model": {
     "status": "ok",
-    "seconds": 26.8,
-    "finished": "2026-11-28T19:40:26+01:00",
+    "seconds": 25.0,
+    "finished": "2026-12-30T04:00:11+01:00",
     "git": {
-      "commit": "1638f0e",
+      "commit": "c8d1a51",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model smollm2 --scope model --shape 4x512 --contestants own_compile --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/smollm2/raw/own/timeline_tunableop_model.json",
@@ -111,10 +111,10 @@
   },
   "kernels_block_1x128": {
     "status": "ok",
-    "seconds": 8.1,
-    "finished": "2026-11-28T19:40:34+01:00",
+    "seconds": 7.1,
+    "finished": "2026-12-30T04:00:18+01:00",
     "git": {
-      "commit": "1638f0e",
+      "commit": "c8d1a51",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/2_fusion_analysis/dump_kernels.py --model smollm2 --compiler own --scope block --shape 1x128 --out results/gtx-1660-ti/smollm2/raw/own/dumps --json results/gtx-1660-ti/smollm2/raw/own/kernels_block_1x128.json",
@@ -122,10 +122,10 @@
   },
   "kernels_block_4x512": {
     "status": "ok",
-    "seconds": 8.2,
-    "finished": "2026-11-28T19:40:42+01:00",
+    "seconds": 7.2,
+    "finished": "2026-12-30T04:00:25+01:00",
     "git": {
-      "commit": "1638f0e",
+      "commit": "c8d1a51",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/2_fusion_analysis/dump_kernels.py --model smollm2 --compiler own --scope block --shape 4x512 --out results/gtx-1660-ti/smollm2/raw/own/dumps --json results/gtx-1660-ti/smollm2/raw/own/kernels_block_4x512.json",
@@ -133,10 +133,10 @@
   },
   "steps_none": {
     "status": "ok",
-    "seconds": 155.7,
-    "finished": "2026-11-28T19:43:18+01:00",
+    "seconds": 164.2,
+    "finished": "2026-12-30T04:03:10+01:00",
     "git": {
-      "commit": "1638f0e",
+      "commit": "c8d1a51",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/6_guided_optimization/profile_steps.py --model smollm2 --options none --scope model --shape 4x512 --out results/gtx-1660-ti/smollm2/raw/own/steps_none.csv",
@@ -144,10 +144,10 @@
   },
   "steps_all": {
     "status": "ok",
-    "seconds": 116.9,
-    "finished": "2026-11-28T19:45:15+01:00",
+    "seconds": 120.4,
+    "finished": "2026-12-30T04:05:10+01:00",
     "git": {
-      "commit": "1638f0e",
+      "commit": "c8d1a51",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/6_guided_optimization/profile_steps.py --model smollm2 --options all --scope model --shape 4x512 --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/smollm2/raw/own/steps_all.csv",
@@ -155,10 +155,10 @@
   },
   "estimate": {
     "status": "ok",
-    "seconds": 116.7,
-    "finished": "2026-11-28T19:47:12+01:00",
+    "seconds": 103.1,
+    "finished": "2026-12-30T04:06:53+01:00",
     "git": {
-      "commit": "1638f0e",
+      "commit": "c8d1a51",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/6_guided_optimization/estimate.py --model smollm2 --calib-none results/gtx-1660-ti/smollm2/raw/own/steps_none.csv --calib-all results/gtx-1660-ti/smollm2/raw/own/steps_all.csv --timeline results/gtx-1660-ti/smollm2/raw/own/timeline_default_model.json --shape 4x512 --out results/gtx-1660-ti/smollm2/raw/own/estimate.json",
@@ -166,10 +166,10 @@
   },
   "ablation": {
     "status": "ok",
-    "seconds": 2661.2,
-    "finished": "2026-11-28T20:31:33+01:00",
+    "seconds": 2849.3,
+    "finished": "2026-12-30T04:54:22+01:00",
     "git": {
-      "commit": "1638f0e",
+      "commit": "c8d1a51",
       "dirty": false
     },
     "command": ".venv/bin/python scripts/6_guided_optimization/ablation.py --model smollm2 --shape 4x512 --out results/gtx-1660-ti/smollm2/raw/own/ablation.json",

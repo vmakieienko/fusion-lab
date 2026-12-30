@@ -2,8 +2,8 @@
   "env": {
     "model": "bert",
     "gpu": "NVIDIA GeForce GTX 1660 Ti",
-    "torch": "2.14.1+cu126",
-    "jax": "0.12.1",
+    "torch": "2.16.0+cu135",
+    "jax": "0.12.2",
     "python": "3.14.4",
     "attn_impl": "manual",
     "torch_blas": "_BlasBackend.Cublaslt",
@@ -19,17 +19,17 @@
       "scope": "block",
       "batch": 1,
       "seq": 128,
-      "compile_s": 1.4524011629982851,
-      "latency_ms_median": 1.2303030016482808,
-      "latency_ms_p90": 1.3912029971834272,
-      "tokens_per_s": 104039.41129015684,
+      "compile_s": 0.9872930459969211,
+      "latency_ms_median": 1.051904502674006,
+      "latency_ms_p90": 1.0864049982046708,
+      "tokens_per_s": 121684.04990625683,
       "kernels": 10,
-      "mem_ops": 1,
+      "mem_ops": 0,
       "kernel_names": {
-        "volta_sgemm_128x32_sliced1x4_tn": 4,
+        "volta_sgemm_64x32_sliced1x4_tn": 5,
         "own_attention_0": 1,
         "own_row_add_output_LayerNorm_1": 2,
-        "volta_sgemm_128x64_tn": 2,
+        "volta_sgemm_32x128_tn": 1,
         "own_pointwise_gelu_2": 1
       }
     },
@@ -38,37 +38,37 @@
       "scope": "block",
       "batch": 8,
       "seq": 128,
-      "compile_s": 1.7350854760006769,
-      "latency_ms_median": 3.647859499324113,
-      "latency_ms_p90": 3.713708996656351,
-      "tokens_per_s": 280712.5658731456,
+      "compile_s": 1.0168683770025382,
+      "latency_ms_median": 5.486324000230525,
+      "latency_ms_p90": 5.591724009718746,
+      "tokens_per_s": 186645.921742313,
       "kernels": 10,
-      "mem_ops": 5,
+      "mem_ops": 0,
       "kernel_names": {
-        "volta_sgemm_128x64_tn": 4,
-        "own_attention_0": 1,
-        "own_row_add_output_LayerNorm_1": 2,
-        "volta_sgemm_128x128_tn": 2,
-        "own_pointwise_gelu_2": 1
-      }
-    },
-    {
-      "contestant": "own_compile",
-      "scope": "block",
-      "batch": 1,
-      "seq": 512,
-      "compile_s": 1.279742273996817,
-      "latency_ms_median": 2.1263049929984845,
-      "latency_ms_p90": 2.1977050055284053,
-      "tokens_per_s": 240793.301848003,
-      "kernels": 10,
-      "mem_ops": 1,
-      "kernel_names": {
-        "volta_sgemm_128x64_tn": 5,
+        "volta_sgemm_32x128_tn": 5,
         "own_attention_0": 1,
         "own_row_add_output_LayerNorm_1": 2,
         "own_pointwise_gelu_2": 1,
-        "volta_sgemm_128x128_tn": 1
+        "volta_sgemm_64x32_sliced1x4_tn": 1
+      }
+    },
+    {
+      "contestant": "own_compile",
+      "scope": "block",
+      "batch": 1,
+      "seq": 512,
+      "compile_s": 0.8296106519992463,
+      "latency_ms_median": 3.0140130038489588,
+      "latency_ms_p90": 3.038113994989544,
+      "tokens_per_s": 169873.18878391205,
+      "kernels": 10,
+      "mem_ops": 0,
+      "kernel_names": {
+        "volta_sgemm_32x128_tn": 5,
+        "own_attention_0": 1,
+        "own_row_add_output_LayerNorm_1": 2,
+        "own_pointwise_gelu_2": 1,
+        "volta_sgemm_64x32_sliced1x4_tn": 1
       }
     },
     {
@@ -76,17 +76,18 @@
       "scope": "block",
       "batch": 4,
       "seq": 512,
-      "compile_s": 2.0220275280007627,
-      "latency_ms_median": 7.676067994907498,
-      "latency_ms_p90": 7.802819003700279,
-      "tokens_per_s": 266803.26455663185,
+      "compile_s": 1.194562157994369,
+      "latency_ms_median": 11.697601010382641,
+      "latency_ms_p90": 11.813952005468309,
+      "tokens_per_s": 175078.63348922753,
       "kernels": 10,
-      "mem_ops": 1,
+      "mem_ops": 0,
       "kernel_names": {
-        "volta_sgemm_128x128_tn": 6,
+        "volta_sgemm_32x128_tn": 5,
         "own_attention_0": 1,
         "own_row_add_output_LayerNorm_1": 2,
-        "own_pointwise_gelu_2": 1
+        "own_pointwise_gelu_2": 1,
+        "volta_sgemm_64x32_sliced1x4_tn": 1
       }
     },
     {
@@ -94,21 +95,20 @@
       "scope": "model",
       "batch": 1,
       "seq": 128,
-      "compile_s": 3.401552053008345,
-      "latency_ms_median": 8.990322494355496,
-      "latency_ms_p90": 11.47922700329218,
-      "tokens_per_s": 14237.531532418754,
+      "compile_s": 2.590362898990861,
+      "latency_ms_median": 10.764497994387057,
+      "latency_ms_p90": 11.091748994658701,
+      "tokens_per_s": 11890.940020309648,
       "kernels": 124,
-      "mem_ops": 12,
+      "mem_ops": 0,
       "kernel_names": {
         "own_row_add_embeddings_LayerNorm_0": 1,
-        "volta_sgemm_128x32_sliced1x4_tn": 49,
+        "volta_sgemm_64x32_sliced1x4_tn": 61,
         "own_attention_1": 12,
         "own_row_encoder_layer_output_LayerNorm_2": 24,
-        "volta_sgemm_128x64_tn": 24,
+        "volta_sgemm_32x128_tn": 13,
         "own_pointwise_encoder_layer_3": 12,
-        "own_row_transform_LayerNorm_4": 1,
-        "volta_sgemm_128x128_tn": 1
+        "own_row_transform_LayerNorm_4": 1
       }
     },
     {
@@ -116,19 +116,19 @@
       "scope": "model",
       "batch": 8,
       "seq": 128,
-      "compile_s": 4.087920006000786,
-      "latency_ms_median": 52.209880501322914,
-      "latency_ms_p90": 52.76913101261016,
-      "tokens_per_s": 19613.14582924689,
+      "compile_s": 2.90198526000313,
+      "latency_ms_median": 82.07596149441088,
+      "latency_ms_p90": 82.37726200604811,
+      "tokens_per_s": 12476.247385414197,
       "kernels": 124,
-      "mem_ops": 61,
+      "mem_ops": 0,
       "kernel_names": {
         "own_row_add_embeddings_LayerNorm_0": 1,
-        "volta_sgemm_128x64_tn": 49,
+        "volta_sgemm_32x128_tn": 62,
         "own_attention_1": 12,
         "own_row_encoder_layer_output_LayerNorm_2": 24,
-        "volta_sgemm_128x128_tn": 25,
         "own_pointwise_encoder_layer_3": 12,
+        "volta_sgemm_64x32_sliced1x4_tn": 12,
         "own_row_transform_LayerNorm_4": 1
       }
     },
@@ -137,20 +137,21 @@
       "scope": "model",
       "batch": 1,
       "seq": 512,
-      "compile_s": 3.655798927997239,
-      "latency_ms_median": 29.203523001342546,
-      "latency_ms_p90": 29.46697300649248,
-      "tokens_per_s": 17532.131310885412,
+      "compile_s": 2.9199722549965372,
+      "latency_ms_median": 44.5930470013991,
+      "latency_ms_p90": 44.79959700256586,
+      "tokens_per_s": 11481.610574490145,
       "kernels": 124,
-      "mem_ops": 12,
+      "mem_ops": 0,
       "kernel_names": {
         "own_row_add_embeddings_LayerNorm_0": 1,
-        "volta_sgemm_128x64_tn": 61,
+        "volta_sgemm_32x128_tn": 61,
         "own_attention_1": 12,
         "own_row_encoder_layer_output_LayerNorm_2": 24,
         "own_pointwise_encoder_layer_3": 12,
-        "volta_sgemm_128x128_tn": 13,
-        "own_row_transform_LayerNorm_4": 1
+        "volta_sgemm_64x32_sliced1x4_tn": 12,
+        "own_row_transform_LayerNorm_4": 1,
+        "void magma_sgemmEx_kernel<float, float, float, true, false, 6, 4, 6, 3, 4>(int, int, int, BatchedTensor, int, BatchedTensor, int, BatchedTensor, int, BatchedTensor, int, int, int, float const*, float const*, float, float, int, cublasLtEpilogue_t, int, void const*, long)": 1
       }
     },
     {
@@ -158,18 +159,19 @@
       "scope": "model",
       "batch": 4,
       "seq": 512,
-      "compile_s": 4.810986721000518,
-      "latency_ms_median": 111.82633499993244,
-      "latency_ms_p90": 113.41518399422057,
-      "tokens_per_s": 18314.111787721893,
+      "compile_s": 3.4716243849979946,
+      "latency_ms_median": 173.73726699588588,
+      "latency_ms_p90": 174.0110660030041,
+      "tokens_per_s": 11787.914219051789,
       "kernels": 124,
-      "mem_ops": 12,
+      "mem_ops": 0,
       "kernel_names": {
         "own_row_add_embeddings_LayerNorm_0": 1,
-        "volta_sgemm_128x128_tn": 74,
+        "volta_sgemm_32x128_tn": 62,
         "own_attention_1": 12,
         "own_row_encoder_layer_output_LayerNorm_2": 24,
         "own_pointwise_encoder_layer_3": 12,
+        "volta_sgemm_64x32_sliced1x4_tn": 12,
         "own_row_transform_LayerNorm_4": 1
       }
     }

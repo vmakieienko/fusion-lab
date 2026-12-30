@@ -1,178 +1,178 @@
 {
   "accuracy": {
     "status": "ok",
-    "seconds": 12.8,
-    "finished": "2026-11-28T18:16:34+01:00",
+    "seconds": 10.8,
+    "finished": "2026-12-30T02:33:20+01:00",
     "git": {
-      "commit": "607df86",
+      "commit": "c8d1a51",
       "dirty": false
     },
-    "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --impl own --out results/gtx-1660-ti/raw/own/accuracy.json",
+    "command": ".venv/bin/python scripts/1_baseline/check_compilers.py --model gpt2 --impl own --out results/gtx-1660-ti/gpt2/raw/own/accuracy.json",
     "xla_flags": ""
   },
   "bench_default": {
     "status": "ok",
-    "seconds": 69.3,
-    "finished": "2026-11-28T18:17:43+01:00",
+    "seconds": 68.4,
+    "finished": "2026-12-30T02:34:29+01:00",
     "git": {
-      "commit": "607df86",
+      "commit": "c8d1a51",
       "dirty": false
     },
-    "command": ".venv/bin/python scripts/1_baseline/bench.py --scope both --shapes 1x128 8x128 1x512 4x512 --contestants own_compile --out results/gtx-1660-ti/raw/own/bench_default.json",
+    "command": ".venv/bin/python scripts/1_baseline/bench.py --model gpt2 --scope both --shapes 1x128 8x128 1x512 4x512 --contestants own_compile --out results/gtx-1660-ti/gpt2/raw/own/bench_default.json",
     "xla_flags": ""
   },
   "ncu_default": {
     "status": "ok",
-    "seconds": 13.3,
-    "finished": "2026-11-28T18:17:56+01:00",
+    "seconds": 10.2,
+    "finished": "2026-12-30T02:34:39+01:00",
     "git": {
-      "commit": "607df86",
+      "commit": "c8d1a51",
       "dirty": false
     },
-    "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --scope block --shape 4x512 --contestants own_compile --out results/gtx-1660-ti/raw/own/ncu_default.csv",
+    "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --model gpt2 --scope block --shape 4x512 --contestants own_compile --out results/gtx-1660-ti/gpt2/raw/own/ncu_default.csv",
     "xla_flags": ""
   },
   "timeline_default_block": {
     "status": "ok",
-    "seconds": 9.0,
-    "finished": "2026-11-28T18:18:05+01:00",
+    "seconds": 7.3,
+    "finished": "2026-12-30T02:34:46+01:00",
     "git": {
-      "commit": "607df86",
+      "commit": "c8d1a51",
       "dirty": false
     },
-    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --scope block --shape 4x512 --contestants own_compile --out results/gtx-1660-ti/raw/own/timeline_default_block.json",
+    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model gpt2 --scope block --shape 4x512 --contestants own_compile --out results/gtx-1660-ti/gpt2/raw/own/timeline_default_block.json",
     "xla_flags": ""
   },
   "timeline_default_model": {
     "status": "ok",
-    "seconds": 18.1,
-    "finished": "2026-11-28T18:18:24+01:00",
+    "seconds": 15.8,
+    "finished": "2026-12-30T02:35:02+01:00",
     "git": {
-      "commit": "607df86",
+      "commit": "c8d1a51",
       "dirty": false
     },
-    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --scope model --shape 4x512 --contestants own_compile --out results/gtx-1660-ti/raw/own/timeline_default_model.json",
+    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model gpt2 --scope model --shape 4x512 --contestants own_compile --out results/gtx-1660-ti/gpt2/raw/own/timeline_default_model.json",
     "xla_flags": ""
   },
   "bench_cublaslt": {
     "status": "ok",
-    "seconds": 65.5,
-    "finished": "2026-11-28T18:19:29+01:00",
+    "seconds": 66.0,
+    "finished": "2026-12-30T02:36:08+01:00",
     "git": {
-      "commit": "607df86",
+      "commit": "c8d1a51",
       "dirty": false
     },
-    "command": ".venv/bin/python scripts/1_baseline/bench.py --scope both --shapes 1x128 8x128 1x512 4x512 --contestants own_compile --torch-blas cublaslt --out results/gtx-1660-ti/raw/own/bench_cublaslt.json",
+    "command": ".venv/bin/python scripts/1_baseline/bench.py --model gpt2 --scope both --shapes 1x128 8x128 1x512 4x512 --contestants own_compile --torch-blas cublaslt --out results/gtx-1660-ti/gpt2/raw/own/bench_cublaslt.json",
     "xla_flags": ""
   },
   "bench_tunableop": {
     "status": "ok",
-    "seconds": 62.3,
-    "finished": "2026-11-28T18:20:31+01:00",
+    "seconds": 69.8,
+    "finished": "2026-12-30T02:37:18+01:00",
     "git": {
-      "commit": "607df86",
+      "commit": "c8d1a51",
       "dirty": false
     },
-    "command": ".venv/bin/python scripts/1_baseline/bench.py --scope both --shapes 1x128 8x128 1x512 4x512 --contestants own_compile --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/raw/own/bench_tunableop.json",
+    "command": ".venv/bin/python scripts/1_baseline/bench.py --model gpt2 --scope both --shapes 1x128 8x128 1x512 4x512 --contestants own_compile --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/gpt2/raw/own/bench_tunableop.json",
     "xla_flags": ""
   },
   "ncu_tunableop": {
     "status": "ok",
-    "seconds": 15.0,
-    "finished": "2026-11-28T18:20:46+01:00",
+    "seconds": 11.3,
+    "finished": "2026-12-30T02:37:29+01:00",
     "git": {
-      "commit": "607df86",
+      "commit": "c8d1a51",
       "dirty": false
     },
-    "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --scope block --shape 4x512 --contestants own_compile --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/raw/own/ncu_tunableop.csv",
+    "command": ".venv/bin/python scripts/2_fusion_analysis/profile_kernels.py --model gpt2 --scope block --shape 4x512 --contestants own_compile --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/gpt2/raw/own/ncu_tunableop.csv",
     "xla_flags": ""
   },
   "timeline_tunableop_block": {
     "status": "ok",
-    "seconds": 10.5,
-    "finished": "2026-11-28T18:20:57+01:00",
+    "seconds": 8.4,
+    "finished": "2026-12-30T02:37:38+01:00",
     "git": {
-      "commit": "607df86",
+      "commit": "c8d1a51",
       "dirty": false
     },
-    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --scope block --shape 4x512 --contestants own_compile --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/raw/own/timeline_tunableop_block.json",
+    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model gpt2 --scope block --shape 4x512 --contestants own_compile --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/gpt2/raw/own/timeline_tunableop_block.json",
     "xla_flags": ""
   },
   "timeline_tunableop_model": {
     "status": "ok",
-    "seconds": 19.6,
-    "finished": "2026-11-28T18:21:16+01:00",
+    "seconds": 17.5,
+    "finished": "2026-12-30T02:37:55+01:00",
     "git": {
-      "commit": "607df86",
+      "commit": "c8d1a51",
       "dirty": false
     },
-    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --scope model --shape 4x512 --contestants own_compile --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/raw/own/timeline_tunableop_model.json",
+    "command": ".venv/bin/python scripts/2_fusion_analysis/timeline.py --model gpt2 --scope model --shape 4x512 --contestants own_compile --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/gpt2/raw/own/timeline_tunableop_model.json",
     "xla_flags": ""
   },
   "kernels_block_1x128": {
     "status": "ok",
-    "seconds": 8.6,
-    "finished": "2026-11-28T18:21:25+01:00",
+    "seconds": 6.9,
+    "finished": "2026-12-30T02:38:02+01:00",
     "git": {
-      "commit": "607df86",
+      "commit": "c8d1a51",
       "dirty": false
     },
-    "command": ".venv/bin/python scripts/2_fusion_analysis/dump_kernels.py --compiler own --scope block --shape 1x128 --out results/gtx-1660-ti/raw/own/dumps --json results/gtx-1660-ti/raw/own/kernels_block_1x128.json",
+    "command": ".venv/bin/python scripts/2_fusion_analysis/dump_kernels.py --model gpt2 --compiler own --scope block --shape 1x128 --out results/gtx-1660-ti/gpt2/raw/own/dumps --json results/gtx-1660-ti/gpt2/raw/own/kernels_block_1x128.json",
     "xla_flags": ""
   },
   "kernels_block_4x512": {
     "status": "ok",
-    "seconds": 9.0,
-    "finished": "2026-11-28T18:21:34+01:00",
+    "seconds": 6.8,
+    "finished": "2026-12-30T02:38:09+01:00",
     "git": {
-      "commit": "607df86",
+      "commit": "c8d1a51",
       "dirty": false
     },
-    "command": ".venv/bin/python scripts/2_fusion_analysis/dump_kernels.py --compiler own --scope block --shape 4x512 --out results/gtx-1660-ti/raw/own/dumps --json results/gtx-1660-ti/raw/own/kernels_block_4x512.json",
+    "command": ".venv/bin/python scripts/2_fusion_analysis/dump_kernels.py --model gpt2 --compiler own --scope block --shape 4x512 --out results/gtx-1660-ti/gpt2/raw/own/dumps --json results/gtx-1660-ti/gpt2/raw/own/kernels_block_4x512.json",
     "xla_flags": ""
   },
   "steps_none": {
     "status": "ok",
-    "seconds": 61.5,
-    "finished": "2026-11-28T17:34:03+01:00",
+    "seconds": 61.9,
+    "finished": "2026-12-30T02:39:11+01:00",
     "git": {
-      "commit": "8608c44",
+      "commit": "c8d1a51",
       "dirty": false
     },
-    "command": ".venv/bin/python scripts/6_guided_optimization/profile_steps.py --options none --scope model --shape 4x512 --out results/gtx-1660-ti/raw/own/steps_none.csv",
+    "command": ".venv/bin/python scripts/6_guided_optimization/profile_steps.py --model gpt2 --options none --scope model --shape 4x512 --out results/gtx-1660-ti/gpt2/raw/own/steps_none.csv",
     "xla_flags": ""
   },
   "steps_all": {
     "status": "ok",
-    "seconds": 40.7,
-    "finished": "2026-11-28T17:35:19+01:00",
+    "seconds": 37.3,
+    "finished": "2026-12-30T02:39:48+01:00",
     "git": {
-      "commit": "8608c44",
+      "commit": "c8d1a51",
       "dirty": false
     },
-    "command": ".venv/bin/python scripts/6_guided_optimization/profile_steps.py --options all --scope model --shape 4x512 --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/raw/own/steps_all.csv",
+    "command": ".venv/bin/python scripts/6_guided_optimization/profile_steps.py --model gpt2 --options all --scope model --shape 4x512 --torch-blas cublaslt --torch-tunableop 8 --out results/gtx-1660-ti/gpt2/raw/own/steps_all.csv",
     "xla_flags": ""
   },
   "estimate": {
     "status": "ok",
-    "seconds": 41.4,
-    "finished": "2026-11-28T17:38:03+01:00",
+    "seconds": 36.6,
+    "finished": "2026-12-30T02:40:25+01:00",
     "git": {
-      "commit": "0bc0a39",
+      "commit": "c8d1a51",
       "dirty": false
     },
-    "command": ".venv/bin/python scripts/6_guided_optimization/estimate.py --calib-none results/gtx-1660-ti/raw/own/steps_none.csv --calib-all results/gtx-1660-ti/raw/own/steps_all.csv --timeline results/gtx-1660-ti/raw/own/timeline_default_model.json --shape 4x512 --out results/gtx-1660-ti/raw/own/estimate.json",
+    "command": ".venv/bin/python scripts/6_guided_optimization/estimate.py --model gpt2 --calib-none results/gtx-1660-ti/gpt2/raw/own/steps_none.csv --calib-all results/gtx-1660-ti/gpt2/raw/own/steps_all.csv --timeline results/gtx-1660-ti/gpt2/raw/own/timeline_default_model.json --shape 4x512 --out results/gtx-1660-ti/gpt2/raw/own/estimate.json",
     "xla_flags": ""
   },
   "ablation": {
     "status": "ok",
-    "seconds": 2110.8,
-    "finished": "2026-11-28T18:13:52+01:00",
+    "seconds": 2273.7,
+    "finished": "2026-12-30T03:18:18+01:00",
     "git": {
-      "commit": "88e6665",
+      "commit": "c8d1a51",
       "dirty": false
     },
-    "command": ".venv/bin/python scripts/6_guided_optimization/ablation.py --shape 4x512 --out results/gtx-1660-ti/raw/own/ablation.json",
+    "command": ".venv/bin/python scripts/6_guided_optimization/ablation.py --model gpt2 --shape 4x512 --out results/gtx-1660-ti/gpt2/raw/own/ablation.json",
     "xla_flags": ""
   }
 }

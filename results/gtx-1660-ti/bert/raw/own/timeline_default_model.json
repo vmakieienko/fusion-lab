@@ -19,17 +19,17 @@
   "results": {
     "own_compile": {
       "kernels_per_call": 124,
-      "wall_ms": 160.8093969989568,
-      "span_ms": 160.51551250000006,
-      "busy_ms": 160.22049200000023,
-      "gaps_ms": 0.276174499999982,
-      "outside_ms": 0.3095025028452625,
-      "largest_gap_ms": 0.07331500000006054,
+      "wall_ms": 173.8185650028754,
+      "span_ms": 173.52942199999995,
+      "busy_ms": 173.32650199999995,
+      "gaps_ms": 0.2108384999995394,
+      "outside_ms": 0.28703500086734834,
+      "largest_gap_ms": 0.05216199999989476,
       "largest_gap_between": [
         "own_row_add_embeddings_LayerNorm_0",
-        "volta_sgemm_128x32_tn"
+        "volta_sgemm_32x128_tn"
       ],
-      "mean_gap_us": 2.245321138211236
+      "mean_gap_us": 1.7141341463377187
     }
   }
 }

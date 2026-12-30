@@ -19,17 +19,17 @@
   "results": {
     "torch_compile": {
       "kernels_per_call": 18,
-      "wall_ms": 5.483918008394539,
-      "span_ms": 5.205375499999999,
-      "busy_ms": 5.0901564999999955,
-      "gaps_ms": 0.11235549999999739,
-      "outside_ms": 0.2854700083945394,
-      "largest_gap_ms": 0.1006600000000035,
+      "wall_ms": 6.659084501734469,
+      "span_ms": 6.440461000000003,
+      "busy_ms": 6.341830000000001,
+      "gaps_ms": 0.07731700000000696,
+      "outside_ms": 0.23275649929224906,
+      "largest_gap_ms": 0.06934900000000198,
       "largest_gap_between": [
         "triton_per_fused_add_mean_mul_pow_rsqrt_0",
-        "volta_sgemm_64x64_tn"
+        "void magma_sgemmEx_kernel<float, float, float, true, false, 6, 4, 6, 3, 4>(int, int, int, BatchedTensor, int, BatchedTensor, int, BatchedTensor, int, BatchedTensor, int, int, int, float const*, float const*, float, float, int, cublasLtEpilogue_t, int, void const*, long)"
       ],
-      "mean_gap_us": 6.609147058823376
+      "mean_gap_us": 4.548058823529821
     }
   }
 }

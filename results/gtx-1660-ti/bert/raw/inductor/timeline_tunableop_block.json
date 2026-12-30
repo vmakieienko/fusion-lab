@@ -19,17 +19,17 @@
   "results": {
     "torch_compile": {
       "kernels_per_call": 16,
-      "wall_ms": 8.289771503768861,
-      "span_ms": 7.7663425,
-      "busy_ms": 7.747834500000002,
-      "gaps_ms": 0.020811499999997984,
-      "outside_ms": 0.37234550262770805,
-      "largest_gap_ms": 0.002463999999999942,
+      "wall_ms": 12.088703500921838,
+      "span_ms": 11.854902000000003,
+      "busy_ms": 11.837670000000013,
+      "gaps_ms": 0.017328499999991642,
+      "outside_ms": 0.23231099799273913,
+      "largest_gap_ms": 0.006688000000001921,
       "largest_gap_between": [
-        "triton_poi_fused_addmm_gelu_view_5",
-        "volta_sgemm_128x128_tn"
+        "void magma_sgemmEx_kernel<float, float, float, true, false, 6, 4, 6, 3, 4>(int, int, int, BatchedTensor, int, BatchedTensor, int, BatchedTensor, int, BatchedTensor, int, int, int, float const*, float const*, float, float, int, cublasLtEpilogue_t, int, void const*, long)",
+        "void magma_sgemmEx_kernel<float, float, float, true, false, 6, 4, 6, 3, 4>(int, int, int, BatchedTensor, int, BatchedTensor, int, BatchedTensor, int, BatchedTensor, int, int, int, float const*, float const*, float, float, int, cublasLtEpilogue_t, int, void const*, long)"
       ],
-      "mean_gap_us": 1.387433333333199
+      "mean_gap_us": 1.1552333333327762
     }
   }
 }

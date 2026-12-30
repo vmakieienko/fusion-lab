@@ -19,17 +19,17 @@
   "results": {
     "torch_eager": {
       "kernels_per_call": 43,
-      "wall_ms": 8.879488996171858,
-      "span_ms": 8.752531000000001,
-      "busy_ms": 8.08172949999997,
-      "gaps_ms": 0.6146540000000078,
-      "outside_ms": 0.12953999732594124,
-      "largest_gap_ms": 0.3178799999999974,
+      "wall_ms": 8.48743049573386,
+      "span_ms": 8.363989499999999,
+      "busy_ms": 7.848500000000007,
+      "gaps_ms": 0.5013135000000086,
+      "outside_ms": 0.10825399390847146,
+      "largest_gap_ms": 0.3100369999999966,
       "largest_gap_between": [
         "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native::bitwise_not_kernel_cuda(at::TensorIteratorBase&)::{lambda(bool)#1}>(at::TensorIteratorBase&, at::native::bitwise_not_kernel_cuda(at::TensorIteratorBase&)::{lambda(bool)#1} const&)::{lambda(int)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::bitwise_not_kernel_cuda(at::TensorIteratorBase&)::{lambda(bool)#1}>(at::TensorIteratorBase&, at::native::bitwise_not_kernel_cuda(at::TensorIteratorBase&)::{lambda(bool)#1} const&)::{lambda(int)#1})",
         "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::masked_fill_kernel(at::TensorIterator&, c10::Scalar const&)::{lambda()#1}::operator()() const::{lambda()#7}::operator()() const::{lambda(float, bool)#1}>(at::TensorIteratorBase&, at::native::(anonymous namespace)::masked_fill_kernel(at::TensorIterator&, c10::Scalar const&)::{lambda()#1}::operator()() const::{lambda()#7}::operator()() const::{lambda(float, bool)#1} const&)::{lambda(int)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::masked_fill_kernel(at::TensorIterator&, c10::Scalar const&)::{lambda()#1}::operator()() const::{lambda()#7}::operator()() const::{lambda(float, bool)#1}>(at::TensorIteratorBase&, at::native::(anonymous namespace)::masked_fill_kernel(at::TensorIterator&, c10::Scalar const&)::{lambda()#1}::operator()() const::{lambda()#7}::operator()() const::{lambda(float, bool)#1} const&)::{lambda(int)#1})"
       ],
-      "mean_gap_us": 14.634619047619234
+      "mean_gap_us": 11.93603571428592
     }
   }
 }

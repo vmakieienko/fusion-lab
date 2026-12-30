@@ -2,8 +2,8 @@
   "env": {
     "model": "bert",
     "gpu": "NVIDIA GeForce GTX 1660 Ti",
-    "torch": "2.14.1+cu126",
-    "jax": "0.12.1",
+    "torch": "2.16.0+cu135",
+    "jax": "0.12.2",
     "python": "3.14.4",
     "attn_impl": "manual",
     "torch_blas": "_BlasBackend.Cublaslt",
@@ -19,18 +19,19 @@
       "scope": "block",
       "batch": 1,
       "seq": 128,
-      "compile_s": 1.1098869129928062,
-      "latency_ms_median": 1.0804025005199946,
-      "latency_ms_p90": 1.3141029921825975,
-      "tokens_per_s": 118474.36482088293,
-      "kernels": 10,
-      "mem_ops": 6,
+      "compile_s": 0.7407498600077815,
+      "latency_ms_median": 1.0125045009772293,
+      "latency_ms_p90": 1.039404989569448,
+      "tokens_per_s": 126419.19110133284,
+      "kernels": 15,
+      "mem_ops": 0,
       "kernel_names": {
         "volta_sgemm_128x32_tn": 5,
+        "void cublasLt::splitKreduce_kernel<32, 16, int, float, float, float, float, false, float, float, float, true, true, false, false>(cublasLt::cublasSplitKParams<float>, float const*, float const*, float*, float*, float const*, float const*, float const*, float const*, float*, void*, long, float*, int*, float*, float*, float const*, float const*, float const*, float const*, float const*)": 5,
         "own_attention_0": 1,
         "own_row_add_output_LayerNorm_1": 2,
-        "own_pointwise_gelu_2": 1,
-        "volta_sgemm_64x32_sliced1x4_tn": 1
+        "volta_sgemm_32x128_tn": 1,
+        "own_pointwise_gelu_2": 1
       }
     },
     {
@@ -38,17 +39,16 @@
       "scope": "block",
       "batch": 8,
       "seq": 128,
-      "compile_s": 0.744049052009359,
-      "latency_ms_median": 5.613963003270328,
-      "latency_ms_p90": 5.700013003661297,
-      "tokens_per_s": 182402.3420538191,
+      "compile_s": 0.45565300500311423,
+      "latency_ms_median": 5.505323999386746,
+      "latency_ms_p90": 5.555024996283464,
+      "tokens_per_s": 186001.76849065855,
       "kernels": 10,
-      "mem_ops": 5,
+      "mem_ops": 0,
       "kernel_names": {
-        "volta_sgemm_32x128_tn": 5,
+        "volta_sgemm_32x128_tn": 6,
         "own_attention_0": 1,
         "own_row_add_output_LayerNorm_1": 2,
-        "volta_sgemm_128x32_tn": 1,
         "own_pointwise_gelu_2": 1
       }
     },
@@ -57,19 +57,17 @@
       "scope": "block",
       "batch": 1,
       "seq": 512,
-      "compile_s": 0.8014118879946182,
-      "latency_ms_median": 2.7871560014318675,
-      "latency_ms_p90": 2.8667059959843755,
-      "tokens_per_s": 183699.7999885784,
+      "compile_s": 0.3813437770004384,
+      "latency_ms_median": 3.035663001355715,
+      "latency_ms_p90": 3.0665139929624274,
+      "tokens_per_s": 168661.672844233,
       "kernels": 10,
-      "mem_ops": 5,
+      "mem_ops": 0,
       "kernel_names": {
-        "volta_sgemm_32x128_tn": 4,
+        "volta_sgemm_32x128_tn": 6,
         "own_attention_0": 1,
         "own_row_add_output_LayerNorm_1": 2,
-        "volta_sgemm_128x32_tn": 1,
-        "own_pointwise_gelu_2": 1,
-        "volta_sgemm_128x64_tn": 1
+        "own_pointwise_gelu_2": 1
       }
     },
     {
@@ -77,18 +75,17 @@
       "scope": "block",
       "batch": 4,
       "seq": 512,
-      "compile_s": 0.7439475119899726,
-      "latency_ms_median": 11.676176996843424,
-      "latency_ms_p90": 11.905727005796507,
-      "tokens_per_s": 175399.8762226423,
+      "compile_s": 0.4745000870025251,
+      "latency_ms_median": 11.747952004952822,
+      "latency_ms_p90": 11.95145200472325,
+      "tokens_per_s": 174328.25731128143,
       "kernels": 10,
-      "mem_ops": 1,
+      "mem_ops": 0,
       "kernel_names": {
-        "volta_sgemm_128x32_tn": 5,
+        "volta_sgemm_32x128_tn": 6,
         "own_attention_0": 1,
         "own_row_add_output_LayerNorm_1": 2,
-        "own_pointwise_gelu_2": 1,
-        "volta_sgemm_32x128_tn": 1
+        "own_pointwise_gelu_2": 1
       }
     },
     {
@@ -96,21 +93,21 @@
       "scope": "model",
       "batch": 1,
       "seq": 128,
-      "compile_s": 2.977326352003729,
-      "latency_ms_median": 12.020677495456766,
-      "latency_ms_p90": 16.962438996415585,
-      "tokens_per_s": 10648.318287249433,
-      "kernels": 124,
-      "mem_ops": 73,
+      "compile_s": 2.369457124004839,
+      "latency_ms_median": 11.345149992848746,
+      "latency_ms_p90": 11.562950996449217,
+      "tokens_per_s": 11282.354140816382,
+      "kernels": 185,
+      "mem_ops": 0,
       "kernel_names": {
         "own_row_add_embeddings_LayerNorm_0": 1,
         "volta_sgemm_128x32_tn": 61,
+        "void cublasLt::splitKreduce_kernel<32, 16, int, float, float, float, float, false, float, float, float, true, true, false, false>(cublasLt::cublasSplitKParams<float>, float const*, float const*, float*, float*, float const*, float const*, float const*, float const*, float*, void*, long, float*, int*, float*, float*, float const*, float const*, float const*, float const*, float const*)": 61,
         "own_attention_1": 12,
         "own_row_encoder_layer_output_LayerNorm_2": 24,
+        "volta_sgemm_32x128_tn": 13,
         "own_pointwise_encoder_layer_3": 12,
-        "volta_sgemm_64x32_sliced1x4_tn": 12,
-        "own_row_transform_LayerNorm_4": 1,
-        "volta_sgemm_32x128_tn": 1
+        "own_row_transform_LayerNorm_4": 1
       }
     },
     {
@@ -118,21 +115,19 @@
       "scope": "model",
       "batch": 8,
       "seq": 128,
-      "compile_s": 3.3356798000022536,
-      "latency_ms_median": 76.91899499332067,
-      "latency_ms_p90": 77.83739699516445,
-      "tokens_per_s": 13312.706439923195,
+      "compile_s": 2.6960400629905052,
+      "latency_ms_median": 82.43296250293497,
+      "latency_ms_p90": 82.84146500227507,
+      "tokens_per_s": 12422.215202608315,
       "kernels": 124,
-      "mem_ops": 61,
+      "mem_ops": 0,
       "kernel_names": {
         "own_row_add_embeddings_LayerNorm_0": 1,
-        "volta_sgemm_32x128_tn": 61,
+        "volta_sgemm_32x128_tn": 74,
         "own_attention_1": 12,
         "own_row_encoder_layer_output_LayerNorm_2": 24,
-        "volta_sgemm_128x32_tn": 12,
         "own_pointwise_encoder_layer_3": 12,
-        "own_row_transform_LayerNorm_4": 1,
-        "volta_sgemm_128x64_tn": 1
+        "own_row_transform_LayerNorm_4": 1
       }
     },
     {
@@ -140,20 +135,18 @@
       "scope": "model",
       "batch": 1,
       "seq": 512,
-      "compile_s": 3.193279307000921,
-      "latency_ms_median": 37.33309500239557,
-      "latency_ms_p90": 37.99139600596391,
-      "tokens_per_s": 13714.37326498503,
+      "compile_s": 2.6394847149931593,
+      "latency_ms_median": 44.17254400323145,
+      "latency_ms_p90": 44.369996001478285,
+      "tokens_per_s": 11590.910407210065,
       "kernels": 124,
-      "mem_ops": 61,
+      "mem_ops": 0,
       "kernel_names": {
         "own_row_add_embeddings_LayerNorm_0": 1,
-        "volta_sgemm_32x128_tn": 49,
+        "volta_sgemm_32x128_tn": 74,
         "own_attention_1": 12,
         "own_row_encoder_layer_output_LayerNorm_2": 24,
-        "volta_sgemm_128x32_tn": 12,
         "own_pointwise_encoder_layer_3": 12,
-        "volta_sgemm_128x64_tn": 13,
         "own_row_transform_LayerNorm_4": 1
       }
     },
@@ -162,21 +155,19 @@
       "scope": "model",
       "batch": 4,
       "seq": 512,
-      "compile_s": 3.342589356005192,
-      "latency_ms_median": 163.18454850261332,
-      "latency_ms_p90": 165.40497800451703,
-      "tokens_per_s": 12550.207840095854,
+      "compile_s": 2.888276218000101,
+      "latency_ms_median": 174.61356900457758,
+      "latency_ms_p90": 175.11967099562753,
+      "tokens_per_s": 11728.75631415741,
       "kernels": 124,
-      "mem_ops": 12,
+      "mem_ops": 0,
       "kernel_names": {
         "own_row_add_embeddings_LayerNorm_0": 1,
-        "volta_sgemm_128x32_tn": 61,
+        "volta_sgemm_32x128_tn": 74,
         "own_attention_1": 12,
         "own_row_encoder_layer_output_LayerNorm_2": 24,
         "own_pointwise_encoder_layer_3": 12,
-        "volta_sgemm_32x128_tn": 12,
-        "own_row_transform_LayerNorm_4": 1,
-        "volta_sgemm_128x64_tn": 1
+        "own_row_transform_LayerNorm_4": 1
       }
     }
   ]

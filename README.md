@@ -18,6 +18,10 @@ tensor-core GEMMs and flash attention.
 - **GTX 1660 Ti:** with the same autotuned matmuls (PyTorch TunableOp), the own compiler is the
   fastest on all three models, at 1.14–1.19× XLA's speed: it fuses more (7 kernels per GPT-2 block
   against 9 for Inductor and 16 for XLA) and moves less memory.
+  These numbers were measured with CUDA 12 (PyTorch 2.14, cuBLAS 12.6). With the current stack
+  (PyTorch 2.16, CUDA 13.5) cuBLAS 13 no longer offers Turing the fast fp32 GEMM that autotuning
+  used to find, so every autotuned variant is ~1.5× slower and the own compiler leads XLA by
+  1.09–1.16×; see [the toolchain note](docs/conclusions.md#toolchain-cuda-13-on-turing).
 - **H100:** launch overhead becomes first-order. XLA (command buffers) and Inductor with CUDA
   Graphs share the wins; without CUDA Graphs Inductor spends half its time idle. The own
   compiler with ThunderKittens attention and cuBLAS matmuls has the fastest kernels of all
@@ -248,7 +252,7 @@ To keep the comparison fair:
 ## Quick start
 
 Dependencies are managed with [uv](https://docs.astral.sh/uv/). On Linux/WSL2, PyTorch is
-pulled from the CUDA 12.6 wheel index (configured in `pyproject.toml`).
+pulled from the CUDA 13.5 wheel index (configured in `pyproject.toml`).
 
 ```bash
 uv sync   # creates .venv and installs everything from uv.lock

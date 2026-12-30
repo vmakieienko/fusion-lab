@@ -19,17 +19,17 @@
   "results": {
     "own_compile": {
       "kernels_per_call": 14,
-      "wall_ms": 4.659865007852204,
-      "span_ms": 4.517951999999999,
-      "busy_ms": 4.414787000000002,
-      "gaps_ms": 0.10719399999999402,
-      "outside_ms": 0.15178300785220378,
-      "largest_gap_ms": 0.0849429999999993,
+      "wall_ms": 5.873730500752572,
+      "span_ms": 5.758493999999999,
+      "busy_ms": 5.683251500000006,
+      "gaps_ms": 0.07741699999999785,
+      "outside_ms": 0.11880099494541208,
+      "largest_gap_ms": 0.06265099999999803,
       "largest_gap_between": [
         "own_row_input_layernorm_0",
-        "volta_sgemm_64x64_tn"
+        "void magma_sgemmEx_kernel<float, float, float, true, false, 6, 4, 6, 3, 4>(int, int, int, BatchedTensor, int, BatchedTensor, int, BatchedTensor, int, BatchedTensor, int, int, int, float const*, float const*, float, float, int, cublasLtEpilogue_t, int, void const*, long)"
       ],
-      "mean_gap_us": 8.245692307691847
+      "mean_gap_us": 5.95515384615368
     }
   }
 }

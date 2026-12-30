@@ -1,5 +1,6 @@
 {
   "config": {
+    "model": "gpt2",
     "scope": "model",
     "shape": "4x512",
     "contestants": [
@@ -12,23 +13,23 @@
     "xla_flags": "",
     "tag": "",
     "trace": "None",
-    "out": "results/gtx-1660-ti/raw/eager/timeline_tunableop_model.json",
+    "out": "results/gtx-1660-ti/gpt2/raw/eager/timeline_tunableop_model.json",
     "XLA_FLAGS": ""
   },
   "results": {
     "torch_eager": {
       "kernels_per_call": 234,
-      "wall_ms": 147.6919344968337,
-      "span_ms": 147.39182749999995,
-      "busy_ms": 141.40800649999971,
-      "gaps_ms": 5.937773000000675,
-      "outside_ms": 0.30023500111850865,
-      "largest_gap_ms": 0.4413869999999879,
+      "wall_ms": 215.96790000330657,
+      "span_ms": 215.73515750000007,
+      "busy_ms": 210.1055144999994,
+      "gaps_ms": 5.660903500000131,
+      "outside_ms": 0.2446555053840882,
+      "largest_gap_ms": 0.4932669999999926,
       "largest_gap_between": [
         "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native::bitwise_not_kernel_cuda(at::TensorIteratorBase&)::{lambda(bool)#1}>(at::TensorIteratorBase&, at::native::bitwise_not_kernel_cuda(at::TensorIteratorBase&)::{lambda(bool)#1} const&)::{lambda(int)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::bitwise_not_kernel_cuda(at::TensorIteratorBase&)::{lambda(bool)#1}>(at::TensorIteratorBase&, at::native::bitwise_not_kernel_cuda(at::TensorIteratorBase&)::{lambda(bool)#1} const&)::{lambda(int)#1})",
         "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::masked_fill_kernel(at::TensorIterator&, c10::Scalar const&)::{lambda()#1}::operator()() const::{lambda()#7}::operator()() const::{lambda(float, bool)#1}>(at::TensorIteratorBase&, at::native::(anonymous namespace)::masked_fill_kernel(at::TensorIterator&, c10::Scalar const&)::{lambda()#1}::operator()() const::{lambda()#7}::operator()() const::{lambda(float, bool)#1} const&)::{lambda(int)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::masked_fill_kernel(at::TensorIterator&, c10::Scalar const&)::{lambda()#1}::operator()() const::{lambda()#7}::operator()() const::{lambda(float, bool)#1}>(at::TensorIteratorBase&, at::native::(anonymous namespace)::masked_fill_kernel(at::TensorIterator&, c10::Scalar const&)::{lambda()#1}::operator()() const::{lambda()#7}::operator()() const::{lambda(float, bool)#1} const&)::{lambda(int)#1})"
       ],
-      "mean_gap_us": 25.48400429184839
+      "mean_gap_us": 24.295723175966227
     }
   }
 }

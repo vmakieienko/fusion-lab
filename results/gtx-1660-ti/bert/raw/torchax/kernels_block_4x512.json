@@ -4,7 +4,7 @@
   "seq": 512,
   "torchax": [
     {
-      "name": "wrapped_concatenate",
+      "name": "wrapped_concatenate.1",
       "kind": "kLoop",
       "shape": "f32[2304,768]",
       "ops": [
@@ -58,8 +58,6 @@
       "kind": "kInput",
       "shape": "f32[4,12,512]",
       "ops": [
-        "aten::mul.Tensor: mul",
-        "aten::_softmax: reduce_max",
         "aten::_softmax: sub",
         "aten::_softmax: exp",
         "aten::_softmax: reduce_sum"
@@ -70,8 +68,6 @@
       "kind": "kLoop",
       "shape": "f32[4,12,512,512]",
       "ops": [
-        "aten::mul.Tensor: mul",
-        "aten::_softmax: reduce_max",
         "aten::_softmax: sub",
         "aten::_softmax: exp",
         "aten::_softmax: div"
@@ -86,12 +82,10 @@
       ]
     },
     {
-      "name": "loop_transpose_fusion",
+      "name": "wrapped_transpose",
       "kind": "kLoop",
       "shape": "f32[4,512,12,64]",
-      "ops": [
-        "aten::bmm: dot_general"
-      ]
+      "ops": []
     },
     {
       "name": "cublas-lt-matmul.7",
@@ -106,7 +100,6 @@
       "kind": "kInput",
       "shape": "f32[4,512]",
       "ops": [
-        "aten::add.Tensor: add",
         "aten::native_layer_norm: reduce_sum"
       ]
     },
@@ -123,7 +116,6 @@
       "kind": "kInput",
       "shape": "f32[4,512]",
       "ops": [
-        "aten::add.Tensor: add",
         "aten::native_layer_norm: sub",
         "aten::native_layer_norm: square",
         "aten::native_layer_norm: reduce_sum"
@@ -144,7 +136,6 @@
       "kind": "kLoop",
       "shape": "f32[4,512,768]",
       "ops": [
-        "aten::add.Tensor: add",
         "aten::native_layer_norm: sub",
         "aten::native_layer_norm: mul",
         "aten::native_layer_norm: add"
@@ -189,7 +180,6 @@
       "kind": "kInput",
       "shape": "f32[4,512]",
       "ops": [
-        "aten::add.Tensor: add",
         "aten::native_layer_norm: reduce_sum"
       ]
     },
@@ -206,7 +196,6 @@
       "kind": "kInput",
       "shape": "f32[4,512]",
       "ops": [
-        "aten::add.Tensor: add",
         "aten::native_layer_norm: sub",
         "aten::native_layer_norm: square",
         "aten::native_layer_norm: reduce_sum"
@@ -227,7 +216,6 @@
       "kind": "kLoop",
       "shape": "f32[4,512,768]",
       "ops": [
-        "aten::add.Tensor: add",
         "aten::native_layer_norm: sub",
         "aten::native_layer_norm: mul",
         "aten::native_layer_norm: add"

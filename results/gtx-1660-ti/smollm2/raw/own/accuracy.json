@@ -4,13 +4,24 @@
   "batch": 4,
   "seq": 128,
   "tol": 0.001,
+  "dtype": "fp32",
+  "eager_bf16_err": null,
+  "bf16_factor": null,
   "results": [
     {
       "variant": "own compiler",
-      "max_abs_diff": 0.000152587890625,
+      "max_abs_diff": 0.00011777877807617188,
       "argmax_agree": 1.0,
       "ok": true,
-      "first_call_s": 11.322648380999453
+      "first_call_s": 10.174973871995462,
+      "plan": {
+        "pass": "fusion",
+        "steps": 392,
+        "kernels": 181,
+        "library_calls": 211,
+        "unique_kernels": 6,
+        "buffer_MB": 14.9
+      }
     }
   ]
 }

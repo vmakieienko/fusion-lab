@@ -19,17 +19,17 @@
   "results": {
     "torch_eager": {
       "kernels_per_call": 238,
-      "wall_ms": 124.60052000096766,
-      "span_ms": 124.3320415,
-      "busy_ms": 123.5960994999997,
-      "gaps_ms": 0.8330324999999235,
-      "outside_ms": 0.2752730012902802,
-      "largest_gap_ms": 0.13952399999997578,
+      "wall_ms": 186.0511225022492,
+      "span_ms": 185.80504050000013,
+      "busy_ms": 185.22730750000022,
+      "gaps_ms": 0.5669925000003104,
+      "outside_ms": 0.2303364984238243,
+      "largest_gap_ms": 0.10377899999998044,
       "largest_gap_between": [
         "void (anonymous namespace)::elementwise_kernel_with_index<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}>(int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}, function_traits<at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}>::result_type*)",
         "void at::native::vectorized_gather_kernel<16, long>(char*, char*, long*, int, long, long, long, long, bool)"
       ],
-      "mean_gap_us": 3.514905063290816
+      "mean_gap_us": 2.392373417722829
     }
   }
 }

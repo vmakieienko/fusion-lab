@@ -20,17 +20,17 @@ Median ms per call (lower is better):
 
 | model | eager | eager + TunableOp | Inductor | Inductor + TunableOp | XLA | own | own + TunableOp |
 |---|--:|--:|--:|--:|--:|--:|--:|
-| gpt2 | 217.70 | 146.05 | 242.40 | 130.41 | 135.12 | 189.73 | 117.50 |
-| smollm2 | 280.08 | 229.33 | 235.36 | 183.19 | 192.25 | 210.84 | 161.23 |
-| bert | 176.05 | 125.57 | 198.88 | 117.53 | 127.27 | 161.43 | 111.83 |
+| gpt2 | 216.57 | 217.13 | 203.03 | 200.88 | 205.97 | 189.20 | 188.77 |
+| smollm2 | 286.75 | 283.39 | 239.50 | 236.32 | 249.75 | 215.81 | 214.77 |
+| bert | 188.69 | 188.01 | 180.88 | 179.48 | 190.91 | 174.04 | 173.74 |
 
 Kernels per call, and the own compiler against the better of Inductor + TunableOp and XLA:
 
 | model | eager | Inductor | XLA | own | own vs best other, % |
 |---|--:|--:|--:|--:|--:|
-| gpt2 | 234 | 170 | 294 | 98 | -9.9 |
-| smollm2 | 1298 | 512 | 725 | 392 | -12.0 |
-| bert | 238 | 196 | 325 | 124 | -4.9 |
+| gpt2 | 233 | 170 | 282 | 98 | -6.0 |
+| smollm2 | 1298 | 512 | 725 | 392 | -9.1 |
+| bert | 238 | 196 | 313 | 124 | -3.2 |
 
 ## Across shapes (full model, median ms)
 
@@ -38,28 +38,28 @@ Kernels per call, and the own compiler against the better of Inductor + TunableO
 
 | B×T | Inductor + TunableOp | XLA | own + TunableOp |
 |---|--:|--:|--:|
-| 1×128 | 10.14 | 10.83 | 9.60 |
-| 8×128 | 58.80 | 61.09 | 56.68 |
-| 1×512 | 33.58 | 34.96 | 31.20 |
-| 4×512 | 130.41 | 135.12 | 117.50 |
+| 1×128 | 13.54 | 12.86 | 12.29 |
+| 8×128 | 94.55 | 95.20 | 91.91 |
+| 1×512 | 51.40 | 52.02 | 48.81 |
+| 4×512 | 200.88 | 205.97 | 188.77 |
 
 **smollm2**
 
 | B×T | Inductor + TunableOp | XLA | own + TunableOp |
 |---|--:|--:|--:|
-| 1×128 | 21.75 | 16.47 | 20.76 |
-| 8×128 | 77.36 | 79.93 | 73.07 |
-| 1×512 | 47.19 | 50.69 | 41.64 |
-| 4×512 | 183.19 | 192.25 | 161.23 |
+| 1×128 | 22.88 | 18.46 | 23.36 |
+| 8×128 | 102.21 | 109.46 | 99.29 |
+| 1×512 | 60.53 | 65.62 | 55.17 |
+| 4×512 | 236.32 | 249.75 | 214.77 |
 
 **bert**
 
 | B×T | Inductor + TunableOp | XLA | own + TunableOp |
 |---|--:|--:|--:|
-| 1×128 | 9.17 | 10.91 | 8.99 |
-| 8×128 | 54.02 | 57.59 | 52.21 |
-| 1×512 | 30.45 | 33.25 | 29.20 |
-| 4×512 | 117.53 | 127.27 | 111.83 |
+| 1×128 | 12.02 | 12.67 | 10.76 |
+| 8×128 | 83.23 | 87.89 | 82.08 |
+| 1×512 | 45.11 | 48.54 | 44.59 |
+| 4×512 | 179.48 | 190.91 | 173.74 |
 
 ## One block, per-kernel profile (ncu, 4 × 512)
 
@@ -67,50 +67,50 @@ Cold-cache per-kernel sums. Generated = every kernel that is not a cuBLAS/cuBLAS
 
 | model | compiler | generated kernels | generated ms | generated DRAM MB | matmul ms | matmul share % |
 |---|---|--:|--:|--:|--:|--:|
-| gpt2 | Inductor + TunableOp | 9 | 1.09 | 263 | 7.31 | 87 |
-| gpt2 | XLA | 16 | 1.49 | 361 | 6.93 | 82 |
-| gpt2 | own + TunableOp | 4 | 0.98 | 79 | 5.95 | 86 |
-| smollm2 | Inductor + TunableOp | 9 | 0.79 | 189 | 4.97 | 86 |
-| smollm2 | XLA | 18 | 1.14 | 281 | 4.35 | 79 |
-| smollm2 | own + TunableOp | 7 | 0.96 | 120 | 3.79 | 80 |
-| bert | Inductor + TunableOp | 8 | 1.01 | 235 | 7.36 | 88 |
-| bert | XLA | 18 | 1.57 | 371 | 7.08 | 82 |
-| bert | own + TunableOp | 4 | 1.66 | 132 | 5.73 | 77 |
+| gpt2 | Inductor + TunableOp | 9 | 1.12 | 269 | 11.83 | 91 |
+| gpt2 | XLA | 16 | 1.43 | 352 | 10.88 | 88 |
+| gpt2 | own + TunableOp | 4 | 1.00 | 79 | 9.89 | 91 |
+| smollm2 | Inductor + TunableOp | 9 | 0.78 | 190 | 6.51 | 89 |
+| smollm2 | XLA | 18 | 1.13 | 279 | 5.74 | 84 |
+| smollm2 | own + TunableOp | 7 | 0.96 | 105 | 4.92 | 84 |
+| bert | Inductor + TunableOp | 8 | 0.98 | 236 | 12.19 | 93 |
+| bert | XLA | 18 | 1.55 | 368 | 11.19 | 88 |
+| bert | own + TunableOp | 4 | 1.63 | 124 | 9.68 | 86 |
 
 ## Cold compile, full model (s)
 
 | model | Inductor | XLA | own |
 |---|--:|--:|--:|
-| gpt2 | 10.8 | 1.8 | 3.6 |
-| smollm2 | 24.2 | 3.1 | 10.4 |
-| bert | 11.0 | 2.1 | 3.4 |
+| gpt2 | 10.1 | 1.0 | 3.2 |
+| smollm2 | 22.7 | 2.6 | 9.8 |
+| bert | 10.6 | 1.5 | 3.3 |
 
 ## Accuracy (max |logits − Hugging Face|, batch 4 × 128)
 
 | model | variant | max abs diff | argmax agree |
 |---|---|--:|--:|
-| gpt2 | torch eager (manual) | 2.3e-04 | 1.0000 |
-| gpt2 | torch eager (sdpa) | 2.3e-04 | 1.0000 |
-| gpt2 | torch.compile (manual) | 2.2e-04 | 1.0000 |
-| gpt2 | torch.compile (sdpa) | 2.5e-04 | 1.0000 |
-| gpt2 | torch.compile reduce-overhead (manual) | 2.2e-04 | 1.0000 |
-| gpt2 | jax.jit | 2.6e-04 | 1.0000 |
-| gpt2 | own compiler | 8.9e-04 | 1.0000 |
-| gpt2 | torchax + jax.jit | 8.9e-04 | 1.0000 |
-| smollm2 | torch eager (manual) | 5.5e-05 | 1.0000 |
-| smollm2 | torch eager (sdpa) | 7.2e-05 | 1.0000 |
-| smollm2 | torch.compile (manual) | 1.4e-04 | 1.0000 |
+| gpt2 | torch eager (manual) | 1.4e-04 | 1.0000 |
+| gpt2 | torch eager (sdpa) | 1.4e-04 | 1.0000 |
+| gpt2 | torch.compile (manual) | 1.6e-04 | 1.0000 |
+| gpt2 | torch.compile (sdpa) | 2.1e-04 | 1.0000 |
+| gpt2 | torch.compile reduce-overhead (manual) | 1.6e-04 | 1.0000 |
+| gpt2 | jax.jit | 2.4e-04 | 1.0000 |
+| gpt2 | own compiler | 9.9e-04 | 1.0000 |
+| gpt2 | torchax + jax.jit | 9.6e-04 | 1.0000 |
+| smollm2 | torch eager (manual) | 8.0e-05 | 1.0000 |
+| smollm2 | torch eager (sdpa) | 9.0e-05 | 1.0000 |
+| smollm2 | torch.compile (manual) | 1.2e-04 | 1.0000 |
 | smollm2 | torch.compile (sdpa) | 1.4e-04 | 1.0000 |
-| smollm2 | torch.compile reduce-overhead (manual) | 1.4e-04 | 1.0000 |
-| smollm2 | own compiler | 1.5e-04 | 1.0000 |
-| smollm2 | torchax + jax.jit | 2.2e-04 | 1.0000 |
-| bert | torch eager (manual) | 2.9e-05 | 1.0000 |
-| bert | torch eager (sdpa) | 3.1e-05 | 1.0000 |
-| bert | torch.compile (manual) | 4.6e-05 | 1.0000 |
+| smollm2 | torch.compile reduce-overhead (manual) | 1.2e-04 | 1.0000 |
+| smollm2 | own compiler | 1.2e-04 | 1.0000 |
+| smollm2 | torchax + jax.jit | 3.3e-04 | 1.0000 |
+| bert | torch eager (manual) | 3.6e-05 | 1.0000 |
+| bert | torch eager (sdpa) | 3.5e-05 | 1.0000 |
+| bert | torch.compile (manual) | 3.9e-05 | 1.0000 |
 | bert | torch.compile (sdpa) | 3.6e-05 | 1.0000 |
-| bert | torch.compile reduce-overhead (manual) | 4.6e-05 | 1.0000 |
-| bert | own compiler | 3.3e-05 | 1.0000 |
-| bert | torchax + jax.jit | 4.2e-05 | 1.0000 |
+| bert | torch.compile reduce-overhead (manual) | 3.9e-05 | 1.0000 |
+| bert | own compiler | 3.5e-05 | 1.0000 |
+| bert | torchax + jax.jit | 4.0e-05 | 1.0000 |
 
 ## Guided optimization (Stage 6) per model
 
@@ -120,18 +120,18 @@ Shapley values, ms saved (measured / predicted by the cost model):
 
 | toggle | gpt2 | smollm2 | bert |
 |---|--:|--:|--:|
-| `tunableop` | 92.4 / 62.2 | 51.7 / 70.8 | 72.3 / 35.5 |
-| `horizontal` | 0.1 / -0.7 | 0.0 / 0.0 | -0.1 / 0.0 |
-| `row_absorb` | 0.9 / 1.1 | 2.0 / 0.5 | 1.0 / 1.4 |
-| `transposed_copy` | 0.1 / 1.1 | 3.5 / 3.2 | 0.2 / 0.9 |
-| `codegen` | 3.9 / -0.2 | 6.6 / 2.8 | 3.8 / -0.5 |
-| `epilogue` | 18.8 / 22.1 | 0.2 / 0.0 | 23.4 / 29.4 |
-| `attention` | 15.3 / 17.8 | 30.7 / 35.5 | 8.6 / 10.4 |
+| `tunableop` | 1.3 / 2.9 | 3.4 / 3.2 | 1.8 / 2.8 |
+| `horizontal` | 0.1 / -0.7 | 0.1 / 0.0 | -0.1 / 0.0 |
+| `row_absorb` | 0.9 / 0.9 | 2.0 / 0.4 | 0.8 / 1.2 |
+| `transposed_copy` | 0.2 / 1.1 | 3.7 / 3.2 | 0.3 / 0.9 |
+| `codegen` | 3.9 / -0.3 | 6.7 / 2.8 | 3.7 / -0.5 |
+| `epilogue` | 0.8 / 3.4 | 0.4 / 0.0 | 2.1 / 1.8 |
+| `attention` | 15.1 / 18.2 | 30.6 / 34.9 | 9.0 / 10.5 |
 
 Orders: mean time over the curve of cumulative toggles (lower = gains earlier):
 
 | model | all off ms | all on ms | predicted greedy, first 3 | hindsight greedy, first 3 | predicted greedy mean | hindsight mean | random median | noise ms |
 |---|--:|--:|---|---|--:|--:|--:|--:|
-| gpt2 | 249.87 | 118.40 | tunableop → attention → epilogue | tunableop → attention → codegen | 138.92 | 138.48 | 178.44 | 0.54 |
-| smollm2 | 257.55 | 162.97 | tunableop → attention → row_absorb | tunableop → attention → codegen | 181.57 | 180.81 | 207.12 | 0.69 |
-| bert | 221.31 | 112.19 | tunableop → attention → epilogue | tunableop → attention → epilogue | 129.62 | 129.19 | 159.23 | 0.88 |
+| gpt2 | 213.35 | 190.93 | attention → epilogue → tunableop | attention → epilogue → codegen | 195.69 | 195.25 | 201.53 | 0.78 |
+| smollm2 | 263.46 | 216.54 | attention → tunableop → row_absorb | attention → codegen → tunableop | 225.40 | 224.57 | 237.68 | 1.32 |
+| bert | 192.82 | 175.26 | attention → tunableop → epilogue | attention → epilogue → codegen | 179.98 | 179.27 | 183.52 | 0.99 |

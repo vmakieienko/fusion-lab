@@ -19,17 +19,17 @@
   "results": {
     "torch_compile_cudagraphs": {
       "kernels_per_call": 513,
-      "wall_ms": 181.76454899366945,
-      "span_ms": 179.97505299999995,
-      "busy_ms": 179.6846695000003,
-      "gaps_ms": 0.33329900000097723,
-      "outside_ms": 1.555070495232414,
-      "largest_gap_ms": 0.12122200000006705,
+      "wall_ms": 234.52961999282707,
+      "span_ms": 233.1060120000001,
+      "busy_ms": 232.80622649999637,
+      "gaps_ms": 0.26515999999730866,
+      "outside_ms": 1.25665300063217,
+      "largest_gap_ms": 0.07504300000006334,
       "largest_gap_between": [
         "void at::native::(anonymous namespace)::multi_tensor_apply_kernel<at::native::(anonymous namespace)::TensorListMetadata<2>, at::native::(anonymous namespace)::UnaryOpFunctor<long, 2, 1, 1>, at::native::Copy<long, long> >(at::native::(anonymous namespace)::TensorListMetadata<2>, at::native::(anonymous namespace)::UnaryOpFunctor<long, 2, 1, 1>, at::native::Copy<long, long>)",
         "triton_per_fused_add_embedding_mean_mul_pow_rsqrt_0"
       ],
-      "mean_gap_us": 0.6509746093769087
+      "mean_gap_us": 0.5178906249947435
     }
   }
 }

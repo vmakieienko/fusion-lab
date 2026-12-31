@@ -119,6 +119,10 @@ kernels() {
     [[ $running == "$want" ]] || die "running kernel $running, not the new $want: the VM did not boot it"
     pkgs=$(installed | grep -E '^linux-(image|headers|modules|modules-extra|modules-nvidia-[0-9]+-server-open|tools|gcp-[0-9.]+-(headers|tools))-[0-9]' \
            | grep -v -- "$running" | grep -vE "$(sed 's/-gcp$//' <<<"$running")" || true)
+    # the image's linux-gcp metapackages depend on its old kernel (and would pull in every new one): they go too,
+    # the pinned kernel's own packages stay (installed by name in system)
+    pkgs+=$'\n'$(installed | grep -xE 'linux-(gcp|image-gcp|headers-gcp|tools-gcp|modules-extra-gcp|modules-nvidia-[0-9]+-server-open-gcp)' || true)
+    pkgs=$(grep . <<<"$pkgs" || true)
     if [[ -n $pkgs ]]; then
         log "purging the other kernels: $(tr '\n' ' ' <<<"$pkgs")"
         # shellcheck disable=SC2086

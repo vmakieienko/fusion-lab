@@ -112,6 +112,9 @@ sysinfo() {
 }
 
 probe() {
+    # rehearsals of the GPU-death path (rehearse.sh REHEARSAL_GPU_FAULT=1): the file stands for a dead GPU;
+    # gcp_h100.sh reset (TARGET=docker) removes it, as a VM reset revives a GPU
+    [[ -f $HOME/.vm_guest_fake_dead ]] && { log "probe: simulated dead GPU (~/.vm_guest_fake_dead)"; return 1; }
     timeout 30 nvidia-smi --query-gpu=name,driver_version --format=csv,noheader >/dev/null 2>&1 \
         || { log "probe: nvidia-smi failed: $(timeout 30 nvidia-smi 2>&1 | head -2 | tr '\n' ' ')"; return 1; }
     timeout 120 python3 - <<'PY'

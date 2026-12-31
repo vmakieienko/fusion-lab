@@ -363,6 +363,7 @@ cmd_reset() {
     if [[ $TARGET == docker ]]; then
         log "docker: restarting container $VM_NAME (stands in for a VM reset)"
         docker restart "$VM_NAME" >/dev/null
+        vm_sh 'rm -f ~/.vm_guest_fake_dead'
     else
         log "resetting $VM_NAME in $(zone) (hard reset; the disk stays)"
         gcloud compute instances reset "$VM_NAME" --zone "$(zone)" --quiet

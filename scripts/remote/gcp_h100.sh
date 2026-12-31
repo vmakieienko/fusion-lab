@@ -309,7 +309,7 @@ cmd_up() {
 setup() {
     log "setting up the VM"
     # 1. no automatic upgrades, apt lock free, driver packages held (also done at boot by the startup-script)
-    vm_put bin "$ROOT/scripts/remote/vm_guest.sh"
+    vm_sh "mkdir -p bin" && vm_put bin "$ROOT/scripts/remote/vm_guest.sh" || die "copying vm_guest.sh failed"
     rssh 'chmod +x ~/bin/vm_guest.sh && sudo LOCK_WAIT=900 bash ~/bin/vm_guest.sh prepare' \
         || die "VM preparation failed (automatic upgrades, apt lock, package holds): see above"
     # 2. packages; gcc and Python's headers: Triton (Inductor) compiles a small C module against Python.h;

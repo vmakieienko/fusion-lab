@@ -15,6 +15,8 @@
 #                                (2) kill our leftover GPU processes and reset the GPU (nvidia-smi -r),
 #                                probe; exit 0 if the GPU works again, 1 if it is dead (the driver then
 #                                resets the VM: gcp_h100.sh reset)
+#   vm_guest.sh imagecheck DRIVER   the baked image (/etc/fusion-lab-image.txt) is what it says and matches the
+#                                pins: driver, kernel, packages, uv, CUDA env (see imagecheck below); exit 1 if not
 #
 # Why: in H100 session 3 (2026-12-31) every CUDA process got CUDA_ERROR_UNKNOWN (999) from minute 12 on,
 # with no preemption or host event. The fresh VM was running unattended-upgrades in the background (the
@@ -147,6 +149,84 @@ ck("cuDevicePrimaryCtxRelease_v2", dev)
 PY
 }
 
+# imagecheck DRIVER: the VM runs a baked image (gcp_h100.sh image bake) that is what its manifest says and matches
+# the pins: driver DRIVER (the prebuilt module of the running kernel, every userspace library and
+# package, nvidia-smi if a GPU is there), the baked kernel, no automatic upgrades, the session's apt packages
+# ($APT_PACKAGES), uv, and if the manifest lists a CUDA env (volta-proved-kernels): its nvcc compiles an sm_90a
+# kernel and its ncu runs. Prints every check; exit 1 if any fails. In a container (rehearsal) the driver is the
+# host's: its checks are left out (the manifest says driver=none).
+imagecheck() {
+    local pin=${1:?usage: imagecheck DRIVER} bad=() v l p k
+    local mf=${FUSION_LAB_MANIFEST:-/etc/fusion-lab-image.txt}
+    m() { sed -n "s/^$1=//p" "$mf" | head -1; }
+    [[ -s $mf ]] || { log "imagecheck: no manifest $mf: not a baked image"; return 1; }
+    log "imagecheck: image $(m image) (built $(m built), fusion-lab $(m fusion_lab_commit | cut -c1-12))"
+    k=$(uname -r)
+    [[ $k == "$(m kernel)" ]] || bad+=("kernel $k, baked $(m kernel)")
+    if [[ -f /.dockerenv ]]; then
+        [[ $(m driver) == none ]] || bad+=("container, but the manifest has driver $(m driver)")
+        log "  container: driver checks left out (host driver)"
+    else
+        [[ $(m driver) == "$pin" ]] || bad+=("manifest driver $(m driver), pinned $pin: rebake")
+        v=$(modinfo -F version nvidia 2>/dev/null || true)
+        [[ $v == "$pin" ]] || bad+=("nvidia module of kernel $k: '$v'")
+        p=$(modinfo -n nvidia 2>/dev/null || true)
+        [[ $p == /lib/modules/$k/* ]] || bad+=("nvidia module not in /lib/modules/$k: '$p'")
+        # every driver package of the pinned version; the container toolkit has its own versions
+        v=$(dpkg-query -W -f='${db:Status-Abbrev} ${Package} ${Version}\n' 2>/dev/null | awk '$1 ~ /^.i/ {print $2, $3}' \
+            | grep -E '^(nvidia-|libnvidia-)' | grep -v container \
+            | awk -v p="$pin" '$2 ~ /^[0-9][0-9][0-9]\.[0-9]+\.[0-9]+-/ && index($2, p "-") != 1 {print $1 "=" $2}')
+        [[ -z $v ]] || bad+=("driver packages of another version: $(tr '\n' ' ' <<<"$v")")
+        v=$(dpkg-query -W -f='${db:Status-Abbrev} ${Package}\n' 2>/dev/null | awk '$1 ~ /^.i/ {print $2}' \
+            | grep -E '^(nvidia|libnvidia|linux-modules-nvidia)' | grep -E -- "-[0-9]{3}(-|$|:)" | grep -v -- "-${pin%%.*}" || true)
+        [[ -z $v ]] || bad+=("packages of another driver series: $(tr '\n' ' ' <<<"$v")")
+        for l in libcuda.so.1 libnvidia-ml.so.1; do
+            p=$(ldconfig -p | awk -v l="$l" '$1 == l {print $NF; exit}')
+            [[ -n $p && $(readlink -f "$p") == *".so.$pin" ]] || bad+=("$l -> '$(readlink -f "$p" 2>/dev/null)'")
+        done
+        v=$(ls /usr/lib/x86_64-linux-gnu/libcuda.so.*.* /usr/lib/x86_64-linux-gnu/libnvidia-ml.so.*.* 2>/dev/null | grep -v "\.so\.$pin$" || true)
+        [[ -z $v ]] || bad+=("leftover libraries: $(tr '\n' ' ' <<<"$v")")
+        [[ $(systemctl is-enabled nvidia-persistenced 2>/dev/null) == enabled ]] || bad+=("nvidia-persistenced not enabled")
+        apt-mark showhold | grep -qx "linux-image-$k" || bad+=("kernel linux-image-$k not held")
+        apt-mark showhold | grep -qE "^nvidia-utils-${pin%%.*}" || bad+=("nvidia-utils not held")
+        for u in apt-daily.timer apt-daily-upgrade.timer unattended-upgrades.service; do
+            v=$(systemctl is-enabled "$u" 2>/dev/null || true)
+            [[ $v == masked || -z $v || $v == not-found ]] || bad+=("$u is $v")
+        done
+        if timeout 30 nvidia-smi >/dev/null 2>&1; then
+            v=$(timeout 30 nvidia-smi --query-gpu=driver_version --format=csv,noheader | head -1)
+            [[ $v == "$pin" ]] || bad+=("nvidia-smi: driver $v")
+            log "  GPU: $(timeout 30 nvidia-smi --query-gpu=name,driver_version --format=csv,noheader | head -1)"
+        else
+            log "  no GPU: nvidia-smi not checked"
+        fi
+    fi
+    dpkg-query -W -f='${db:Status-Abbrev}\n' unattended-upgrades 2>/dev/null | grep -q '^.i' && bad+=("unattended-upgrades is installed")
+    # shellcheck disable=SC2086
+    dpkg -s ${APT_PACKAGES:-} >/dev/null 2>&1 || bad+=("apt packages missing: ${APT_PACKAGES:-}")
+    "$HOME/.local/bin/uv" --version >/dev/null 2>&1 || bad+=("no uv in ~/.local/bin")
+    if [[ -n $(m nvcc) ]]; then
+        if [[ -f $HOME/tools/cuda.sh ]]; then
+            local t; t=$(mktemp -d)
+            # shellcheck disable=SC1091
+            v=$(source "$HOME/tools/cuda.sh"
+                nvcc --version | grep -q "V$(m nvcc)" || echo "nvcc is not $(m nvcc): $(nvcc --version 2>&1 | tail -1)"
+                printf '__global__ void k(float *x) { x[threadIdx.x] *= 2.0f; }\n' > "$t/k.cu"
+                { nvcc -arch=sm_90a -cubin -o "$t/k.cubin" "$t/k.cu" && cuobjdump -sass "$t/k.cubin" | grep -q 'sm_90a'; } >"$t/log" 2>&1 \
+                    || echo "nvcc cannot build an sm_90a cubin: $(tail -3 "$t/log" | tr '\n' ' ')"
+                "$NCU" --version 2>&1 | grep -qF "$(m ncu_version)" || echo "ncu ($NCU) is not $(m ncu_version): $("$NCU" --version 2>&1 | tail -1)")
+            rm -rf "$t"
+            [[ -z $v ]] || bad+=("$v")
+            log "  CUDA env: nvcc $(m nvcc) builds sm_90a, ncu $(m ncu_version) runs"
+        else
+            bad+=("the manifest lists nvcc $(m nvcc), but there is no ~/tools/cuda.sh")
+        fi
+    fi
+    for p in "${bad[@]}"; do log "  FAILED: $p"; done
+    ((${#bad[@]} == 0)) && log "imagecheck passed (driver $pin, kernel $k)"
+    return ${#bad[@]}
+}
+
 recover() {
     local label=${1:?label}
     log "recover: GPU probe failed ($label)"
@@ -181,5 +261,6 @@ case ${1:-startup} in
     sysinfo) sysinfo "${2:?usage: $0 sysinfo LABEL}" ;;
     probe) probe ;;
     recover) recover "${2:?usage: $0 recover LABEL}" ;;
-    *) sed -n '2,20p' "$0"; exit 2 ;;
+    imagecheck) imagecheck "${2:-}" ;;
+    *) sed -n '2,22p' "$0"; exit 2 ;;
 esac

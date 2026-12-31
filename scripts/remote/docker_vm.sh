@@ -3,9 +3,10 @@
 #
 #   scripts/remote/docker_vm.sh image   print the image tag, building the image first if needed
 #
-# The VM boots the newest Deep Learning VM image (gcp_h100.sh image_family), e.g.
-# common-cu129-ubuntu-2404-nvidia-580-v20261215: Ubuntu 24.04 with the CUDA 12.9 toolkit in
-# /usr/local/cuda. Google publishes no container of that image, so the stand-in is NVIDIA's official
+# The VM boots our newest baked image (gcp_h100.sh image bake), made from the newest Deep Learning VM image, e.g.
+# common-cu129-ubuntu-2404-nvidia-580-v20261215: Ubuntu 24.04 with the CUDA 12.9 toolkit in /usr/local/cuda
+# (IMAGE_SOURCE=dlvm: that image itself). The container is the stand-in for the Deep Learning VM image; for
+# our image, gcp_h100.sh then runs the same bake in the container (without the driver) at every `up`. Google publishes no container of that image, so the stand-in is NVIDIA's official
 # nvidia/cuda:<cuda>.<newest patch>-devel-ubuntu<os> with the CUDA and Ubuntu release read from the family
 # name: when Google moves to a new image, the rehearsal image follows. On top of it, what the VM's own
 # setup gives: the local user name with passwordless sudo and an empty home, git, curl and python3.
@@ -51,7 +52,8 @@ EOF
 cmd_image() {
     local fam name base df tag
     read -r fam name < <("$ROOT/scripts/remote/gcp_h100.sh" image)
-    base=$(base_tag "$fam")
+    # our baked image (family fusion-lab-h100) names the Deep Learning VM family it was made from
+    base=$(base_tag "$("$ROOT/scripts/remote/gcp_h100.sh" image base "$name")")
     df=$(dockerfile "$base")
     tag="fusion-lab-vm:$name-$(sha256sum <<<"$df" | cut -c1-8)"
     if ! docker image inspect "$tag" >/dev/null 2>&1; then

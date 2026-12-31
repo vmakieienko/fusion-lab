@@ -137,7 +137,10 @@ def build(slug: str, all_S: dict) -> str:
           table(["model", "implementation", "max abs diff", "bound", "argmax agree", ""], rs, "llrrrl"), ""]
 
     # Latency
-    L += ["## Latency", "", f"![speedup over eager](img/{chart(all_S, P.REPORTS / slug / 'img')})", ""]
+    if any(c[0] != "eager" for c in columns(all_S)):
+        L += ["## Latency", "", f"![speedup over eager](img/{chart(all_S, P.REPORTS / slug / 'img')})", ""]
+    else:
+        L += ["## Latency", "", "**No latency measurements: every trial failed (see the trial logs under raw/).**", ""]
     for scope in ("model", "block"):
         rs = []
         for m, S in all_S.items():

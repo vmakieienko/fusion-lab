@@ -152,6 +152,41 @@ machine are shipped back too, so after a Spot preemption a second run picks up w
 one stopped. The VM is created with a maximum run duration (`MAX_RUN`, default 4 h) after which
 Google deletes it, in case the local script dies before it can.
 
+### The session image
+
+The GPU VM boots our own image, the newest of family `fusion-lab-h100`, so nothing is installed
+while the H100 is billed. It is baked on a cheap CPU-only Spot VM (a few cents; storing it costs
+about $0.05 per GB-month):
+
+```bash
+scripts/h100_session.sh image      # in volta-proved-kernels: fusion-lab's `gcp_h100.sh image bake` plus its toolchains
+scripts/remote/gcp_h100.sh image   # which image `up` boots
+```
+
+The bake starts from the newest Deep Learning VM image (Google's guest software and gVNIC driver
+stay) and adds: NVIDIA driver 620.70.10 (CUDA 13.5's), with the gcp kernel whose prebuilt open
+modules match it, both held; unattended-upgrades purged and the apt timers masked; the apt
+packages, uv and the venv's packages (in the uv cache); volta-proved-kernels' CUDA 13.5 env
+(nvcc, ncu, CUPTI) and NVBit tracer. Code is not baked: it is shipped at session time.
+`/etc/fusion-lab-image.txt` lists what is in the image and the commits that built it. Logs of
+every step land in `build/image/<image>/`.
+
+On this image, setup installs nothing. It runs `vm_guest.sh imagecheck` instead (driver module,
+libraries and packages all 620.70.10, kernel unchanged, nvidia-smi on the GPU, nvcc builds an
+sm_90a kernel, ncu runs), and volta-proved-kernels checks the CUDA env against `env/cuda.txt`.
+A mismatch stops the session before any GPU work.
+
+Rebake after changing any of these:
+
+- `NVIDIA_DRIVER` or `APT_PACKAGES` in `gcp_h100.sh`;
+- `env/cuda.txt`, `NVBIT_VERSION` or `ACCELSIM_COMMIT` in volta-proved-kernels;
+- the fusion-lab dependencies, if you don't want them downloaded at session time. A changed
+  lock still works: `uv sync` downloads whatever the cache lacks.
+
+After a bake, run the cpucheck and the docker rehearsal again: their stamps name the image.
+`IMAGE_SOURCE=dlvm` boots the plain Deep Learning VM image and installs everything at boot, as
+before.
+
 ## Adding an implementation or a model
 
 An implementation: add a contestant to `fusion_lab/bench.py`, add an entry to `IMPLS`,

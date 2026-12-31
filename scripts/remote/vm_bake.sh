@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2012,SC2086,SC2001  # ls for log lines; $held, $pkgs: word lists on purpose
 # Bakes the session image (gcp_h100.sh image bake), run ON the build VM: a CPU-only Spot VM booted from the
 # Deep Learning VM image. In a rehearsal (TARGET=docker) the same steps run in the stand-in container, without
 # the driver. gcp_h100.sh copies this file to ~/bin/vm_bake.sh.
@@ -10,7 +11,7 @@
 #                                persistence mode on. DRIVER=none (container): no driver, no kernel
 #   vm_bake.sh kernels           (root, after the reboot into the new kernel) purge every other kernel, then hold
 #                                the driver, CUDA and kernel packages (vm_guest.sh prepare)
-#   vm_bake.sh user              uv (~/.local/bin)
+#   vm_bake.sh user              uv UV_VERSION (~/.local/bin)
 #   vm_bake.sh manifest K=V...   write /etc/fusion-lab-image.txt: the K=V given, the fragments in
 #                                ~/.fusion-lab-bake/manifest.d/*.txt (volta-proved-kernels: its CUDA env and NVBit
 #                                tools), and what is read here (kernel, driver, uv, torch, jax)
@@ -21,9 +22,9 @@
 # the same packaging the Deep Learning VM uses for its 580. NVIDIA's own nvidia-open/cuda-drivers 620.70.10 from
 # the CUDA repository was tried first: its DKMS build fails on kernel 7.0 (nvidia-uvm: dma_buf_move_notify is
 # gone), and Ubuntu's prebuilt module for the image's kernel 7.0.0-1021 is 620.70.06, not 620.70.10 (a
-# driver/library mismatch). So the newest gcp kernel comes along: the one whose prebuilt module is exactly
-# DRIVER; `system` fails if its module is any other version. Everything is held afterwards, so the kernel and the
-# driver never change under the image.
+# driver/library mismatch). So a newer gcp kernel comes along: KERNEL_PIN (gcp_h100.sh), whose prebuilt module is
+# exactly DRIVER; `system` fails if its module is any other version or the kernel is gone from the archive.
+# Everything is held afterwards, so the kernel and the driver never change under the image.
 set -euo pipefail
 shopt -s inherit_errexit
 # no reader in a pipeline may stop early (grep -q, head, awk exit): with pipefail the writer's SIGPIPE fails the step
@@ -69,13 +70,17 @@ system() {
         [[ -z $left ]] || die "driver packages left after the purge: $left"
         ver=$(apt-cache madison "nvidia-utils-$major-server" | awk -F'|' -v d="$driver" '{gsub(/ /, "", $2)} !v && index($2, d "-") == 1 {v = $2} END {print v}')
         [[ -n $ver ]] || die "driver $driver is not in the Ubuntu archive (nvidia-utils-$major-server: $(apt-cache madison "nvidia-utils-$major-server" | awk -F'|' '{print $2}' | tr -d ' ' | tr '\n' ' ')): change the pin in gcp_h100.sh"
-        log "installing driver $ver (Ubuntu's $major-server, open modules prebuilt for the newest gcp kernel)"
+        # the kernel is pinned (KERNEL_PIN, gcp_h100.sh): its own packages, not the linux-gcp metapackages (they
+        # would follow every new kernel); Ubuntu drops a superseded kernel from the archive, then this fails loudly
+        k=${KERNEL_PIN:?KERNEL_PIN (gcp_h100.sh)}
+        for p in "linux-image-$k" "linux-modules-nvidia-$major-server-open-$k"; do
+            apt-cache show "$p" >/dev/null 2>&1 || die "pinned kernel $k: $p is not in the archive (newest gcp kernel: $(apt-cache depends linux-image-gcp 2>/dev/null | grep -oE 'linux-image-[0-9][^ ]*' | awk 'NR == 1')): change KERNEL_PIN in gcp_h100.sh"
+        done
+        log "installing driver $ver (Ubuntu's $major-server, open modules prebuilt for the pinned kernel $k)"
         "${APT[@]}" install --no-install-recommends \
-            linux-gcp linux-image-gcp linux-headers-gcp "linux-modules-nvidia-$major-server-open-gcp" \
+            "linux-image-$k" "linux-headers-$k" "linux-modules-$k" "linux-modules-nvidia-$major-server-open-$k" \
             "nvidia-headless-no-dkms-$major-server-open=$ver" "nvidia-utils-$major-server=$ver" \
             "nvidia-fabricmanager-$major=$ver" "libnvidia-nscq-$major=$ver"
-        k=$(dpkg-query -W -f='${Depends}' linux-image-gcp | grep -oE 'linux-image-[0-9][^ ,]*-gcp' | sed 's/^linux-image-//' | awk 'NR == 1')
-        [[ -n $k ]] || die "cannot tell the kernel of linux-image-gcp"
         local mv; mv=$(modinfo -k "$k" -F version nvidia 2>/dev/null || true)
         log "kernel $k (running $(uname -r)): nvidia module $mv"
         [[ $mv == "$driver" ]] || die "the prebuilt nvidia module for kernel $k is '$mv', not $driver (driver/library mismatch)"
@@ -125,8 +130,11 @@ kernels() {
     log "kernels: $(ls /lib/modules | tr '\n' ' ')"
 }
 
-user() {
-    command -v uv >/dev/null || [[ -x $HOME/.local/bin/uv ]] || curl -LfsS https://astral.sh/uv/install.sh | sh
+user() {  # uv UV_VERSION (pinned in gcp_h100.sh) in ~/.local/bin
+    local v=${UV_VERSION:?UV_VERSION (gcp_h100.sh)}
+    [[ $("$HOME/.local/bin/uv" --version 2>/dev/null | awk '{print $2}') == "$v" ]] \
+        || curl -LfsS "https://astral.sh/uv/$v/install.sh" | sh
+    [[ $("$HOME/.local/bin/uv" --version | awk '{print $2}') == "$v" ]] || die "uv is not $v"
     "$HOME/.local/bin/uv" --version
 }
 
@@ -153,6 +161,12 @@ print(f"python={platform.python_version()}\ntorch={torch.__version__}\njax={jax.
         cat "$STATE"/manifest.d/*.txt 2>/dev/null || true
     } > "$tmp"
     grep -q '^torch=' "$tmp" || die "no torch version (fusion-lab's venv missing?)"
+    # the full lock of the CUDA env (volta-proved-kernels' bake: micromamba list --explicit --md5): next to the
+    # manifest, which records its sha256 (cuda_lock_sha256)
+    if [[ -f $STATE/cuda.lock ]]; then
+        grep -qx "cuda_lock_sha256=$(sha256sum < "$STATE/cuda.lock" | cut -d' ' -f1)" "$tmp" || die "cuda.lock does not match the manifest's cuda_lock_sha256"
+        as_root install -m 644 "$STATE/cuda.lock" "${MANIFEST%.txt}.cuda.lock"
+    fi
     as_root install -m 644 "$tmp" "$MANIFEST"
     rm -f "$tmp"
     log "manifest $MANIFEST:"
@@ -163,7 +177,7 @@ finalize() {
     log "removing the shipped code and our state"
     cd "$HOME"
     rm -rf fusion-lab volta-proved-kernels volta-proved-kernels.new ./*.bundle inputs.tgz partial.tgz save.list \
-        kit.status watchdog.pid idle_watchdog.sh .save_mark .save_now sys "$STATE" .bash_history
+        kit.status kit.lock kit.pid watchdog.pid idle_watchdog.sh .vm_step.lock .vm_activity .save_mark .save_now sys "$STATE" .bash_history
     as_root rm -f /var/log/vm_guest.log
     as_root apt-get clean
     as_root journalctl --rotate >/dev/null 2>&1 || true

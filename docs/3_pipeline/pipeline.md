@@ -121,8 +121,12 @@ report.py --quick                                         # pass --quick to coll
 ```
 
 `collect.py` skips trials that already have output. A failed trial is logged and recorded in
-`trials.json`, the remaining trials still run, and `collect.py` exits with status 1. Run it
-again to retry only the failed trials.
+`trials.json`, the remaining trials still run, and `collect.py` exits with status 1. A failed
+trial stays skipped on the next run; `--retry-failed` runs the failed ones again. Every trial runs
+in its own process group with a timeout (`FUSION_LAB_TRIAL_TIMEOUT`, default 2 h): a hung trial is
+killed with its children and recorded as failed. `--same-commit` (what remote runs use) counts an
+earlier trial only if the same clean commit ran it, and writes `raw/<impl>/run.json`;
+`check_fresh.py` then proves every trial of the run was measured by that commit.
 
 ## Remote runs
 
@@ -149,8 +153,25 @@ the European zones cheapest first.
 
 It ships the committed HEAD, not uncommitted changes. Results collected earlier for the same
 machine are shipped back too, so after a Spot preemption a second run picks up where the first
-one stopped. The VM is created with a maximum run duration (`MAX_RUN`, default 4 h) after which
-Google deletes it, in case the local script dies before it can.
+one stopped: `collect.py --same-commit` skips only the trials this commit finished. Trials of any
+other commit, such as the committed results of an earlier session, are measured again (H100
+session 2 skipped every trial as "done" from session 1's committed results), and `check_fresh.py`
+fails the run if one was not. `FRESH=1` starts from nothing (no results shipped, the VM's copy
+removed). The docker rehearsal keeps the committed results of the local GPU in its clone, so it
+tests exactly this.
+
+The VM is created with a maximum run duration (`MAX_RUN`, default 4 h) after which Google deletes
+it, in case the local script dies before it can. `up` deletes a VM it could not set up (also on
+Ctrl-C), records the zone before each create, refuses to create while a VM of the same name
+exists, and `down` confirms the deletion. A paid `up` refuses uncommitted changes and rehearsal
+settings. Every remote command is bounded (ssh connect and keep-alive timeouts, a per-command
+limit, a per-collect limit on the VM). Exit status of `run` and `up`: 0 ok, 1 trials failed,
+2 VM lost, 3 setup or preflight broken (needs a fix), 4 GPU dead (reset and resume), 5 no capacity.
+
+The failure handling is tested without a cloud or a GPU: `uv run pytest tests/remote`
+(stubbed `gcloud`: setup failures delete the VM, Ctrl-C during a create withdraws it, an
+unreachable VM is given up on in bounded time, a dead GPU is exit 4, failed shipping or fetching
+fails the run, `FRESH=1` ships nothing, committed results are measured again).
 
 ### The session image
 
@@ -164,10 +185,13 @@ scripts/remote/gcp_h100.sh image   # which image `up` boots
 ```
 
 The bake starts from the newest Deep Learning VM image (Google's guest software and gVNIC driver
-stay) and adds: NVIDIA driver 620.70.10 (CUDA 13.5's), with the gcp kernel whose prebuilt open
-modules match it, both held; unattended-upgrades purged and the apt timers masked; the apt
-packages, uv and the venv's packages (in the uv cache); volta-proved-kernels' CUDA 13.5 env
-(nvcc, ncu, CUPTI) and NVBit tracer. Code is not baked: it is shipped at session time.
+stay) and adds: NVIDIA driver 620.70.10 (CUDA 13.5's), with the pinned gcp kernel
+(`KERNEL_PIN`) whose prebuilt open modules match it, both held; unattended-upgrades purged and the
+apt timers masked; the apt packages, uv (`UV_VERSION`) and the venv's packages (in the uv cache);
+volta-proved-kernels' CUDA 13.5 env (nvcc, ncu, CUPTI; micromamba pinned, the env's full explicit
+lock recorded) and NVBit tracer. Code is not baked: it is shipped at session time, and the bake
+refuses uncommitted changes. The pipeline's own ncu trials use the env's pinned Nsight Compute
+(the manifest's `ncu_path`), not the image's CUDA 12.9 one.
 `/etc/fusion-lab-image.txt` lists what is in the image and the commits that built it. Logs of
 every step land in `build/image/<image>/`.
 
@@ -178,8 +202,8 @@ A mismatch stops the session before any GPU work.
 
 Rebake after changing any of these:
 
-- `NVIDIA_DRIVER` or `APT_PACKAGES` in `gcp_h100.sh`;
-- `env/cuda.txt`, `NVBIT_VERSION` or `ACCELSIM_COMMIT` in volta-proved-kernels;
+- `NVIDIA_DRIVER`, `KERNEL_PIN`, `UV_VERSION` or `APT_PACKAGES` in `gcp_h100.sh`;
+- `env/cuda.txt`, `MICROMAMBA_VERSION`, `NVBIT_VERSION` or `ACCELSIM_COMMIT` in volta-proved-kernels;
 - the fusion-lab dependencies, if you don't want them downloaded at session time. A changed
   lock still works: `uv sync` downloads whatever the cache lacks.
 

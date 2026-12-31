@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2012,SC2010  # ls of fixed library names (no odd file names there)
 # Guest-side helpers for a rented GPU VM, run ON the VM. gcp_h100.sh `setup` copies this file to
 # ~/bin/vm_guest.sh, and `up` also passes it to Google Cloud as the VM's startup-script, so `prepare`
 # runs as root at every boot, before anything of ours.
@@ -17,6 +18,10 @@
 #                                resets the VM: gcp_h100.sh reset)
 #   vm_guest.sh imagecheck DRIVER   the baked image (/etc/fusion-lab-image.txt) is what it says and matches the
 #                                pins: driver, kernel, packages, uv, CUDA env (see imagecheck below); exit 1 if not
+#   vm_guest.sh selfdelete       delete this VM through the Compute API (its service account; the VM is created
+#                                with the compute-rw scope), shut it down if that fails; a container stops
+#   vm_guest.sh selftest         prove selfdelete would be allowed: set and remove a label on this VM (same scope
+#                                and role), exit 1 if not (gcp_h100.sh cpucheck)
 #
 # Why: in H100 session 3 (2026-12-31) every CUDA process got CUDA_ERROR_UNKNOWN (999) from minute 12 on,
 # with no preemption or host event. The fresh VM was running unattended-upgrades in the background (the
@@ -35,10 +40,14 @@ UNITS="unattended-upgrades.service apt-daily.timer apt-daily-upgrade.timer apt-d
 HOLD_RE='^(nvidia-|libnvidia-|cuda-|libcuda|libcudnn|libnccl|datacenter-gpu-manager|linux-image|linux-headers|linux-modules|linux-gcp|linux-generic|linux-objects-nvidia|linux-signatures-nvidia|xserver-xorg-video-nvidia)'
 
 apt_busy() {  # prints the apt/dpkg processes that may hold the lock (process names, not command lines)
-    pgrep -a -x 'apt|apt-get|apt-check|aptitude|dpkg|unattended-upgr|packagekitd' 2>/dev/null
+    pgrep -a -x 'apt|apt-get|apt-mark|apt-check|aptitude|dpkg|unattended-upgr|packagekitd' 2>/dev/null
 }
 
 prepare() {
+    # one prepare at a time: the startup-script's at boot and setup's (after a reset both run at once); the
+    # other one's apt-mark/dpkg --set-selections would otherwise race this one's
+    exec 8>/run/vm_guest.prepare.lock
+    flock -w "${LOCK_WAIT:-900}" 8 || { log "ERROR: another prepare still runs after ${LOCK_WAIT:-900}s"; return 1; }
     log "prepare: stopping automatic upgrades"
     if command -v systemctl >/dev/null && [[ -d /run/systemd/system ]]; then
         local u
@@ -115,8 +124,9 @@ sysinfo() {
 
 probe() {
     # rehearsals of the GPU-death path (rehearse.sh REHEARSAL_GPU_FAULT=1): the file stands for a dead GPU;
-    # gcp_h100.sh reset (TARGET=docker) removes it, as a VM reset revives a GPU
-    [[ -f $HOME/.vm_guest_fake_dead ]] && { log "probe: simulated dead GPU (~/.vm_guest_fake_dead)"; return 1; }
+    # gcp_h100.sh reset (TARGET=docker) removes it, as a VM reset revives a GPU. Only in a container: on a VM a
+    # leftover file must never fake anything.
+    [[ -f /.dockerenv && -f $HOME/.vm_guest_fake_dead ]] && { log "probe: simulated dead GPU (~/.vm_guest_fake_dead)"; return 1; }
     timeout 30 nvidia-smi --query-gpu=name,driver_version --format=csv,noheader >/dev/null 2>&1 \
         || { log "probe: nvidia-smi failed: $(timeout 30 nvidia-smi 2>&1 | head -2 | tr '\n' ' ')"; return 1; }
     timeout 120 python3 - <<'PY'
@@ -163,6 +173,7 @@ imagecheck() {
     log "imagecheck: image $(m image) (built $(m built), fusion-lab $(m fusion_lab_commit | cut -c1-12))"
     k=$(uname -r)
     [[ $k == "$(m kernel)" ]] || bad+=("kernel $k, baked $(m kernel)")
+    [[ -z ${KERNEL_PIN:-} || $(m kernel_pin) == none || $(m kernel) == "$KERNEL_PIN" ]] || bad+=("image kernel $(m kernel), pinned $KERNEL_PIN: rebake")
     if [[ -f /.dockerenv ]]; then
         [[ $(m driver) == none ]] || bad+=("container, but the manifest has driver $(m driver)")
         log "  container: driver checks left out (host driver)"
@@ -204,7 +215,10 @@ imagecheck() {
     dpkg-query -W -f='${db:Status-Abbrev}\n' unattended-upgrades 2>/dev/null | grep '^.i' >/dev/null && bad+=("unattended-upgrades is installed")
     # shellcheck disable=SC2086
     dpkg -s ${APT_PACKAGES:-} >/dev/null 2>&1 || bad+=("apt packages missing: ${APT_PACKAGES:-}")
-    "$HOME/.local/bin/uv" --version >/dev/null 2>&1 || bad+=("no uv in ~/.local/bin")
+    v=$("$HOME/.local/bin/uv" --version 2>/dev/null | awk '{print $2}')
+    [[ -n $v ]] || bad+=("no uv in ~/.local/bin")
+    [[ -z $v || $v == "$(m uv)" ]] || bad+=("uv $v, the manifest says $(m uv)")
+    [[ -z ${UV_VERSION:-} || $(m uv) == "$UV_VERSION" ]] || bad+=("image uv $(m uv), pinned $UV_VERSION: rebake")
     if [[ -n $(m nvcc) ]]; then
         if [[ -f $HOME/tools/cuda.sh ]]; then
             local t; t=$(mktemp -d)
@@ -225,6 +239,25 @@ imagecheck() {
     for p in "${bad[@]}"; do log "  FAILED: $p"; done
     ((${#bad[@]} == 0)) && log "imagecheck passed (driver $pin, kernel $k)"
     return ${#bad[@]}
+}
+
+md() { curl -fsS --max-time 10 -H 'Metadata-Flavor: Google' "http://metadata.google.internal/computeMetadata/v1/instance/$1"; }
+selfdelete() {
+    if [[ -f /.dockerenv ]]; then log "selfdelete: container: shutdown"; as_root shutdown -h now; return; fi
+    local name zone
+    name=$(md name) && zone=$(md zone | awk -F/ '{print $NF}') \
+        && log "selfdelete: deleting this VM ($name in $zone)" \
+        && timeout 600 gcloud compute instances delete "$name" --zone "$zone" --quiet && return 0
+    log "selfdelete: the API call failed: shutting down instead (the disk stays billed until the driver or MAX_RUN deletes it)"
+    as_root shutdown -h now
+}
+selftest() {
+    local name zone
+    { name=$(md name) && zone=$(md zone | awk -F/ '{print $NF}'); } || { log "selftest: no metadata server"; return 1; }
+    { timeout 300 gcloud compute instances add-labels "$name" --zone "$zone" --labels=fl-selftest=1 --quiet \
+        && timeout 300 gcloud compute instances remove-labels "$name" --zone "$zone" --labels=fl-selftest --quiet; } \
+        || { log "selftest: this VM cannot change itself through the API (scope compute-rw, role)"; return 1; }
+    log "selftest: the VM can change (and so delete) itself through the API"
 }
 
 recover() {
@@ -262,5 +295,7 @@ case ${1:-startup} in
     probe) probe ;;
     recover) recover "${2:?usage: $0 recover LABEL}" ;;
     imagecheck) imagecheck "${2:-}" ;;
-    *) sed -n '2,22p' "$0"; exit 2 ;;
+    selfdelete) selfdelete ;;
+    selftest) selftest ;;
+    *) sed -n '2,26p' "$0"; exit 2 ;;
 esac

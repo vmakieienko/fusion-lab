@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2016,SC2088  # strings run on the VM: their $ and ~ expand there
 # Run the pipeline on a rented H100: a Google Cloud Flex-start or Spot VM (a3-highgpu-1g, 1x H100 80GB).
 #
 #   scripts/remote/gcp_h100.sh [all]   create VM, set up, run the pipeline, fetch results, delete VM
@@ -8,7 +9,7 @@
 #   scripts/remote/gcp_h100.sh exec -- CMD...   ship the code and run one command in the repo
 #   scripts/remote/gcp_h100.sh fetch   copy results/<machine>/ and docs/report/<machine>/ back
 #   scripts/remote/gcp_h100.sh ssh     open a shell on the VM
-#   scripts/remote/gcp_h100.sh down    delete the VM
+#   scripts/remote/gcp_h100.sh down    delete the VM (the zone from STATE, ZONE, or found by name) and confirm it is gone
 #   scripts/remote/gcp_h100.sh reset   hard-reset the VM (GPU dead and nvidia-smi -r did not help), wait
 #                                      for SSH, set it up again; files on the disk stay
 #   scripts/remote/gcp_h100.sh cpucheck   CPU-only cloud check, see below
@@ -28,19 +29,24 @@
 # (scripts/remote/vm_bake.sh):
 #   1. automatic upgrades off for good: unattended-upgrades purged, apt timers and packagekit masked;
 #   2. the image's NVIDIA 580 driver purged, driver NVIDIA_DRIVER (620.70.10, CUDA 13.5's) installed: Ubuntu's
-#      620-server packages with the open kernel modules prebuilt for the newest gcp kernel, which comes along
-#      (vm_bake.sh says why); reboot into it, the old kernel purged, driver/CUDA/kernel packages held;
-#      persistence mode on at boot, GPU performance counters open to all users (ncu);
-#   3. the session's apt packages, uv, fusion-lab's venv (into the uv cache), then BAKE_DRIVER (set by
-#      volta-proved-kernels: its CUDA env of env/cuda.txt, micromamba, NVBit tracer, venv);
+#      620-server packages with the open kernel modules prebuilt for the pinned gcp kernel KERNEL_PIN, which comes
+#      along (vm_bake.sh says why); reboot into it, the old kernel purged, driver/CUDA/kernel packages held;
+#      persistence mode on at boot, GPU performance counters open to all users (ncu); nvidia-fabricmanager comes
+#      with the driver as on the Deep Learning VM image (a 1-GPU a3-highgpu-1g has no NVSwitch: it exits there,
+#      harmless; an NVSwitch system would need it, of the same version: it is pinned with the driver);
+#   3. the session's apt packages, uv UV_VERSION, fusion-lab's venv (into the uv cache), then BAKE_DRIVER (set by
+#      volta-proved-kernels: its CUDA env of env/cuda.txt, micromamba, NVBit tracer, venv; the env's full
+#      explicit lock next to the manifest, its hash in it);
 #   4. the manifest /etc/fusion-lab-image.txt (driver, kernel, nvcc, ncu, torch, jax, NVBit, the commits that
 #      built it), imagecheck (vm_guest.sh: module, libraries and packages all of the pinned driver, kernel,
 #      holds, nvcc builds an sm_90a kernel, ncu runs), a reboot and imagecheck again;
 #   5. the shipped code and our logs removed, the VM stopped, the image made (fusion-lab-h100-<date>-<commits>),
 #      the VM and any leftover disk deleted (also on failure, by a trap). Cost: cents for the VM, about
 #      $0.05 per GB-month for the image.
-# Code is never baked: it is shipped at session time as before. Rebake after any change of a pin: env/cuda.txt
-# (volta-proved-kernels), NVIDIA_DRIVER or APT_PACKAGES here, NVBit or Accel-Sim in its h100_kit.sh; imagecheck and
+# Code is never baked: it is shipped at session time as before. The bake refuses uncommitted changes (its
+# manifest names the commits). Rebake after any change of a pin: env/cuda.txt or MICROMAMBA_VERSION
+# (volta-proved-kernels), NVIDIA_DRIVER, KERNEL_PIN, UV_VERSION or APT_PACKAGES here, NVBit or Accel-Sim in its
+# h100_kit.sh; imagecheck and
 # its vm_cuda.sh fail the session before any GPU work when the image does not match them.
 # IMAGE_SOURCE=dlvm boots the Deep Learning VM image instead and sets it up at every boot, as before.
 #
@@ -69,14 +75,27 @@
 #   3. GPU: wait for the driver, open the performance counters for ncu (not with CPU_ONLY=1).
 #   4. a system snapshot into ~/sys/setup (vm_guest.sh sysinfo); `fetch` brings ~/sys to build/vm_sys/.
 #
-# GPU health during `run`: before each collect a probe opens the GPU in a new process; on failure,
-# vm_guest.sh recover (retry, GPU reset) and, if the GPU stays dead, exit 4 (EXIT_GPU_DEAD): the caller
-# resets the VM (`reset`) and runs again (finished trials are skipped; RETRY_FAILED=1 re-runs the ones
-# the dead GPU failed). Before any trial, a preflight: PyTorch in fusion-lab's venv must open the GPU,
-# else exit 3 (EXIT_PREFLIGHT), instead of hours of trials that all fail.
+# GPU health during `run`: a probe opens the GPU in a new process first (before anything asks PyTorch) and after
+# each collect; on failure, vm_guest.sh recover (retry, GPU reset) and, if the GPU stays dead, exit 4
+# (EXIT_GPU_DEAD): the caller resets the VM (`reset`) and runs again (finished trials are skipped; RETRY_FAILED=1
+# re-runs the ones the dead GPU failed). Then a preflight: PyTorch in fusion-lab's venv must open the GPU, and the
+# pipeline's ncu (on our image the CUDA env's pinned Nsight Compute, the manifest's ncu_path, never the image's
+# /usr/local/cuda one) must profile a PyTorch kernel and report a number; else exit 3 (EXIT_PREFLIGHT), instead of
+# hours of trials that all fail.
+#
+# Exit status (the contract with volta-proved-kernels' h100_session.sh; see EXIT_* below): 0 ok; 1 some trials
+# failed, or refused before any VM existed; 2 the VM is gone or unreachable; 3 the VM is there but broken (setup,
+# imagecheck, shipping, fetching, preflight: needs a fix, not another VM); 4 GPU dead; 5 `up` found no capacity.
+# `up` deletes a VM it created but could not set up (also on Ctrl-C; KEEP_FAILED_VM=1 keeps it), records the zone
+# before each create (a pending Flex-start request is found and withdrawn too), refuses to create while a VM of
+# this name exists anywhere, and `down` removes STATE only once the VM is confirmed gone.
+# Bounded waits: every ssh/scp gives up connecting after SSH_CONNECT_TIMEOUT (20 s) and on 60 s of silence, every
+# VM command after VM_SH_TIMEOUT (900 s unless the step sets more), SSH after boot within WAIT_SSH_SECS (600),
+# each collect within COLLECT_TIMEOUT (3 h, on the VM: its process group killed, under a step lock so a step whose
+# connection dropped is never run next to the next one), each trial within FUSION_LAB_TRIAL_TIMEOUT (collect.py).
 #
 # What gets shipped: the committed HEAD (as a git bundle, so the pipeline records the commit),
-# the local results/<machine>/ folder, if there is one, and the prebuilt ThunderKittens library
+# the local results/<machine>/ folder, if there is one (not with FRESH=1), and the prebuilt ThunderKittens library
 # build/tk/ (scripts/7_thunderkittens/build_tk.py cross-compiles it for sm_90a without an H100).
 # On the VM, `build_tk.py --ensure` keeps that build if it loads there (glibc, driver) and
 # otherwise rebuilds it with the VM's nvcc (~1 min). Uncommitted changes are NOT shipped.
@@ -86,11 +105,17 @@
 # one ncu block profile and the model timeline; DTYPE=bf16 (default) on tensor cores. Inductor,
 # XLA and TunableOp can't be precompiled here: they autotune on the GPU they run on, and the
 # compile times are part of the measurement (cold caches).
-# Shipping existing results makes runs resumable: collect.py skips finished trials, so after a
-# Spot preemption just run the script again (failed trials stay skipped unless RETRY_FAILED=1).
+# Shipping existing results makes runs resumable: collect.py --same-commit skips the trials THIS commit finished,
+# so after a Spot preemption just run the script again (failed trials stay skipped unless RETRY_FAILED=1). Trials
+# of any other commit, such as the committed results of an earlier session (H100 session 2 skipped every trial
+# that way), are measured again, and after the run check_fresh.py fails it if any trial of it was not.
 #
 # Safety against forgotten VMs: the VM is created with a maximum run duration (MAX_RUN) after
-# which Google deletes it, and `all` deletes it on exit, also on error or Ctrl-C.
+# which Google deletes it, and `all` deletes it on exit, also on error or Ctrl-C. The VM's service account gets
+# the compute-rw scope, so volta-proved-kernels' idle watchdog can delete the VM from inside (cpucheck proves the
+# permission: vm_guest.sh selftest).
+# A paid `up` also refuses: uncommitted changes in this repository or any in PAID_REPOS (the stamps name commits,
+# and the driver scripts run from the working tree), and any REHEARSAL_* setting but REHEARSAL_DIR/KEY.
 #
 # Prerequisites (local): gcloud installed and logged in (`gcloud auth login`), a default project
 # (`gcloud config set project <id>`), quota PREEMPTIBLE_NVIDIA_H100_GPUS >= 1 in one of REGIONS
@@ -120,8 +145,8 @@
 #   PROFILE        short (default) | full: collect.py --profile (full: every configuration, hours)
 #   DTYPE          bf16 (default) | fp32: FUSION_LAB_DTYPE; results go to results/<gpu>[-bf16]/
 #   QUICK=1        pass --quick to collect.py (skip forced Inductor autotuning; full profile)
-#   FRESH=1        ignore the committed results/<machine> on the VM: a new run from scratch. Move the
-#                  local results/<machine> aside first; on a resume it holds the run's partial results.
+#   FRESH=1        a run from nothing: results/<machine> removed on the VM, the local one not shipped (not needed
+#                  to re-measure committed results: --same-commit does that; FRESH=1 also drops a partial run)
 #   IMPLS          implementations for `run` (default: all of each model)
 #   TARGET         gcp (default) | docker
 #   SKIP_REHEARSAL=1  start a paid VM without a passed rehearsal and cpucheck (not recommended)
@@ -169,6 +194,8 @@ IMAGE_SOURCE=${IMAGE_SOURCE:-baked}
 BAKED_FAMILY=${BAKED_FAMILY:-fusion-lab-h100}
 DLVM_PROJECT=deeplearning-platform-release
 NVIDIA_DRIVER=620.70.10            # the driver baked into the image: CUDA 13.5's (change it, then rebake)
+KERNEL_PIN=7.0.0-1022-gcp          # the gcp kernel baked with it: Ubuntu's prebuilt open module of NVIDIA_DRIVER (rebake)
+UV_VERSION=0.14.0                  # uv in the image (and on the Deep Learning VM path); change it, then rebake
 MANIFEST=/etc/fusion-lab-image.txt # what the image holds (vm_bake.sh manifest), checked at every setup
 EXIT_PREFLIGHT=3                   # exit status of `run`: the GPU or PyTorch on it does not work at all
 EXIT_GPU_DEAD=4                    # exit status of `run`: the GPU died and could not be recovered
@@ -185,6 +212,16 @@ DTYPE=${DTYPE:-bf16}
 log() { printf '\033[1m[gcp_h100]\033[0m %s\n' "$*" >&2; }
 die() { log "error: $*"; exit 1; }
 fail() { local rc=$1; shift; log "error: $*"; exit "$rc"; }
+# Exit status of every command, the contract with the drivers (volta-proved-kernels' h100_session.sh):
+#   0 ok; 1 a step failed (e.g. some trials), or a usage/refusal error before any VM existed;
+#   2 (EXIT_LOST) the VM is gone (preempted, deleted) or unreachable; 3 (EXIT_SETUP = EXIT_PREFLIGHT) the VM is
+#   there but broken: setup, imagecheck, shipping, PyTorch or ncu cannot work (a fix is needed, not another VM);
+#   4 (EXIT_GPU_DEAD) the GPU died and could not be recovered (reset the VM); 5 (EXIT_NO_CAPACITY) `up` got no
+#   VM in any zone (nothing exists, try again later). `retry` loops only on 2 and 5.
+EXIT_LOST=2 EXIT_SETUP=3 EXIT_NO_CAPACITY=5
+# fail_vm RC MSG: exit RC if the VM is still there, else EXIT_LOST (a failed ssh/scp to a VM that is gone)
+fail_vm() { local rc=$1; shift; if vm_alive; then fail "$rc" "$*"; else fail $EXIT_LOST "VM gone: $*"; fi; }
+sdie() { fail_vm $EXIT_SETUP "$@"; }
 
 zone() {
     [[ $TARGET == docker ]] && { echo docker; return; }
@@ -196,50 +233,103 @@ zone() {
 # Transport. vm_sh CMD runs CMD on the VM as `ssh host CMD` does (the user's shell, stdin passed
 # through); vm_put DIR FILE... copies local files into DIR (relative to the VM home); vm_get FILE DIR
 # copies one file back. TARGET=docker does the same with `docker exec` as the same user.
+# Every call is bounded: ssh gives up connecting after SSH_CONNECT_TIMEOUT (20 s) and on a connection silent for
+# 60 s, and the whole call after VM_SH_TIMEOUT seconds (default 900; long steps set it). A call that timed out or
+# could not connect exits 255 (ssh's own code for that), whatever the remote command does.
+SSH_CONNECT_TIMEOUT=${SSH_CONNECT_TIMEOUT:-20}
+SSH_FLAGS=(--ssh-flag=-oConnectTimeout="$SSH_CONNECT_TIMEOUT" --ssh-flag=-oServerAliveInterval=15 --ssh-flag=-oServerAliveCountMax=4)
+SCP_FLAGS=(--scp-flag=-oConnectTimeout="$SSH_CONNECT_TIMEOUT" --scp-flag=-oServerAliveInterval=15 --scp-flag=-oServerAliveCountMax=4)
+# bounded CMD...: CMD under VM_SH_TIMEOUT (its whole process group killed); a timeout returns 255. `timeout` runs
+# in its own process group, which Ctrl-C does not reach, and bash defers traps while a foreground command runs: so
+# it runs in the background (stdin kept) and is waited for, and INT/TERM kill its group and then this shell (the
+# EXIT trap cleans up). Measured: Ctrl-C ends a 60 s gcloud call at once.
+bounded() {
+    local t=${VM_SH_TIMEOUT:-900} start=$SECONDS rc=0 pid
+    if [[ -t 0 ]]; then    # a terminal: a background process group reading it would stop (SIGTTIN)
+        timeout -k 10 "$t" "$@" </dev/null &
+    else
+        timeout -k 10 "$t" "$@" <&0 &
+    fi
+    pid=$!
+    # shellcheck disable=SC2064
+    trap "kill -TERM -- -$pid 2>/dev/null; on_signal INT" INT
+    # shellcheck disable=SC2064
+    trap "kill -TERM -- -$pid 2>/dev/null; on_signal TERM" TERM
+    wait "$pid" || rc=$?
+    trap 'on_signal INT' INT; trap 'on_signal TERM' TERM
+    if ((rc == 124 || rc == 137)) && ((SECONDS - start >= t)); then
+        log "no answer from the VM within ${t}s: $(printf '%q ' "$@" | cut -c1-160)"
+        return 255
+    fi
+    return $rc
+}
 vm_sh() {
     if [[ $TARGET == docker ]]; then
-        docker exec -i -u "$USER" -w "/home/$USER" -e HOME="/home/$USER" -e USER="$USER" "$VM_NAME" bash -c "$1"
+        bounded docker exec -i -u "$USER" -w "/home/$USER" -e HOME="/home/$USER" -e USER="$USER" "$VM_NAME" bash -c "$1"
     else
-        gcloud compute ssh "$VM_NAME" --zone "$(zone)" --quiet \
-            --ssh-flag=-oServerAliveInterval=30 --ssh-flag=-oServerAliveCountMax=10 --command "$1"
+        bounded gcloud compute ssh "$VM_NAME" --zone "$(zone)" --quiet "${SSH_FLAGS[@]}" --command "$1"
     fi
 }
 vm_put() {
     local dir=$1 f; shift
     if [[ $TARGET == docker ]]; then
         for f in "$@"; do
-            tar -C "$(dirname "$f")" -cf - "$(basename "$f")" | vm_sh "mkdir -p $dir && tar -C $dir -xf -"
+            tar -C "$(dirname "$f")" -cf - "$(basename "$f")" | vm_sh "mkdir -p $dir && tar -C $dir -xf -" || return
         done
     else
-        gcloud compute scp --zone "$(zone)" --quiet "$@" "$VM_NAME:$dir/"
+        bounded gcloud compute scp --zone "$(zone)" --quiet "${SCP_FLAGS[@]}" "$@" "$VM_NAME:$dir/"
     fi
 }
 vm_get() {
     if [[ $TARGET == docker ]]; then
         vm_sh "cat $1" > "$2/$(basename "$1")"
     else
-        gcloud compute scp --zone "$(zone)" --quiet "$VM_NAME:$1" "$2/"
+        bounded gcloud compute scp --zone "$(zone)" --quiet "${SCP_FLAGS[@]}" "$VM_NAME:$1" "$2/"
     fi
 }
-vm_alive() {  # the VM exists and runs
+vm_status() {  # vm_status ZONE: the VM's status there (RUNNING, TERMINATED, ...), GONE if it does not exist, ERROR
+    local out
     if [[ $TARGET == docker ]]; then
-        [[ $(docker inspect -f '{{.State.Running}}' "$VM_NAME" 2>/dev/null) == true ]]
-    else
-        gcloud compute instances describe "$VM_NAME" --zone "$(zone)" --format='value(status)' 2>/dev/null | grep -q RUNNING
+        out=$(docker inspect -f '{{.State.Status}}' "$VM_NAME" 2>/dev/null) && { echo "${out^^}"; return; }
+        echo GONE; return
     fi
+    if out=$(timeout 120 gcloud compute instances describe "$VM_NAME" --zone "$1" --format='value(status)' 2>&1); then
+        echo "${out:-UNKNOWN}"
+    elif grep -qiE 'was not found|notFound|HTTPError 404' <<<"$out"; then
+        echo GONE
+    else
+        echo ERROR
+    fi
+}
+vm_alive() {  # the VM exists and runs (an unanswered query counts as alive: never call a VM lost on a hiccup)
+    local st; st=$(vm_status "$(zone)")
+    [[ $st == RUNNING || $st == ERROR ]]
 }
 
 rssh() {  # rssh CMD: run CMD on the VM in a login shell
     vm_sh "bash -lc $(printf '%q' "export PATH=\$HOME/.local/bin:/usr/local/cuda/bin:\$PATH; $1")"
 }
 
-wait_ssh() {
+# remote_step NAME SECONDS CMD: a long step on the VM (a collect, the report). On the VM it runs under the step lock
+# ~/.vm_step.lock (a step whose ssh connection dropped still holds it: the next waits instead of running next to
+# it) and `timeout` (its whole process group is killed after SECONDS); ~/.vm_activity is touched before and after
+# (volta-proved-kernels' idle watchdog). Returns the command's status; 124/137 timed out; 255 the connection.
+remote_step() {
+    local name=$1 t=$2 rc=0
+    VM_SH_TIMEOUT=$((2 * t + 300)) rssh "touch ~/.vm_activity; flock -w $t ~/.vm_step.lock timeout -k 30 $t bash -c $(printf '%q' "$3"); rc=\$?; touch ~/.vm_activity; exit \$rc" || rc=$?
+    ((rc == 124 || rc == 137)) && log "$name: timed out after ${t}s (process group killed)"
+    return $rc
+}
+
+wait_ssh() {  # SSH answers within WAIT_SSH_SECS (default 600); the VM gone: EXIT_LOST; never answering: EXIT_SETUP
+    local deadline=$((SECONDS + ${WAIT_SSH_SECS:-600}))
     log "waiting for SSH"
-    for _ in $(seq 60); do
-        rssh true >/dev/null 2>&1 && return 0
-        sleep 10
+    while ((SECONDS < deadline)); do
+        VM_SH_TIMEOUT=${SSH_ATTEMPT_TIMEOUT:-60} rssh true >/dev/null 2>&1 && return 0
+        [[ $(vm_status "$(zone)") == GONE ]] && fail $EXIT_LOST "VM gone while waiting for SSH"
+        sleep "${WAIT_SSH_POLL:-10}"
     done
-    die "VM not reachable over SSH after 10 minutes"
+    fail_vm $EXIT_SETUP "VM not reachable over SSH after ${WAIT_SSH_SECS:-600} s"
 }
 
 dlvm_family() {  # the newest Deep Learning VM family (IMAGE_FAMILY overrides): the base of our image
@@ -287,6 +377,22 @@ rehearsal_key() {
 }
 # Both are needed: KEY.ok (docker rehearsal: the whole session on the local GPU) and KEY.cpu.ok
 # (cpucheck: setup, downloads and builds on the real image in the cloud).
+# require_clean WHAT: this repository and every one in PAID_REPOS (colon-separated; volta-proved-kernels adds itself)
+# have no uncommitted or untracked changes: the stamps name commits, so what runs must be exactly those commits
+# (the driver scripts run from the working tree). Pipeline outputs (results/, docs/report/) are left out.
+require_clean() {
+    local r d
+    for r in "$ROOT" ${PAID_REPOS:+${PAID_REPOS//:/ }}; do
+        d=$(git -C "$r" status --porcelain -- . ':(exclude)results' ':(exclude)docs/report' 2>&1) \
+            || die "$1: cannot read the git state of $r"
+        [[ -z $d ]] || die "$1: uncommitted changes in $r (the stamps would not cover what runs): $(head -5 <<<"$d" | tr '\n' ' ')"
+    done
+}
+# no_rehearsal_settings: REHEARSAL_* settings (fault injection, caches) never reach a paid run
+no_rehearsal_settings() {
+    local v; v=$(compgen -e | grep -E '^REHEARSAL_' | grep -vxE 'REHEARSAL_(DIR|KEY)' || true)
+    [[ -z $v ]] || die "rehearsal settings in the environment of a paid run: $(tr '\n' ' ' <<<"$v")(unset them)"
+}
 require_rehearsal() {
     [[ ${SKIP_REHEARSAL:-0} == 1 ]] && { log "warning: SKIP_REHEARSAL=1, no rehearsal checked"; return; }
     local key; key=$(rehearsal_key "$1")
@@ -318,8 +424,32 @@ docker_up() {
     setup
 }
 
+# One EXIT trap for every command: `up` deletes a VM it created but could not finish setting up (also on Ctrl-C,
+# also a Flex-start request still pending: its zone is recorded before the create); `all` and cpucheck delete it
+# in any case (DOWN_ON_EXIT=1, after EXIT_HOOK, e.g. fetching logs). A deletion that cannot be confirmed is
+# reported loudly and the exit status is not 0.
+UP_IN_PROGRESS=0 DOWN_ON_EXIT=0 EXIT_HOOK="" INTERRUPTED=0
+on_exit() {
+    local rc=$?
+    trap - EXIT
+    ((INTERRUPTED && rc == 0)) && rc=130
+    if ((DOWN_ON_EXIT)) || { ((UP_IN_PROGRESS)) && ((rc != 0)) && [[ ${KEEP_FAILED_VM:-0} != 1 ]]; }; then
+        ((UP_IN_PROGRESS && !DOWN_ON_EXIT)) && log "up failed (exit $rc): deleting the VM it created"
+        [[ -n $EXIT_HOOK ]] && { $EXIT_HOOK || true; }
+        log "cleaning up"
+        if ! cmd_down; then
+            log "ERROR: COULD NOT CONFIRM THAT $VM_NAME IS DELETED: check 'gcloud compute instances list' NOW"
+            ((rc)) || rc=1
+        fi
+    fi
+    exit $rc
+}
+trap on_exit EXIT
+on_signal() { INTERRUPTED=1; log "interrupted ($1)"; exit 130; }    # then the EXIT trap
+trap 'on_signal INT' INT; trap 'on_signal TERM' TERM; trap 'on_signal HUP' HUP
+
 cmd_up() {
-    [[ $TARGET == docker ]] && { docker_up; return; }
+    if [[ $TARGET == docker ]]; then UP_IN_PROGRESS=1; docker_up; UP_IN_PROGRESS=0; return; fi
     local project fam zones proj img
     project=$(gcloud config get-value project 2>/dev/null)
     [[ -n $project ]] || die "no default project: gcloud config set project <id>"
@@ -336,6 +466,8 @@ cmd_up() {
         prov=(--provisioning-model SPOT --instance-termination-action DELETE)
         PROVISIONING=spot
     else
+        no_rehearsal_settings
+        require_clean "a paid VM"
         require_rehearsal "$img"
         extra=(--maintenance-policy TERMINATE)
         # the Deep Learning VM installs its driver at first boot if asked; our image has its own (and must keep it)
@@ -349,7 +481,7 @@ cmd_up() {
         zones=${CPU_ZONES:-"us-central1-a us-central1-b us-central1-c us-central1-f"}
     elif [[ -z $REGIONS_GIVEN ]] && zones=$(python3 "$ROOT/scripts/remote/gcp_prices.py" \
             --machine-type "$MACHINE_TYPE" --regions "$PRICE_REGIONS" --zones 2>/dev/null) && [[ -n $zones ]]; then
-        log "zones, cheapest Spot first: $(echo $zones) (details: $0 prices --regions $PRICE_REGIONS)"
+        log "zones, cheapest Spot first: $(tr '\n' ' ' <<<"$zones")(details: $0 prices --regions $PRICE_REGIONS)"
     else
         [[ -n $REGIONS_GIVEN ]] || log "no prices available (Cloud Billing API?), using REGIONS order"
         zones=""
@@ -359,18 +491,54 @@ cmd_up() {
         done
     fi
     [[ -n ${zones// /} ]] || die "$MACHINE_TYPE is not offered in: $REGIONS"
-    create_vm "$img" "$proj" "$zones" "${prov[@]}" "${extra[@]}"
+    # the VM's service account may delete the VM itself (volta-proved-kernels' idle watchdog; cpucheck proves it)
+    UP_IN_PROGRESS=1
+    create_vm "$img" "$proj" "$zones" "${prov[@]}" "${extra[@]}" --scopes=default,compute-rw
     wait_ssh
     setup
+    UP_IN_PROGRESS=0
 }
 
-# create_vm IMAGE PROJECT "ZONES" ARGS...: create VM_NAME in the first zone that has capacity (remembered in STATE)
+# no_vm_left: refuse to create a VM while one of this name exists anywhere or STATE remembers one (a leaked VM
+# would hold the only GPU of the GPUS_ALL_REGIONS quota, and every create would look like "no capacity")
+no_vm_left() {
+    local z
+    [[ ! -f $STATE ]] || die "$STATE remembers a VM in $(cat "$STATE"): '$0 down' first"
+    z=$(find_vm_zones) || die "cannot list the project's instances (gcloud)"
+    [[ -z $z ]] || die "a VM named $VM_NAME already exists in $(tr '\n' ' ' <<<"$z"): '$0 down' first"
+}
+find_vm_zones() { timeout 120 gcloud compute instances list --filter="name=$VM_NAME" --format='value(zone.basename())'; }
+
+# delete_vm ZONE: delete VM_NAME there (also a pending Flex-start request) and its disk; 0 only once the VM is
+# confirmed gone. DELETE_TRIES (5) attempts.
+delete_vm() {
+    local z=$1 i st
+    for ((i = 1; i <= ${DELETE_TRIES:-5}; i++)); do
+        timeout 900 gcloud compute instances delete "$VM_NAME" --zone "$z" --quiet >/dev/null 2>&1 || true
+        st=$(vm_status "$z")
+        if [[ $st == GONE ]]; then
+            # the boot disk goes with the VM; one that never booted may leave it behind
+            timeout 300 gcloud compute disks delete "$VM_NAME" --zone "$z" --quiet >/dev/null 2>&1 || true
+            return 0
+        fi
+        log "$VM_NAME in $z not deleted yet ($st), attempt $i"
+        sleep "${DELETE_RETRY_SLEEP:-15}"
+    done
+    return 1
+}
+
+# create_vm IMAGE PROJECT "ZONES" ARGS...: create VM_NAME in the first zone that has capacity. The zone is written
+# to STATE before each create, so an interrupted create (or a Flex-start request granted after gcloud gave up) is
+# still found by `down`; a failed zone's request is withdrawn and confirmed gone before the next zone is tried.
+# No zone: exit EXIT_NO_CAPACITY.
 create_vm() {
     local img=$1 proj=$2 zones=$3 z created=""; shift 3
+    no_vm_left
     for z in $zones; do
         log "trying $z"
+        echo "$z" >"$STATE"
         # no Secure Boot: modules are Ubuntu-signed today, but a self-built one must still load
-        if gcloud compute instances create "$VM_NAME" --zone "$z" \
+        if VM_SH_TIMEOUT=5400 bounded gcloud compute instances create "$VM_NAME" --zone "$z" \
             --machine-type "$MACHINE_TYPE" \
             "$@" \
             --max-run-duration "$MAX_RUN" \
@@ -380,53 +548,53 @@ create_vm() {
             --network-interface=network=default,nic-type=GVNIC \
             --metadata-from-file startup-script="$ROOT/scripts/remote/vm_guest.sh" \
             --labels purpose=fusion-lab; then
-            echo "$z" >"$STATE"
             created=$z
             break
         fi
         log "no capacity or no quota in $z"
         # A Flex-start request can outlive gcloud's wait and still be granted later: withdraw it,
         # or it would become a second, untracked VM.
-        gcloud compute instances delete "$VM_NAME" --zone "$z" --quiet >/dev/null 2>&1 || true
+        delete_vm "$z" || die "the request in $z could not be confirmed withdrawn: not trying another zone ($STATE kept; '$0 down')"
+        rm -f "$STATE"
     done
-    [[ -n $created ]] || die "could not create the VM in any zone"
+    [[ -n $created ]] || fail $EXIT_NO_CAPACITY "could not create the VM in any zone"
     log "created $VM_NAME in $created"
 }
 
-setup() {
+setup() {  # every failure: EXIT_SETUP (the VM is broken: a fix is needed), or EXIT_LOST if the VM is gone
     log "setting up the VM"
     # 1. no automatic upgrades, apt lock free, driver packages held (also done at boot by the startup-script)
-    vm_sh "mkdir -p bin" && vm_put bin "$ROOT/scripts/remote/vm_guest.sh" || die "copying vm_guest.sh failed"
-    rssh 'chmod +x ~/bin/vm_guest.sh && sudo LOCK_WAIT=900 bash ~/bin/vm_guest.sh prepare' \
-        || die "VM preparation failed (automatic upgrades, apt lock, package holds): see above"
+    { vm_sh "mkdir -p bin" && vm_put bin "$ROOT/scripts/remote/vm_guest.sh"; } || sdie "copying vm_guest.sh failed"
+    VM_SH_TIMEOUT=1500 rssh 'chmod +x ~/bin/vm_guest.sh && sudo LOCK_WAIT=900 bash ~/bin/vm_guest.sh prepare' \
+        || sdie "VM preparation failed (automatic upgrades, apt lock, package holds): see above"
     # A baked image (its manifest is there) installs nothing: imagecheck below proves it holds what the pins say
     local baked=0
     if rssh "test -s $MANIFEST"; then
         baked=1
         log "baked image $(rssh "sed -n 's/^image=//p' $MANIFEST"): no installs, checking it against the pins"
     elif [[ $IMAGE_SOURCE == baked ]]; then
-        die "no $MANIFEST on the VM, but IMAGE_SOURCE=baked: not booted from a baked image (IMAGE_SOURCE=dlvm for the Deep Learning VM)"
+        sdie "no $MANIFEST on the VM, but IMAGE_SOURCE=baked: not booted from a baked image (IMAGE_SOURCE=dlvm for the Deep Learning VM)"
     else
         # 2. packages; gcc and Python's headers: Triton (Inductor) compiles a small C module against Python.h;
         #    bzip2 (micromamba, NVBit) and libzstd-dev (Accel-Sim's trace post-processor) for volta-proved-kernels
-        rssh "dpkg -s $APT_PACKAGES >/dev/null 2>&1 || {
+        VM_SH_TIMEOUT=1800 rssh "dpkg -s $APT_PACKAGES >/dev/null 2>&1 || {
               sudo apt-get -o DPkg::Lock::Timeout=600 update -q &&
               sudo DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=600 install -yq $APT_PACKAGES; }
-              dpkg -s $APT_PACKAGES >/dev/null" || die "apt-get install $APT_PACKAGES failed"
-        rssh 'command -v uv >/dev/null || curl -LfsS https://astral.sh/uv/install.sh | sh' || die "uv install failed"
+              dpkg -s $APT_PACKAGES >/dev/null" || sdie "apt-get install $APT_PACKAGES failed"
+        rssh "command -v uv >/dev/null || curl -LfsS https://astral.sh/uv/$UV_VERSION/install.sh | sh" || sdie "uv install failed"
     fi
-    rssh 'uv --version' || die "uv not on PATH"
+    rssh 'uv --version' || sdie "uv not on PATH"
     if [[ $CPU_ONLY == 1 ]]; then
         log "CPU_ONLY: no GPU setup"
-        ((baked)) && { imagecheck || die "the baked image does not match the pins (see above): rebake"; }
+        ((baked)) && { imagecheck || sdie "the baked image does not match the pins (see above): rebake"; }
         rssh '~/bin/vm_guest.sh sysinfo setup' >&2 || true
-        return
+        return 0
     fi
     # 3. The Deep Learning VM may still be installing the driver on first boot.
-    rssh 'for i in $(seq 60); do nvidia-smi >/dev/null 2>&1 && break; sleep 10; done; nvidia-smi' \
-        || die "nvidia-smi fails on the VM"
+    VM_SH_TIMEOUT=900 rssh 'for i in $(seq 60); do nvidia-smi >/dev/null 2>&1 && break; sleep 10; done; nvidia-smi' \
+        || sdie "nvidia-smi fails on the VM (driver not loaded?)"
     # the baked image: driver $NVIDIA_DRIVER loaded (nvidia-smi), libraries, kernel, CUDA env (nvcc builds, ncu runs)
-    ((baked)) && { imagecheck || die "the baked image does not match the pins (see above): rebake"; }
+    ((baked)) && { imagecheck || sdie "the baked image does not match the pins (see above): rebake"; }
 
     # Nsight Compute needs the GPU performance counters, which the driver restricts to root by
     # default. Open them to all users; this needs a driver reload, or a reboot if that fails.
@@ -434,104 +602,132 @@ setup() {
         log "docker: performance counters follow the host driver"
     elif ! rssh 'grep -q "RmProfilingAdminOnly: 0" /proc/driver/nvidia/params'; then
         log "opening GPU performance counters to non-root users"
-        rssh 'echo "options nvidia NVreg_RestrictProfilingToAdminUsers=0" | sudo tee /etc/modprobe.d/nvidia-profiling.conf >/dev/null'
-        if ! rssh 'sudo systemctl stop nvidia-persistenced 2>/dev/null; sudo modprobe -r nvidia_uvm nvidia_drm nvidia_modeset nvidia && sudo modprobe nvidia && sudo modprobe nvidia_uvm'; then
+        rssh 'echo "options nvidia NVreg_RestrictProfilingToAdminUsers=0" | sudo tee /etc/modprobe.d/nvidia-profiling.conf >/dev/null' \
+            || sdie "cannot write /etc/modprobe.d/nvidia-profiling.conf"
+        if ! rssh 'sudo systemctl stop nvidia-persistenced 2>/dev/null; { sudo modprobe -r nvidia_uvm nvidia_drm nvidia_modeset nvidia && sudo modprobe nvidia && sudo modprobe nvidia_uvm; }; rc=$?; sudo systemctl start nvidia-persistenced 2>/dev/null; exit $rc'; then
             log "driver reload failed, rebooting"
             rssh 'sudo reboot' || true
             sleep 30
             wait_ssh
         fi
+        # ncu trials (and volta-proved-kernels' profiles) would all fail: the session cannot do its job
         rssh 'grep -q "RmProfilingAdminOnly: 0" /proc/driver/nvidia/params' \
-            || log "warning: performance counters still restricted; ncu_* trials will fail"
+            || sdie "GPU performance counters still restricted to root: ncu cannot profile"
     fi
-    rssh 'ncu=$(command -v ncu || ls /usr/local/cuda/bin/ncu 2>/dev/null || true);
-          [[ -n $ncu ]] && echo "ncu: $ncu" || echo "warning: ncu not found; ncu_* trials will fail";
-          nvcc --version 2>/dev/null | tail -1 || echo "warning: nvcc not found"'
+    rssh 'echo "ncu: $(command -v ncu || ls /usr/local/cuda/bin/ncu 2>/dev/null || echo none on PATH)";
+          nvcc --version 2>/dev/null | tail -1 || echo "warning: nvcc not found";
+          echo "nvidia-fabricmanager: $(systemctl is-active nvidia-fabricmanager 2>/dev/null) (no NVSwitch on a 1-GPU VM: it has nothing to manage)"' || true
     # 4. snapshot of the prepared machine (driver, packages, held packages) for later comparison
     rssh '~/bin/vm_guest.sh sysinfo setup' >&2 || true
-    rssh '~/bin/vm_guest.sh probe' || die "GPU probe fails right after setup"
+    # a GPU that does not work right after setup: a broken host or image; not reset here (`retry` must not
+    # re-buy in a loop on a broken image): EXIT_SETUP
+    rssh '~/bin/vm_guest.sh probe' || sdie "GPU probe fails right after setup"
 }
 
 imagecheck() {  # vm_guest.sh imagecheck against this script's pins (driver, apt packages)
-    rssh "APT_PACKAGES='$APT_PACKAGES' bash ~/bin/vm_guest.sh imagecheck $NVIDIA_DRIVER" >&2
+    rssh "APT_PACKAGES='$APT_PACKAGES' KERNEL_PIN='$KERNEL_PIN' UV_VERSION='$UV_VERSION' bash ~/bin/vm_guest.sh imagecheck $NVIDIA_DRIVER" >&2
 }
 
-# gpu_ok LABEL: the GPU works in a new process, or vm_guest.sh recover brought it back
+# vm_try CMD: rssh CMD, once more after a connection failure (255); still 255: the VM is lost (gone, or alive but
+# not answering for minutes: either way it cannot be used), exit EXIT_LOST. Otherwise CMD's status.
+vm_try() {
+    local rc=0
+    rssh "$1" || rc=$?
+    ((rc == 255)) || return $rc
+    log "no connection to the VM: trying again in 30 s"
+    sleep "${RETRY_SLEEP:-30}"
+    rc=0; rssh "$1" || rc=$?
+    ((rc == 255)) && fail $EXIT_LOST "the VM does not answer ($(vm_status "$(zone)"))"
+    return $rc
+}
+
+# gpu_ok LABEL: 0 the GPU works in a new process, or vm_guest.sh recover brought it back; 1 the GPU is dead.
+# A probe that cannot reach the VM is not a dead GPU (vm_try: EXIT_LOST).
 gpu_ok() {
-    rssh '~/bin/vm_guest.sh probe' >&2 && return 0
-    rssh "~/bin/vm_guest.sh recover $(printf '%q' "$1")" >&2
+    VM_SH_TIMEOUT=300 vm_try '~/bin/vm_guest.sh probe' >&2 && return 0
+    VM_SH_TIMEOUT=1200 vm_try "~/bin/vm_guest.sh recover $(printf '%q' "$1")" >&2
 }
 
 cmd_reset() {
     if [[ $TARGET == docker ]]; then
         log "docker: restarting container $VM_NAME (stands in for a VM reset)"
-        docker restart "$VM_NAME" >/dev/null
-        vm_sh 'rm -f ~/.vm_guest_fake_dead'
+        docker restart "$VM_NAME" >/dev/null || sdie "docker restart failed"
+        vm_sh 'rm -f ~/.vm_guest_fake_dead' || sdie "container not answering after the restart"
     else
         log "resetting $VM_NAME in $(zone) (hard reset; the disk stays)"
-        gcloud compute instances reset "$VM_NAME" --zone "$(zone)" --quiet
+        timeout 600 gcloud compute instances reset "$VM_NAME" --zone "$(zone)" --quiet || sdie "the VM reset failed"
     fi
-    sleep 20
+    sleep "${RESET_SLEEP:-20}"
     wait_ssh
     setup
 }
 
-machine_slug() {  # slug of the remote GPU, as the pipeline computes it
-    local slug
-    slug=$(rssh "cd $REMOTE_DIR && FUSION_LAB_DTYPE=$DTYPE uv run --quiet python -c 'from fusion_lab import pipeline as P; print(P.machine_slug())'" | tail -1)
-    [[ $slug =~ ^[a-z0-9-]+$ ]] || die "could not determine the remote machine name (got '$slug')"
+machine_slug() {  # slug of the remote GPU, as the pipeline computes it (after the GPU probe passed)
+    local slug rc=0
+    slug=$(vm_try "cd $REMOTE_DIR && FUSION_LAB_DTYPE=$DTYPE uv run --quiet python -c 'from fusion_lab import pipeline as P; print(P.machine_slug())'" | tail -1) || rc=$?
+    ((rc == EXIT_LOST)) && exit $EXIT_LOST
+    ((rc == 0)) || fail $EXIT_PREFLIGHT "the pipeline cannot name the machine (exit $rc)"
+    [[ $slug =~ ^[a-z0-9-]+$ ]] || fail $EXIT_PREFLIGHT "could not determine the remote machine name (got '$slug')"
     # unknown-gpu: PyTorch on the VM sees no GPU (session 3 wrote a whole run of failed trials there)
     [[ $slug == unknown-gpu* ]] && fail $EXIT_PREFLIGHT "PyTorch on the VM sees no GPU (machine name '$slug')"
     echo "$slug"
 }
 
-ship() {
+# ship_code: the committed HEAD as a git bundle, cloned on the VM; results already on the VM stay; uv sync; the
+# prebuilt ThunderKittens library. Needs no GPU. Failures: EXIT_SETUP (EXIT_LOST if the VM is gone).
+ship_code() {
     [[ -z $(git -C "$ROOT" status --porcelain -- fusion_lab scripts pyproject.toml uv.lock) ]] \
         || log "warning: uncommitted changes in fusion_lab/, scripts/ or the lock file are not shipped"
     local tmp; tmp=$(mktemp -d)
     local branch; branch=$(git -C "$ROOT" branch --show-current)
     git -C "$ROOT" bundle create "$tmp/repo.bundle" HEAD ${branch:+"$branch"} >/dev/null 2>&1 \
-        || die "git bundle failed (a shallow clone? run: git fetch --unshallow)"
-    log "shipping $(git -C "$ROOT" rev-parse --short HEAD) and local results"
-    vm_put . "$tmp/repo.bundle"
+        || { rm -rf "$tmp"; die "git bundle failed (a shallow clone? run: git fetch --unshallow)"; }
+    log "shipping $(git -C "$ROOT" rev-parse --short HEAD)"
+    vm_put . "$tmp/repo.bundle" || { rm -rf "$tmp"; sdie "copying the code to the VM failed"; }
     rm -rf "$tmp"
-    rssh "set -e; rm -rf $REMOTE_DIR.new; git clone -q repo.bundle $REMOTE_DIR.new;
+    VM_SH_TIMEOUT=1800 rssh "set -e; rm -rf $REMOTE_DIR.new; git clone -q repo.bundle $REMOTE_DIR.new;
           if [ -d $REMOTE_DIR/results ]; then cp -a $REMOTE_DIR/results/. $REMOTE_DIR.new/results/; fi;
           rm -rf $REMOTE_DIR; mv $REMOTE_DIR.new $REMOTE_DIR;
-          cd $REMOTE_DIR && uv sync --quiet"
+          cd $REMOTE_DIR && uv sync --quiet" || sdie "unpacking the code or uv sync failed on the VM"
     # The prebuilt ThunderKittens library, if any; the VM keeps it if it loads there, else rebuilds.
     if [[ -f $ROOT/build/tk/libfl_tk_sm90a.so ]]; then
         log "shipping build/tk ($(python3 -c "import json; print(json.load(open('$ROOT/build/tk/build.json'))['nvcc'])" 2>/dev/null))"
-        tar -C "$ROOT" -czf - build/tk \
-            | vm_sh "tar -C $REMOTE_DIR -xzf -"
+        tar -C "$ROOT" -czf - build/tk | vm_sh "tar -C $REMOTE_DIR -xzf -" || sdie "shipping build/tk failed"
     fi
-    [[ $BAKING == 1 || ${SHIP_TK:-1} == 0 ]] && { echo cpu; return; }   # the bake: the venv only
-    rssh "$(remote_env) cd $REMOTE_DIR && uv run scripts/7_thunderkittens/build_tk.py --ensure" >&2 \
+    [[ $BAKING == 1 || ${SHIP_TK:-1} == 0 ]] && return 0   # the bake: the venv only
+    VM_SH_TIMEOUT=1800 rssh "$(remote_env) cd $REMOTE_DIR && uv run scripts/7_thunderkittens/build_tk.py --ensure" >&2 \
         || log "warning: no usable ThunderKittens library; own_tk trials will fail"
-    [[ $CPU_ONLY == 1 ]] && { echo cpu; return; }      # cpucheck: no GPU, no machine name, no results
-    # Results collected here before (e.g. before a preemption) go back, so finished trials are skipped.
-    local slug; slug=$(machine_slug)
-    # FRESH=1: drop the committed results/<machine> from the VM's copy, so only results shipped from
-    # here count (none on a fresh start; a preempted run's partial results on a resume).
-    if [[ ${FRESH:-0} == 1 ]]; then
-        log "FRESH=1: committed results/$slug removed on the VM"
-        rssh "rm -rf $REMOTE_DIR/results/$slug $REMOTE_DIR/docs/report/$slug"
-    fi
-    if [[ -d $ROOT/results/$slug ]]; then
-        tar -C "$ROOT" -czf - "results/$slug" \
-            | vm_sh "tar -C $REMOTE_DIR -xzf -"
-    fi
-    echo "$slug"
 }
 
-cmd_fetch() {
-    local slug=${1:-}
+# ship_results SLUG: results collected for this machine before go back to the VM, so a resumed run skips the
+# trials already done AT THIS COMMIT (collect.py --same-commit: trials of any other commit, e.g. the committed
+# results of an earlier session, are measured again). FRESH=1: start from nothing (the VM's copy removed too).
+ship_results() {
+    local slug=$1
+    if [[ ${FRESH:-0} == 1 ]]; then
+        log "FRESH=1: results/$slug removed on the VM, local results not shipped"
+        rssh "rm -rf $REMOTE_DIR/results/$slug $REMOTE_DIR/docs/report/$slug" || sdie "removing results/$slug on the VM failed"
+    elif [[ -d $ROOT/results/$slug ]]; then
+        log "shipping results/$slug (resume: only trials of $(git -C "$ROOT" rev-parse --short HEAD) count as done)"
+        tar -C "$ROOT" -czf - "results/$slug" | vm_sh "tar -C $REMOTE_DIR -xzf -" || sdie "shipping results/$slug failed"
+    fi
+}
+
+cmd_fetch() {  # fetch [SLUG]: results/SLUG and docs/report/SLUG home (3 attempts); fails loudly
+    local slug=${1:-} i
     [[ -n $slug ]] || slug=$(machine_slug)
     [[ $slug =~ ^[a-z0-9-]+$ ]] || die "bad machine name '$slug'"
     log "fetching results/$slug and docs/report/$slug"
-    vm_sh "cd $REMOTE_DIR && d=\$(ls -d results/$slug docs/report/$slug 2>/dev/null); tar -czf - \${d:--T /dev/null}" \
-        | tar -C "$ROOT" -xzf -
-    fetch_sys
+    for i in 1 2 3; do
+        if VM_SH_TIMEOUT=900 vm_sh "cd $REMOTE_DIR && d=\$(ls -d results/$slug docs/report/$slug 2>/dev/null); tar -czf - \${d:--T /dev/null}" \
+                | tar -C "$ROOT" -xzf -; then
+            fetch_sys
+            return 0
+        fi
+        log "fetch attempt $i failed"
+        sleep "${RETRY_SLEEP:-30}"
+    done
+    fail_vm $EXIT_SETUP "fetching results/$slug failed 3 times"
 }
 
 fetch_sys() {  # the VM's system snapshots (~/sys, vm_guest.sh sysinfo) into build/vm_sys/
@@ -540,66 +736,136 @@ fetch_sys() {  # the VM's system snapshots (~/sys, vm_guest.sh sysinfo) into bui
         | tar -C "$ROOT/build/vm_sys" --strip-components=1 -xzf - 2>/dev/null || true
 }
 
-remote_env() {  # environment for pipeline commands on the VM
-    echo "export FUSION_LAB_DTYPE=$DTYPE;"' export PATH=$PATH:/usr/local/cuda/bin; export NCU=$(command -v ncu || true); [ -n "$NCU" ] || unset NCU;'
+# environment for pipeline commands on the VM. NCU: on our image the CUDA env's pinned Nsight Compute (the
+# manifest's ncu_path, env/cuda.txt of volta-proved-kernels), never the image's /usr/local/cuda one; elsewhere
+# (IMAGE_SOURCE=dlvm, the rehearsal without volta-proved-kernels) the ncu on PATH.
+remote_env() {
+    echo "export FUSION_LAB_DTYPE=$DTYPE;"' export PATH=$PATH:/usr/local/cuda/bin; NCU=$(sed -n "s/^ncu_path=//p" '"$MANIFEST"' 2>/dev/null); [ -n "$NCU" ] || NCU=$(command -v ncu || true); if [ -n "$NCU" ]; then export NCU; else unset NCU; fi;'
 }
 
+# ncu_preflight: the pipeline's ncu (remote_env) profiles a PyTorch kernel here and reports a number. ncu exits 0
+# when it profiled nothing or a metric is n/a, so the CSV is read. On our image the ncu must be the manifest's.
+ncu_preflight() {
+    local out want path rc=0
+    path=$(rssh "sed -n 's/^ncu_path=//p' $MANIFEST 2>/dev/null" | tail -1) || true
+    want=$(rssh "sed -n 's/^ncu_version=//p' $MANIFEST 2>/dev/null" | tail -1) || true
+    if [[ -z $path ]]; then
+        [[ $TARGET == gcp && $IMAGE_SOURCE == baked ]] \
+            && fail $EXIT_PREFLIGHT "the image's manifest names no ncu_path (baked without volta-proved-kernels' CUDA env?): rebake"
+        rssh "$(remote_env) [ -n \"\${NCU:-}\" ]" || { log "warning: no ncu on the VM: ncu_* trials will fail"; return 0; }
+        log "warning: no pinned ncu in this image (IMAGE_SOURCE=dlvm or a rehearsal without volta-proved-kernels): the ncu on PATH"
+    fi
+    out=$(VM_SH_TIMEOUT=900 vm_try "$(remote_env) cd $REMOTE_DIR && echo \"NCU=\$NCU\" && \"\$NCU\" --version | tail -1 &&
+          timeout 600 \"\$NCU\" --metrics gpu__time_duration.sum --csv --page raw --print-units base -c 1 \
+              uv run --quiet python -c 'import torch; a = torch.ones(256, 256, device=\"cuda\"); print((a @ a).sum().item())'" 2>&1) || rc=$?
+    ((rc == EXIT_LOST)) && exit $EXIT_LOST
+    ((rc == 0)) || { echo "$out" | tail -20 >&2; fail $EXIT_PREFLIGHT "ncu failed (exit $rc; ncu trials would all fail)"; }
+    if [[ -n $path ]]; then
+        { grep -qx "NCU=$path" <<<"$out" && grep -qF "$want" <<<"$out"; } \
+            || { echo "$out" | head -3 >&2; fail $EXIT_PREFLIGHT "the pipeline's ncu is not the image's pinned Nsight Compute $want ($path)"; }
+    fi
+    python3 -c '
+import csv, io, sys
+rows = [r for r in csv.DictReader(io.StringIO("\n".join(l for l in sys.stdin.read().splitlines() if l.startswith("\""))))
+        if r.get("ID", "").isdigit()]
+ok = [r for r in rows if r.get("gpu__time_duration.sum", "").replace(",", "").replace(".", "", 1).isdigit()]
+sys.exit(0 if ok else 1)' <<<"$out" \
+        || { echo "$out" | tail -20 >&2; fail $EXIT_PREFLIGHT "ncu profiled no kernel or got no metric value (ncu trials would all fail)"; }
+    log "ncu preflight passed: $(grep -m1 '^NCU=' <<<"$out"), $(grep -m1 -i 'version' <<<"$out")"
+}
+
+# check_fresh SLUG MODELS IMPLS: every trial of this run was measured by this commit (collect.py --same-commit
+# writes run.json); a trial skipped as "done" from another commit would fail it
+check_fresh() {
+    vm_try "cd $REMOTE_DIR && python3 scripts/3_pipeline/check_fresh.py results/$1 --models $2 --impls $3" >&2
+}
+
+# run: the pipeline, one collect per model and implementation. Exit status: 0 every trial ok; 1 some trials
+# failed (recorded in trials.json); EXIT_LOST, EXIT_PREFLIGHT, EXIT_GPU_DEAD (see the top).
 cmd_run() {
-    local slug models quick=() failed=0
-    slug=$(ship | tail -1)
-    [[ -n $slug ]] || die "shipping the code failed"
-    [[ ${QUICK:-0} == 1 ]] && quick=(--quick)
+    local slug models quick=(--same-commit) failed=0 rc
+    ship_code
+    [[ ${QUICK:-0} == 1 ]] && quick+=(--quick)
     quick+=(--profile "$PROFILE")
     [[ ${RETRY_FAILED:-0} == 1 ]] && quick+=(--retry-failed)
     # Preflight: the GPU works and PyTorch opens it, else every trial would fail (session 3: ~25 min of
-    # "CUDA unknown error" trials, and a ThunderKittens warning that hid it).
+    # "CUDA unknown error" trials, and a ThunderKittens warning that hid it). The probe comes first: a GPU that
+    # died since the last step is EXIT_GPU_DEAD (reset), not a preflight failure.
     gpu_ok preflight-fusion || { fetch_sys; fail $EXIT_GPU_DEAD "GPU dead before the pipeline"; }
-    rssh "cd $REMOTE_DIR && uv run --quiet python -c 'import torch; torch.cuda.init(); print(\"torch\", torch.__version__, \"on\", torch.cuda.get_device_name())'" >&2 \
-        || { rssh '~/bin/vm_guest.sh sysinfo preflight-torch' >&2; fetch_sys; fail $EXIT_PREFLIGHT "PyTorch cannot open the GPU"; }
+    slug=$(machine_slug)
+    ship_results "$slug"
+    vm_try "cd $REMOTE_DIR && uv run --quiet python -c 'import torch; torch.cuda.init(); print(\"torch\", torch.__version__, \"on\", torch.cuda.get_device_name())'" >&2 \
+        || { rssh '~/bin/vm_guest.sh sysinfo preflight-torch' >&2 || true; fetch_sys; fail $EXIT_PREFLIGHT "PyTorch cannot open the GPU"; }
+    ncu_preflight
     # Fail fast on the kernels nothing else has run yet: correctness of every TK GEMM and attention layout.
     # A failure here only affects own_tk (the GPU itself was checked above).
     log "ThunderKittens preflight (check_tk.py --no-bench)"
-    rssh "$(remote_env) cd $REMOTE_DIR && uv run scripts/7_thunderkittens/check_tk.py --no-bench" \
+    VM_SH_TIMEOUT=1800 vm_try "$(remote_env) cd $REMOTE_DIR && uv run scripts/7_thunderkittens/check_tk.py --no-bench" >&2 \
         || log "warning: ThunderKittens check failed; own_tk results will be marked failed"
-    models=${MODELS:-$(rssh "cd $REMOTE_DIR && uv run --quiet python -c 'from fusion_lab import pipeline as P; print(*P.MODELS)'" | tail -1)}
+    models=${MODELS:-$(vm_try "cd $REMOTE_DIR && uv run --quiet python -c 'from fusion_lab import pipeline as P; print(*P.MODELS)'" 2>/dev/null | tail -1)}
+    [[ -n $models ]] || fail_vm $EXIT_SETUP "cannot list the pipeline's models"
     log "machine $slug, models: $models"
+    local all_impls=""
     for model in $models; do
         local impls
-        impls=${IMPLS:-$(rssh "cd $REMOTE_DIR && uv run --quiet python -c 'from fusion_lab import pipeline as P; print(*P.impls(\"$model\"))'" | tail -1)}
+        impls=${IMPLS:-$(vm_try "cd $REMOTE_DIR && uv run --quiet python -c 'from fusion_lab import pipeline as P; print(*P.impls(\"$model\"))'" 2>/dev/null | tail -1)}
+        [[ -n $impls ]] || fail_vm $EXIT_SETUP "cannot list the implementations of $model"
+        all_impls+=" $impls"
         for impl in $impls; do
-            gpu_ok "before-$model-$impl" || { cmd_fetch "$slug"; fail $EXIT_GPU_DEAD "GPU dead before $model/$impl"; }
             log "collect: $model / $impl ($PROFILE, $DTYPE)"
-            rssh "$(remote_env) cd $REMOTE_DIR && uv run scripts/3_pipeline/collect.py --model $model --impl $impl ${quick[*]}" \
-                || { failed=1; log "some $model/$impl trials failed (recorded in trials.json)"; }
+            rc=0; remote_step "collect $model/$impl" "${COLLECT_TIMEOUT:-10800}" \
+                "$(remote_env) cd $REMOTE_DIR && uv run scripts/3_pipeline/collect.py --model $model --impl $impl ${quick[*]}" || rc=$?
+            case $rc in
+                0) ;;
+                255) [[ $(vm_status "$(zone)") == GONE ]] && fail $EXIT_LOST "VM gone during $model/$impl"
+                     failed=1; log "connection lost during $model/$impl (the step lock keeps the next one waiting)" ;;
+                *) failed=1; log "some $model/$impl trials failed (exit $rc, recorded in trials.json)" ;;
+            esac
             cmd_fetch "$slug"
+            # a GPU that died during the step failed its trials: reset and re-run them (RETRY_FAILED=1)
+            gpu_ok "after-$model-$impl" || fail $EXIT_GPU_DEAD "GPU dead after $model/$impl"
         done
     done
     log "report"
-    rssh "$(remote_env) cd $REMOTE_DIR && uv run scripts/3_pipeline/report.py --collect none" || failed=1
+    remote_step report 3600 "$(remote_env) cd $REMOTE_DIR && uv run scripts/3_pipeline/report.py --collect none" || failed=1
     cmd_fetch "$slug"
+    check_fresh "$slug" "$(tr -s ' \n' ' ' <<<"$models")" "$(tr ' ' '\n' <<<"$all_impls" | sort -u | grep . | tr '\n' ' ')" \
+        || { log "error: results of another commit were counted as this run's (see above)"; failed=1; }
     log "done: results/$slug, docs/report/$slug"
     return $failed
 }
 
 cmd_exec() {
     [[ $# -gt 0 ]] || die "usage: $0 exec -- CMD..."
-    local slug; slug=$(ship | tail -1)
-    [[ -n $slug ]] || die "shipping the code failed"
+    local slug
+    ship_code
+    gpu_ok preflight-exec || fail $EXIT_GPU_DEAD "GPU dead"
+    slug=$(machine_slug)
+    ship_results "$slug"
     rssh "$(remote_env) cd $REMOTE_DIR && $*"
     cmd_fetch "$slug"
 }
 
+# down: delete the VM (the zone from ZONE, STATE, and any VM of this name the project lists) and confirm it is gone;
+# STATE is removed only then. Exit 1 if a deletion cannot be confirmed.
 cmd_down() {
     if [[ $TARGET == docker ]]; then
         log "removing container $VM_NAME"
         docker rm -f "$VM_NAME" >/dev/null 2>&1 || true
-        return 0
+        [[ $(vm_status docker) == GONE ]]
+        return
     fi
-    [[ -n ${ZONE:-} || -f $STATE ]] || { log "no VM to delete"; return 0; }
-    local z; z=$(zone)
-    log "deleting $VM_NAME in $z"
-    gcloud compute instances delete "$VM_NAME" --zone "$z" --quiet || true
+    local zones z bad=0
+    zones="${ZONE:-} $(cat "$STATE" 2>/dev/null || true) $(find_vm_zones 2>/dev/null || true)"
+    zones=$(tr ' ' '\n' <<<"$zones" | grep . | sort -u | tr '\n' ' ' || true)
+    [[ -n ${zones// /} ]] || { log "no VM to delete"; rm -f "$STATE"; return 0; }
+    for z in $zones; do
+        log "deleting $VM_NAME in $z"
+        delete_vm "$z" || { log "ERROR: $VM_NAME in $z: deletion not confirmed"; bad=1; }
+    done
+    ((bad)) && { log "$STATE kept: run '$0 down' again"; return 1; }
     rm -f "$STATE"
+    log "deleted"
 }
 
 cmd_status() {
@@ -608,7 +874,7 @@ cmd_status() {
 }
 
 cmd_all() {
-    trap 'log "cleaning up"; cmd_down' EXIT
+    DOWN_ON_EXIT=1
     cmd_up
     cmd_run
 }
@@ -617,16 +883,20 @@ cmd_all() {
 # stamp KEY.cpu.ok on success (see the header).
 cmd_cpucheck() {
     [[ $TARGET == gcp ]] || die "cpucheck runs on Google Cloud (TARGET=gcp)"
+    require_clean "cpucheck (its stamp names the commits)"
     local fam img key
     fam=$(image_family); img=$(image_name "$fam"); key=$(rehearsal_key "$img")
     log "cpucheck $key on $MACHINE_TYPE ($VM_NAME)"
-    trap 'log "cleaning up"; fetch_cpucheck_logs; cmd_down' EXIT
+    DOWN_ON_EXIT=1 EXIT_HOOK=fetch_cpucheck_logs
     cmd_up
+    # the idle watchdog of a GPU session deletes its VM from inside (vm_guest.sh selfdelete): the VM's service
+    # account must be allowed to; a label change needs the same scope and role, without deleting anything
+    rssh 'bash ~/bin/vm_guest.sh selftest' || die "the VM cannot change itself through the API: its watchdog could not delete it"
     if [[ -n ${CPUCHECK_DRIVER:-} ]]; then
         log "cpucheck driver: $CPUCHECK_DRIVER"
         bash -c "$CPUCHECK_DRIVER" || die "cpucheck driver failed ($CPUCHECK_DRIVER)"
     else
-        ship >/dev/null
+        ship_code
         rssh "cd $REMOTE_DIR && uv run --quiet python -c 'import torch, jax, fusion_lab; print(\"torch\", torch.__version__, \"jax\", jax.__version__)'" \
             || die "fusion-lab's venv does not import"
     fi
@@ -642,19 +912,19 @@ cmd_cpucheck() {
 # and no kernel change (the rehearsal's container).
 bake_steps() {
     local driver=$1; shift
-    vm_sh 'mkdir -p bin .fusion-lab-bake/manifest.d' \
-        && vm_put bin "$ROOT/scripts/remote/vm_guest.sh" "$ROOT/scripts/remote/vm_bake.sh" || die "copying the bake scripts failed"
+    { vm_sh 'mkdir -p bin .fusion-lab-bake/manifest.d' \
+        && vm_put bin "$ROOT/scripts/remote/vm_guest.sh" "$ROOT/scripts/remote/vm_bake.sh"; } || die "copying the bake scripts failed"
     local x="PS4='+ \${BASH_SOURCE##*/}:\${LINENO}: ' bash -x"
     log "bake: system (driver $driver, apt packages, no automatic upgrades)"
-    bake_run system "sudo APT_PACKAGES='$APT_PACKAGES' $x ~/bin/vm_bake.sh system $driver" || return 1
+    bake_run system "sudo APT_PACKAGES='$APT_PACKAGES' KERNEL_PIN='$KERNEL_PIN' $x ~/bin/vm_bake.sh system $driver" || return 1
     if [[ $driver != none ]]; then
         log "bake: reboot into the new kernel"
         vm_reboot
-        bake_run kernels "sudo APT_PACKAGES='$APT_PACKAGES' $x ~/bin/vm_bake.sh kernels" || return 1
+        bake_run kernels "sudo APT_PACKAGES='$APT_PACKAGES' KERNEL_PIN='$KERNEL_PIN' $x ~/bin/vm_bake.sh kernels" || return 1
     fi
-    bake_run user "$x ~/bin/vm_bake.sh user" || return 1
+    bake_run user "UV_VERSION='$UV_VERSION' $x ~/bin/vm_bake.sh user" || return 1
     log "bake: fusion-lab's venv (into the uv cache)"
-    SHIP_TK=0 ship >/dev/null || return 1
+    SHIP_TK=0 ship_code || return 1
     rssh "cd $REMOTE_DIR && uv run --quiet python -c 'import torch, jax, fusion_lab; print(\"torch\", torch.__version__, \"jax\", jax.__version__)'" >&2 \
         || { log "bake: fusion-lab's venv does not import"; return 1; }
     if [[ -n ${BAKE_DRIVER:-} ]]; then
@@ -662,19 +932,20 @@ bake_steps() {
         ZONE=$(zone) bash -c "$BAKE_DRIVER" || { log "bake driver failed ($BAKE_DRIVER)"; return 1; }
     fi
     local kv=("$@" "image_family=$BAKED_FAMILY" "built=$(date -u +%FT%TZ)" "driver_pin=$driver"
-              "fusion_lab_commit=$(git -C "$ROOT" rev-parse HEAD)" "apt_packages=$APT_PACKAGES")
+              "fusion_lab_commit=$(git -C "$ROOT" rev-parse HEAD)" "apt_packages=$APT_PACKAGES"
+              "kernel_pin=$([[ $driver == none ]] && echo none || echo "$KERNEL_PIN")" "uv_pin=$UV_VERSION")
     bake_run manifest "$x ~/bin/vm_bake.sh manifest $(printf '%q ' "${kv[@]}")" || return 1
     imagecheck_baked
 }
 
 imagecheck_baked() {  # imagecheck right after the bake, logged into BAKE_LOG_DIR
-    rssh "APT_PACKAGES='$APT_PACKAGES' bash ~/bin/vm_guest.sh imagecheck $NVIDIA_DRIVER" 2>&1 | tee -a "$BAKE_LOG_DIR/imagecheck.log" >&2
+    rssh "APT_PACKAGES='$APT_PACKAGES' KERNEL_PIN='$KERNEL_PIN' UV_VERSION='$UV_VERSION' bash ~/bin/vm_guest.sh imagecheck $NVIDIA_DRIVER" 2>&1 | tee -a "$BAKE_LOG_DIR/imagecheck.log" >&2
     return "${PIPESTATUS[0]}"
 }
 
 bake_run() {  # bake_run NAME CMD: run CMD on the VM, logged to ~/.fusion-lab-bake/NAME.log there and here
     local name=$1 rc
-    rssh "$2 > >(tee ~/.fusion-lab-bake/$name.log) 2>&1" 2>&1 | tee "$BAKE_LOG_DIR/$name.log" | grep --line-buffered -E '^\[vm_|ERROR|FAILED' >&2
+    VM_SH_TIMEOUT=${BAKE_STEP_TIMEOUT:-5400} rssh "$2 > >(tee ~/.fusion-lab-bake/$name.log) 2>&1" 2>&1 | tee "$BAKE_LOG_DIR/$name.log" | grep --line-buffered -E '^\[vm_|ERROR|FAILED' >&2
     rc=${PIPESTATUS[0]}
     ((rc == 0)) || log "bake: $name failed (exit $rc): $BAKE_LOG_DIR/$name.log"
     return "$rc"
@@ -702,6 +973,7 @@ fetch_bake_logs() {  # the VM's bake logs, system snapshots and manifest into BA
 cmd_bake() {
     [[ $TARGET == gcp ]] || die "image bake runs on Google Cloud (TARGET=docker bakes into the container at every up)"
     [[ -n ${BAKE_DRIVER:-} ]] || die "image bake needs the driver repository's toolchains: run volta-proved-kernels' scripts/h100_session.sh image (it sets BAKE_DRIVER)"
+    require_clean "image bake (the manifest names the commits; vm_bake.sh runs from the working tree)"
     local project base_fam base_img name z
     project=$(gcloud config get-value project 2>/dev/null)
     [[ -n $project ]] || die "no default project: gcloud config set project <id>"
@@ -716,7 +988,6 @@ cmd_bake() {
     log "logs: $BAKE_LOG_DIR"
     BAKE_IMAGE=$name
     trap 'bake_cleanup' EXIT
-    git -C "$ROOT" diff --quiet HEAD -- scripts || log "warning: uncommitted changes in scripts/: the manifest names HEAD"
     create_vm "$base_img" "$DLVM_PROJECT" "${BAKE_ZONES:-${CPU_ZONES:-us-central1-a us-central1-b us-central1-c us-central1-f}}" \
         --provisioning-model SPOT --instance-termination-action DELETE
     z=$(zone)

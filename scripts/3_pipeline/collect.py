@@ -29,6 +29,12 @@ records it) is skipped, unless --force or named in --only. A trial that failed e
 skipped too (re-running rarely changes a real failure), unless --retry-failed. A trial that
 never finished (interrupted, e.g. a Spot preemption) always runs again.
 A failed trial is recorded and the rest continue; the exit status is 1 if any failed.
+--same-commit (rented GPUs, scripts/remote/gcp_h100.sh run): an earlier trial counts (done or failed) only if
+the same commit ran it with no uncommitted changes, so results shipped with the code (the committed results of
+an earlier session) are measured again, while a resume of this commit skips what it finished. The run then
+writes raw/<impl>/run.json (commit, profile, the status of every trial it covered; check_fresh.py reads it).
+Every trial runs in its own process group with a timeout (FUSION_LAB_TRIAL_TIMEOUT seconds, default 7200): a
+hung trial is killed with all its children and recorded as failed.
 
 Usage:
     uv run scripts/3_pipeline/collect.py --impl xla
@@ -45,12 +51,32 @@ import fnmatch
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import time
 
 from fusion_lab import pipeline as P
 from fusion_lab import precision
+
+
+TRIAL_TIMEOUT = float(os.environ.get("FUSION_LAB_TRIAL_TIMEOUT", 7200))
+
+
+def run_logged(cmd: list[str], log, env: dict, timeout: float) -> int | str:
+    """cmd in its own process group, output to the open file log; its exit status, or "timeout" (group killed)."""
+    proc = subprocess.Popen(cmd, cwd=P.ROOT, env=env, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+    try:
+        return proc.wait(timeout=timeout)
+    except BaseException as e:          # the timeout, or Ctrl-C / SIGTERM of collect.py: no orphans left behind
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        proc.wait()
+        if isinstance(e, subprocess.TimeoutExpired):
+            return "timeout"
+        raise
 
 
 def run_trial(t: P.Trial, raw, log_dir) -> tuple[str, float]:
@@ -61,19 +87,34 @@ def run_trial(t: P.Trial, raw, log_dir) -> tuple[str, float]:
     with log.open("w") as f:
         f.write(f"$ {' '.join(cmd)}\n# XLA_FLAGS={env['XLA_FLAGS']!r}\n\n")
         f.flush()
-        proc = subprocess.Popen(cmd, cwd=P.ROOT, env=env, stdout=subprocess.PIPE,
-                                stderr=subprocess.STDOUT, text=True)
-        for line in proc.stdout:
-            f.write(line)
-        rc = proc.wait()
+        rc = run_logged(cmd, f, env, TRIAL_TIMEOUT)
     seconds = time.perf_counter() - t0
+    if rc == "timeout":
+        return f"failed (timeout after {TRIAL_TIMEOUT:.0f} s, see raw/.../logs/{t.id}.log)", seconds
     ok = rc == 0 and (raw / t.output).exists()
     if t.autotune_log:
         (raw / f"{t.id}_autotune.txt").write_text(P.autotune_tables(log.read_text()))
     return ("ok" if ok else f"failed (exit {rc}, see raw/.../logs/{t.id}.log)"), seconds
 
 
+def counts(prev: dict | None, head: dict | None) -> bool:
+    """An earlier trial record counts (as done or as failed) - always, or with --same-commit (head given) only if
+    the same clean commit ran it."""
+    if not prev or not prev.get("status"):
+        return False
+    if head is None:
+        return True
+    g = prev.get("git") or {}
+    return bool(head["commit"]) and g.get("commit") == head["commit"] and not g.get("dirty") and not head["dirty"]
+
+
+def _terminate(signum, frame):
+    raise SystemExit(128 + signum)      # run_logged then kills the running trial's process group
+
+
 def main() -> int:
+    signal.signal(signal.SIGTERM, _terminate)   # `timeout` and the remote step runner stop us with SIGTERM
+    signal.signal(signal.SIGHUP, _terminate)
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--impl", choices=P.IMPLS)
     parser.add_argument("--model", choices=P.MODELS, default="gpt2")
@@ -82,6 +123,8 @@ def main() -> int:
                         help="run only trials matching these globs (re-runs them even if done)")
     parser.add_argument("--force", action="store_true", help="re-run every trial, also those that passed")
     parser.add_argument("--retry-failed", action="store_true", help="re-run trials that failed earlier")
+    parser.add_argument("--same-commit", action="store_true",
+                        help="earlier trials count only if this clean commit ran them (rented GPUs)")
     parser.add_argument("--quick", action="store_true", help="skip slow trials (forced Inductor autotuning, the Stage 6 ablation)")
     parser.add_argument("--summarize-only", action="store_true", help="only rebuild <impl>.json/.md from raw outputs")
     parser.add_argument("--profile", choices=P.PROFILES, default="full",
@@ -111,6 +154,8 @@ def main() -> int:
     status_file = raw / "trials.json"
     status = json.loads(status_file.read_text()) if status_file.exists() else {}
     failed = []
+    head = P.git_state() if args.same_commit else None
+    covered = []
     if not args.summarize_only:
         shutil.rmtree(P.CACHE_DIR, ignore_errors=True)   # compiler scratch files from earlier runs
         todo = P.trials(args.impl, args.model, args.profile)
@@ -121,7 +166,8 @@ def main() -> int:
             if t.slow and args.quick:
                 print(f"[{i}/{len(todo)}] {t.id}: skipped (--quick)")
                 continue
-            prev = status.get(t.id, {}).get("status")
+            covered.append(t.id)
+            prev = status.get(t.id, {}).get("status") if counts(status.get(t.id), head) else None
             if prev and not args.force and args.only is None:
                 if prev == "ok" and (raw / t.output).exists():
                     print(f"[{i}/{len(todo)}] {t.id}: done earlier, skipped")
@@ -141,6 +187,14 @@ def main() -> int:
                 failed.append(t.id)
             status_file.write_text(json.dumps(status, indent=2))
 
+    if head is not None and not args.summarize_only:
+        stale = [i for i in covered if not counts(status.get(i), head)]
+        (raw / "run.json").write_text(json.dumps(
+            {"commit": head["commit"], "dirty": head["dirty"], "profile": args.profile, "finished": P.now(),
+             "trials": {i: status.get(i, {}).get("status") for i in covered}, "stale": stale}, indent=2))
+        if stale:
+            print(f"ERROR: trials without a result of this commit: {', '.join(stale)}")
+            failed += [i for i in stale if i not in failed]
     summary = P.summarize(args.impl, mdir, args.model)
     (mdir / f"{args.impl}.json").write_text(json.dumps(summary, indent=2))
     (mdir / f"{args.impl}.md").write_text(P.impl_markdown(summary))

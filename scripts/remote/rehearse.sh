@@ -8,10 +8,12 @@
 #   scripts/remote/rehearse.sh key    print the stamp name a pass writes
 #
 # It runs on a fresh clone of the committed HEAD in $REHEARSAL_SCRATCH (git-ignored state such as
-# .remote-gcp, results of an earlier rehearsal and the local results/<machine> are not there), so the
-# checkout here is not touched. FRESH=1, so the committed results of this machine must not be reused.
-# Passing means: every step of the driver exited 0, the pipeline wrote trials for this commit, and
-# the container is gone afterwards.
+# .remote-gcp and results of an earlier rehearsal are not there), so the checkout here is not touched. The
+# committed results of this machine stay in the clone, exactly as a paid run ships the committed results of an
+# earlier H100 session: the run must measure every trial again (collect.py --same-commit), and check_fresh.py
+# proves it did. Passing means: every step of the driver exited 0, every trial of the run was recorded by this
+# commit (none skipped as done from older results), at least one passed, and the container is gone afterwards.
+# No stamp with REHEARSAL_MAMBA_CACHE=1 (a cached rehearsal does not prove the downloads).
 #
 # Settings: MODELS (default gpt2), IMPLS (default "eager own"), DTYPE (default bf16, as on the H100).
 # The uv package cache is kept between rehearsals (downloads only; every install still runs from
@@ -46,33 +48,25 @@ clone() {  # clone REPO DEST: a fresh clone of REPO's committed HEAD
     git -C "$2" -c advice.detachedHead=false checkout -q --detach "$(git -C "$1" rev-parse HEAD)"
 }
 
-# check_trials CLONE SLUG: the pipeline wrote ok trials for the clone's commit
+# check_trials CLONE SLUG MODELS IMPLS: every trial of MODELS x IMPLS was measured by the clone's commit
+# (check_fresh.py: none skipped as done from older results) and at least one passed
 check_trials() {
+    # shellcheck disable=SC2086  # MODELS, IMPLS: word lists
+    (cd "$1" && python3 scripts/3_pipeline/check_fresh.py "results/$2" --models $3 --impls $4) || return 1
     python3 - "$1" "$2" <<'PY'
 import json, subprocess, sys
 from pathlib import Path
 clone, slug = Path(sys.argv[1]), sys.argv[2]
-head = subprocess.check_output(["git", "-C", clone, "rev-parse", "HEAD"], text=True).strip()
-files = list((clone / "results" / slug).rglob("trials.json"))
-if not files:
-    sys.exit(f"no results/{slug}/**/trials.json came back")
-ok = bad = 0
-for f in files:
-    data = json.loads(f.read_text())
-    for t in (data.values() if isinstance(data, dict) else data):
-        if not isinstance(t, dict):
-            continue
-        commit = str((t.get("git") or {}).get("commit", ""))
-        if t.get("status") == "ok" and commit and head.startswith(commit):
-            ok += 1
-        else:
-            bad += 1
-print(f"trials: {ok} ok for {head[:7]}, {bad} other, in {len(files)} files")
+head = subprocess.check_output(["git", "-C", clone, "rev-parse", "--short", "HEAD"], text=True).strip()
+ok = sum(1 for f in (clone / "results" / slug).rglob("run.json")
+         for t, st in json.loads(f.read_text())["trials"].items() if st == "ok")
+print(f"trials: {ok} ok for {head}")
 sys.exit(0 if ok else "no ok trial for this commit")
 PY
 }
 
 stamp() {  # stamp KEY: record a passed rehearsal
+    [[ ${REHEARSAL_MAMBA_CACHE:-0} == 1 ]] && { log "passed, but REHEARSAL_MAMBA_CACHE=1: no stamp (the downloads were not rehearsed)"; return 0; }
     mkdir -p "$REHEARSAL_DIR"
     date -Is > "$REHEARSAL_DIR/$1.ok"
     log "passed: $REHEARSAL_DIR/$1.ok"
@@ -85,11 +79,12 @@ main() {
     clone "$ROOT" "$clone"
     local slug=gtx-1660-ti
     [[ ${DTYPE:-bf16} == bf16 ]] && slug+=-bf16
-    rm -rf "$clone/results/$slug" "$clone/docs/report/$slug"    # as if no results were here yet
-    TARGET=docker VM_NAME=fusion-lab-rehearsal FRESH=1 DTYPE=${DTYPE:-bf16} \
-        MODELS=${MODELS:-gpt2} IMPLS=${IMPLS:-eager own} DOCKER_RUN_ARGS="$(cache_args)" \
-        "$clone/scripts/remote/gcp_h100.sh" all || die "gcp_h100.sh all exited $?"
-    check_trials "$clone" "$slug" || die "results"
+    local models=${MODELS:-gpt2} impls=${IMPLS:-eager own} rc=0
+    TARGET=docker VM_NAME=fusion-lab-rehearsal DTYPE=${DTYPE:-bf16} \
+        MODELS=$models IMPLS=$impls DOCKER_RUN_ARGS="$(cache_args)" \
+        "$clone/scripts/remote/gcp_h100.sh" all || rc=$?
+    ((rc == 0)) || die "gcp_h100.sh all exited $rc"
+    check_trials "$clone" "$slug" "$models" "$impls" || die "results"
     docker inspect fusion-lab-rehearsal >/dev/null 2>&1 && die "the container was not removed"
     stamp "$k"
 }

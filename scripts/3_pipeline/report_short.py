@@ -139,6 +139,9 @@ def build(slug: str, all_S: dict) -> str:
     # Latency
     if any(c[0] != "eager" for c in columns(all_S)):
         L += ["## Latency", "", f"![speedup over eager](img/{chart(all_S, P.REPORTS / slug / 'img')})", ""]
+    elif columns(all_S):
+        L += ["## Latency", "", "**No speedup chart: only PyTorch eager has latency results; the trials of every other "
+              "implementation failed (see the trial logs under raw/).**", ""]
     else:
         L += ["## Latency", "", "**No latency measurements: every trial failed (see the trial logs under raw/).**", ""]
     for scope in ("model", "block"):

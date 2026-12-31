@@ -14,8 +14,11 @@
 # the container is gone afterwards.
 #
 # Settings: MODELS (default gpt2), IMPLS (default "eager own"), DTYPE (default bf16, as on the H100).
-# Caches of uv and micromamba packages are kept between rehearsals (downloads only; every install
-# still runs from scratch in the container).
+# The uv package cache is kept between rehearsals (downloads only; every install still runs from
+# scratch in the container). The micromamba package cache (the CUDA toolchain of
+# volta-proved-kernels) is NOT mounted unless REHEARSAL_MAMBA_CACHE=1: the CUDA install must be
+# rehearsed through the real downloads, as on the VM (session 3's install failed there after a
+# rehearsal that had every package cached).
 set -euo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 SCRATCH=${REHEARSAL_SCRATCH:-$HOME/tools/scratch/rehearsal}
@@ -28,8 +31,13 @@ key() { "$ROOT/scripts/remote/gcp_h100.sh" rehearsal-key "$(image_name)"; }
 
 # docker run arguments shared by every rehearsal: download caches, mounted where the VM keeps them
 cache_args() {
-    mkdir -p "$SCRATCH/cache/uv" "$SCRATCH/cache/mamba-pkgs"
-    echo "-v $SCRATCH/cache/uv:/home/$USER/.cache/uv -v $SCRATCH/cache/mamba-pkgs:/home/$USER/tools/mamba/pkgs"
+    mkdir -p "$SCRATCH/cache/uv"
+    echo -n "-v $SCRATCH/cache/uv:/home/$USER/.cache/uv"
+    if [[ ${REHEARSAL_MAMBA_CACHE:-0} == 1 ]]; then
+        mkdir -p "$SCRATCH/cache/mamba-pkgs"
+        echo -n " -v $SCRATCH/cache/mamba-pkgs:/home/$USER/tools/mamba/pkgs"
+    fi
+    echo
 }
 
 clone() {  # clone REPO DEST: a fresh clone of REPO's committed HEAD

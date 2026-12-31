@@ -9,6 +9,9 @@
 #   scripts/remote/gcp_h100.sh fetch   copy results/<machine>/ and docs/report/<machine>/ back
 #   scripts/remote/gcp_h100.sh ssh     open a shell on the VM
 #   scripts/remote/gcp_h100.sh down    delete the VM
+#   scripts/remote/gcp_h100.sh reset   hard-reset the VM (GPU dead and nvidia-smi -r did not help), wait
+#                                      for SSH, set it up again; files on the disk stay
+#   scripts/remote/gcp_h100.sh cpucheck   CPU-only cloud check, see below
 #   scripts/remote/gcp_h100.sh status  show the VM, if any
 #   scripts/remote/gcp_h100.sh prices  hourly list prices per zone (scripts/remote/gcp_prices.py)
 #   scripts/remote/gcp_h100.sh image   the Deep Learning VM image `up` would boot (family and name)
@@ -17,7 +20,31 @@
 #
 # TARGET=docker: the same commands against a local container made from that exact image
 # (scripts/remote/docker_vm.sh), on the local GPU and for free. A paid `up` (TARGET=gcp) refuses to
-# start until such a rehearsal passed for the code it ships (scripts/remote/rehearse.sh).
+# start until such a rehearsal passed for the code it ships (scripts/remote/rehearse.sh), AND a
+# cpucheck passed for the same code and the exact image.
+#
+# cpucheck: everything that needs no GPU, on the real cloud image, for cents: a small CPU-only Spot VM
+# (CPU_MACHINE_TYPE, default e2-standard-4; VM fusion-lab-cpucheck) from the exact image `up` would
+# boot, the same setup, then the downloads and builds (fusion-lab: shipping and `uv sync`, imports; a
+# driver repository passes CPUCHECK_DRIVER, a command run with the VM up, e.g. volta-proved-kernels'
+# CUDA install and builds). Logs come back to build/cpucheck/, the VM is deleted (also on error), and a
+# pass writes the second stamp. The docker rehearsal cannot catch what differs on the real image (its
+# preinstalled packages, unattended upgrades, network downloads); this does, without paying for a GPU.
+#
+# VM setup (`setup`, also after `reset`), in this order (scripts/remote/vm_guest.sh, which `up` also
+# passes as the startup-script so it runs at boot before anything else):
+#   1. stop and mask unattended-upgrades, apt-daily(-upgrade).timer and packagekit; wait until no
+#      apt/dpkg holds the lock; `apt-mark hold` the driver, CUDA and kernel packages (logged). Session 3
+#      lost its GPU to a background upgrade (CUDA_ERROR_UNKNOWN in every process, see vm_guest.sh).
+#   2. apt packages (build-essential python3-dev bzip2 libzstd-dev): a failure stops the setup.
+#   3. GPU: wait for the driver, open the performance counters for ncu (not with CPU_ONLY=1).
+#   4. a system snapshot into ~/sys/setup (vm_guest.sh sysinfo); `fetch` brings ~/sys to build/vm_sys/.
+#
+# GPU health during `run`: before each collect a probe opens the GPU in a new process; on failure,
+# vm_guest.sh recover (retry, GPU reset) and, if the GPU stays dead, exit 4 (EXIT_GPU_DEAD): the caller
+# resets the VM (`reset`) and runs again (finished trials are skipped; RETRY_FAILED=1 re-runs the ones
+# the dead GPU failed). Before any trial, a preflight: PyTorch in fusion-lab's venv must open the GPU,
+# else exit 3 (EXIT_PREFLIGHT), instead of hours of trials that all fail.
 #
 # What gets shipped: the committed HEAD (as a git bundle, so the pipeline records the commit),
 # the local results/<machine>/ folder, if there is one, and the prebuilt ThunderKittens library
@@ -63,7 +90,11 @@
 #                  local results/<machine> aside first; on a resume it holds the run's partial results.
 #   IMPLS          implementations for `run` (default: all of each model)
 #   TARGET         gcp (default) | docker
-#   SKIP_REHEARSAL=1  start a paid VM without a passed rehearsal (not recommended)
+#   SKIP_REHEARSAL=1  start a paid VM without a passed rehearsal and cpucheck (not recommended)
+#   CPU_ONLY=1     `up`/`setup`/`ssh`/... act on the CPU-only cpucheck VM (set by cpucheck itself)
+#   CPU_MACHINE_TYPE, CPU_ZONES   machine type and zones of the cpucheck VM (default e2-standard-4;
+#                  us-central1-a us-central1-b us-central1-c us-central1-f)
+#   CPUCHECK_DRIVER   command run by cpucheck with the VM up and set up (default: fusion-lab's own checks)
 #   RETRY_FAILED=1 pass --retry-failed to collect.py: re-run trials that failed in an earlier run
 #                  (by default they are skipped; interrupted trials always run again)
 
@@ -74,12 +105,25 @@ ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 REGIONS_GIVEN=${REGIONS:+1}
 REGIONS=${REGIONS:-"europe-north1 europe-west8 europe-west4 europe-west1"}
 PRICE_REGIONS=${PRICE_REGIONS:-europe-}
-VM_NAME=${VM_NAME:-fusion-lab-h100}
-MAX_RUN=${MAX_RUN:-4h}
-DISK_GB=${DISK_GB:-200}
+[[ ${1:-} == cpucheck ]] && export CPU_ONLY=1
+CPU_ONLY=${CPU_ONLY:-0}
+if [[ $CPU_ONLY == 1 ]]; then
+    VM_NAME=${VM_NAME:-fusion-lab-cpucheck}
+    MAX_RUN=${MAX_RUN:-2h}
+    DISK_GB=${DISK_GB:-150}
+    MACHINE_TYPE=${CPU_MACHINE_TYPE:-e2-standard-4}
+    STATE="$ROOT/.remote-gcp-cpu"
+else
+    VM_NAME=${VM_NAME:-fusion-lab-h100}
+    MAX_RUN=${MAX_RUN:-4h}
+    DISK_GB=${DISK_GB:-200}
+    MACHINE_TYPE=a3-highgpu-1g
+    STATE="$ROOT/.remote-gcp"      # remembers the zone of the current VM (git-ignored)
+fi
 IMAGE_PROJECT=${IMAGE_PROJECT:-deeplearning-platform-release}
-MACHINE_TYPE=a3-highgpu-1g
-STATE="$ROOT/.remote-gcp"          # remembers the zone of the current VM (git-ignored)
+EXIT_PREFLIGHT=3                   # exit status of `run`: the GPU or PyTorch on it does not work at all
+EXIT_GPU_DEAD=4                    # exit status of `run`: the GPU died and could not be recovered
+APT_PACKAGES="build-essential python3-dev bzip2 libzstd-dev"
 REMOTE_DIR=fusion-lab
 PROVISIONING=${PROVISIONING:-flex}
 TARGET=${TARGET:-gcp}
@@ -91,6 +135,7 @@ DTYPE=${DTYPE:-bf16}
 
 log() { printf '\033[1m[gcp_h100]\033[0m %s\n' "$*" >&2; }
 die() { log "error: $*"; exit 1; }
+fail() { local rc=$1; shift; log "error: $*"; exit "$rc"; }
 
 zone() {
     [[ $TARGET == docker ]] && { echo docker; return; }
@@ -171,11 +216,14 @@ image_name() {  # the image the family points to now; images are rebuilt every f
 rehearsal_key() {
     echo "${REHEARSAL_KEY:-fl-$(git -C "$ROOT" rev-parse --short=12 HEAD)}_$1"
 }
+# Both are needed: KEY.ok (docker rehearsal: the whole session on the local GPU) and KEY.cpu.ok
+# (cpucheck: setup, downloads and builds on the real image in the cloud).
 require_rehearsal() {
     [[ ${SKIP_REHEARSAL:-0} == 1 ]] && { log "warning: SKIP_REHEARSAL=1, no rehearsal checked"; return; }
     local key; key=$(rehearsal_key "$1")
-    [[ -f $REHEARSAL_DIR/$key.ok ]] && { log "rehearsal passed: $key"; return; }
-    die "no passed rehearsal for $key: run scripts/remote/rehearse.sh first (or SKIP_REHEARSAL=1)"
+    [[ -f $REHEARSAL_DIR/$key.ok ]] || die "no passed rehearsal for $key: run scripts/remote/rehearse.sh first (or SKIP_REHEARSAL=1)"
+    [[ -f $REHEARSAL_DIR/$key.cpu.ok ]] || die "no passed cpucheck for $key: run '$0 cpucheck' first (or SKIP_REHEARSAL=1)"
+    log "rehearsal and cpucheck passed: $key"
 }
 
 docker_up() {
@@ -195,7 +243,7 @@ cmd_up() {
     project=$(gcloud config get-value project 2>/dev/null)
     [[ -n $project ]] || die "no default project: gcloud config set project <id>"
     fam=$(image_family)
-    local prov
+    local prov gpu_args=()
     case $PROVISIONING in
         spot) prov=(--provisioning-model SPOT --instance-termination-action DELETE) ;;
         flex) prov=(--provisioning-model FLEX_START --instance-termination-action DELETE
@@ -203,11 +251,20 @@ cmd_up() {
         *) die "PROVISIONING must be flex or spot" ;;
     esac
     local img; img=$(image_name "$fam")
-    require_rehearsal "$img"
-    log "project $project, image $IMAGE_PROJECT/$fam ($img), $PROVISIONING, max run $MAX_RUN"
+    if [[ $CPU_ONLY == 1 ]]; then
+        # no GPU, no driver install; Spot: a few cents an hour, deleted on preemption
+        prov=(--provisioning-model SPOT --instance-termination-action DELETE)
+        PROVISIONING=spot
+    else
+        require_rehearsal "$img"
+        gpu_args=(--maintenance-policy TERMINATE --metadata install-nvidia-driver=True)
+    fi
+    log "project $project, image $IMAGE_PROJECT/$fam ($img), $MACHINE_TYPE, $PROVISIONING, max run $MAX_RUN"
 
     if [[ -n ${ZONE:-} ]]; then
         zones=$ZONE
+    elif [[ $CPU_ONLY == 1 ]]; then
+        zones=${CPU_ZONES:-"us-central1-a us-central1-b us-central1-c us-central1-f"}
     elif [[ -z $REGIONS_GIVEN ]] && zones=$(python3 "$ROOT/scripts/remote/gcp_prices.py" \
             --machine-type "$MACHINE_TYPE" --regions "$PRICE_REGIONS" --zones 2>/dev/null) && [[ -n $zones ]]; then
         log "zones, cheapest Spot first: $(echo $zones) (details: $0 prices --regions $PRICE_REGIONS)"
@@ -226,13 +283,12 @@ cmd_up() {
         log "trying $z"
         if gcloud compute instances create "$VM_NAME" --zone "$z" \
             --machine-type "$MACHINE_TYPE" \
-            "${prov[@]}" \
+            "${prov[@]}" "${gpu_args[@]}" \
             --max-run-duration "$MAX_RUN" \
-            --maintenance-policy TERMINATE \
             --image "$img" --image-project "$IMAGE_PROJECT" \
             --boot-disk-size "${DISK_GB}GB" --boot-disk-type pd-balanced \
             --network-interface=network=default,nic-type=GVNIC \
-            --metadata install-nvidia-driver=True \
+            --metadata-from-file startup-script="$ROOT/scripts/remote/vm_guest.sh" \
             --labels purpose=fusion-lab; then
             echo "$z" >"$STATE"
             created=$z
@@ -252,12 +308,26 @@ cmd_up() {
 
 setup() {
     log "setting up the VM"
-    # The Deep Learning VM may still be installing the driver on first boot.
-    rssh 'for i in $(seq 60); do nvidia-smi >/dev/null 2>&1 && break; sleep 10; done; nvidia-smi'
-    rssh 'command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh'
-    # gcc and Python's headers: Triton (Inductor) compiles a small C module against Python.h.
-    rssh 'command -v gcc >/dev/null && [ -f /usr/include/python3.12/Python.h ] ||
-          (sudo apt-get update -q && sudo DEBIAN_FRONTEND=noninteractive apt-get install -yq build-essential python3-dev)'
+    # 1. no automatic upgrades, apt lock free, driver packages held (also done at boot by the startup-script)
+    vm_put bin "$ROOT/scripts/remote/vm_guest.sh"
+    rssh 'chmod +x ~/bin/vm_guest.sh && sudo LOCK_WAIT=900 bash ~/bin/vm_guest.sh prepare' \
+        || die "VM preparation failed (automatic upgrades, apt lock, package holds): see above"
+    # 2. packages; gcc and Python's headers: Triton (Inductor) compiles a small C module against Python.h;
+    #    bzip2 (micromamba, NVBit) and libzstd-dev (Accel-Sim's trace post-processor) for volta-proved-kernels
+    rssh "dpkg -s $APT_PACKAGES >/dev/null 2>&1 || {
+          sudo apt-get -o DPkg::Lock::Timeout=600 update -q &&
+          sudo DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=600 install -yq $APT_PACKAGES; }
+          dpkg -s $APT_PACKAGES >/dev/null" || die "apt-get install $APT_PACKAGES failed"
+    rssh 'command -v uv >/dev/null || curl -LfsS https://astral.sh/uv/install.sh | sh' || die "uv install failed"
+    rssh 'uv --version' || die "uv not on PATH"
+    if [[ $CPU_ONLY == 1 ]]; then
+        log "CPU_ONLY: no GPU setup"
+        rssh '~/bin/vm_guest.sh sysinfo setup' >&2 || true
+        return
+    fi
+    # 3. The Deep Learning VM may still be installing the driver on first boot.
+    rssh 'for i in $(seq 60); do nvidia-smi >/dev/null 2>&1 && break; sleep 10; done; nvidia-smi' \
+        || die "nvidia-smi fails on the VM"
 
     # Nsight Compute needs the GPU performance counters, which the driver restricts to root by
     # default. Open them to all users; this needs a driver reload, or a reboot if that fails.
@@ -278,12 +348,36 @@ setup() {
     rssh 'ncu=$(command -v ncu || ls /usr/local/cuda/bin/ncu 2>/dev/null || true);
           [[ -n $ncu ]] && echo "ncu: $ncu" || echo "warning: ncu not found; ncu_* trials will fail";
           nvcc --version 2>/dev/null | tail -1 || echo "warning: nvcc not found"'
+    # 4. snapshot of the prepared machine (driver, packages, held packages) for later comparison
+    rssh '~/bin/vm_guest.sh sysinfo setup' >&2 || true
+    rssh '~/bin/vm_guest.sh probe' || die "GPU probe fails right after setup"
+}
+
+# gpu_ok LABEL: the GPU works in a new process, or vm_guest.sh recover brought it back
+gpu_ok() {
+    rssh '~/bin/vm_guest.sh probe' >&2 && return 0
+    rssh "~/bin/vm_guest.sh recover $(printf '%q' "$1")" >&2
+}
+
+cmd_reset() {
+    if [[ $TARGET == docker ]]; then
+        log "docker: restarting container $VM_NAME (stands in for a VM reset)"
+        docker restart "$VM_NAME" >/dev/null
+    else
+        log "resetting $VM_NAME in $(zone) (hard reset; the disk stays)"
+        gcloud compute instances reset "$VM_NAME" --zone "$(zone)" --quiet
+    fi
+    sleep 20
+    wait_ssh
+    setup
 }
 
 machine_slug() {  # slug of the remote GPU, as the pipeline computes it
     local slug
     slug=$(rssh "cd $REMOTE_DIR && FUSION_LAB_DTYPE=$DTYPE uv run --quiet python -c 'from fusion_lab import pipeline as P; print(P.machine_slug())'" | tail -1)
     [[ $slug =~ ^[a-z0-9-]+$ ]] || die "could not determine the remote machine name (got '$slug')"
+    # unknown-gpu: PyTorch on the VM sees no GPU (session 3 wrote a whole run of failed trials there)
+    [[ $slug == unknown-gpu* ]] && fail $EXIT_PREFLIGHT "PyTorch on the VM sees no GPU (machine name '$slug')"
     echo "$slug"
 }
 
@@ -309,6 +403,7 @@ ship() {
     fi
     rssh "$(remote_env) cd $REMOTE_DIR && uv run scripts/7_thunderkittens/build_tk.py --ensure" >&2 \
         || log "warning: no usable ThunderKittens library; own_tk trials will fail"
+    [[ $CPU_ONLY == 1 ]] && { echo cpu; return; }      # cpucheck: no GPU, no machine name, no results
     # Results collected here before (e.g. before a preemption) go back, so finished trials are skipped.
     local slug; slug=$(machine_slug)
     # FRESH=1: drop the committed results/<machine> from the VM's copy, so only results shipped from
@@ -331,6 +426,13 @@ cmd_fetch() {
     log "fetching results/$slug and docs/report/$slug"
     vm_sh "cd $REMOTE_DIR && d=\$(ls -d results/$slug docs/report/$slug 2>/dev/null); tar -czf - \${d:--T /dev/null}" \
         | tar -C "$ROOT" -xzf -
+    fetch_sys
+}
+
+fetch_sys() {  # the VM's system snapshots (~/sys, vm_guest.sh sysinfo) into build/vm_sys/
+    mkdir -p "$ROOT/build/vm_sys"
+    vm_sh 'cd ~ && if [ -d sys ]; then tar -czf - sys; else tar -czf - -T /dev/null; fi' 2>/dev/null \
+        | tar -C "$ROOT/build/vm_sys" --strip-components=1 -xzf - 2>/dev/null || true
 }
 
 remote_env() {  # environment for pipeline commands on the VM
@@ -344,7 +446,13 @@ cmd_run() {
     [[ ${QUICK:-0} == 1 ]] && quick=(--quick)
     quick+=(--profile "$PROFILE")
     [[ ${RETRY_FAILED:-0} == 1 ]] && quick+=(--retry-failed)
+    # Preflight: the GPU works and PyTorch opens it, else every trial would fail (session 3: ~25 min of
+    # "CUDA unknown error" trials, and a ThunderKittens warning that hid it).
+    gpu_ok preflight-fusion || { fetch_sys; fail $EXIT_GPU_DEAD "GPU dead before the pipeline"; }
+    rssh "cd $REMOTE_DIR && uv run --quiet python -c 'import torch; torch.cuda.init(); print(\"torch\", torch.__version__, \"on\", torch.cuda.get_device_name())'" >&2 \
+        || { rssh '~/bin/vm_guest.sh sysinfo preflight-torch' >&2; fetch_sys; fail $EXIT_PREFLIGHT "PyTorch cannot open the GPU"; }
     # Fail fast on the kernels nothing else has run yet: correctness of every TK GEMM and attention layout.
+    # A failure here only affects own_tk (the GPU itself was checked above).
     log "ThunderKittens preflight (check_tk.py --no-bench)"
     rssh "$(remote_env) cd $REMOTE_DIR && uv run scripts/7_thunderkittens/check_tk.py --no-bench" \
         || log "warning: ThunderKittens check failed; own_tk results will be marked failed"
@@ -354,6 +462,7 @@ cmd_run() {
         local impls
         impls=${IMPLS:-$(rssh "cd $REMOTE_DIR && uv run --quiet python -c 'from fusion_lab import pipeline as P; print(*P.impls(\"$model\"))'" | tail -1)}
         for impl in $impls; do
+            gpu_ok "before-$model-$impl" || { cmd_fetch "$slug"; fail $EXIT_GPU_DEAD "GPU dead before $model/$impl"; }
             log "collect: $model / $impl ($PROFILE, $DTYPE)"
             rssh "$(remote_env) cd $REMOTE_DIR && uv run scripts/3_pipeline/collect.py --model $model --impl $impl ${quick[*]}" \
                 || { failed=1; log "some $model/$impl trials failed (recorded in trials.json)"; }
@@ -399,6 +508,39 @@ cmd_all() {
     cmd_run
 }
 
+# cpucheck: a CPU-only VM from the exact image, setup + downloads + builds, logs home, VM deleted,
+# stamp KEY.cpu.ok on success (see the header).
+cmd_cpucheck() {
+    [[ $TARGET == gcp ]] || die "cpucheck runs on Google Cloud (TARGET=gcp)"
+    local fam img key
+    fam=$(image_family); img=$(image_name "$fam"); key=$(rehearsal_key "$img")
+    log "cpucheck $key on $MACHINE_TYPE ($VM_NAME)"
+    trap 'log "cleaning up"; fetch_cpucheck_logs; cmd_down' EXIT
+    cmd_up
+    if [[ -n ${CPUCHECK_DRIVER:-} ]]; then
+        log "cpucheck driver: $CPUCHECK_DRIVER"
+        bash -c "$CPUCHECK_DRIVER" || die "cpucheck driver failed ($CPUCHECK_DRIVER)"
+    else
+        ship >/dev/null
+        rssh "cd $REMOTE_DIR && uv run --quiet python -c 'import torch, jax, fusion_lab; print(\"torch\", torch.__version__, \"jax\", jax.__version__)'" \
+            || die "fusion-lab's venv does not import"
+    fi
+    mkdir -p "$REHEARSAL_DIR"
+    date -Is > "$REHEARSAL_DIR/$key.cpu.ok"
+    log "cpucheck passed: $REHEARSAL_DIR/$key.cpu.ok"
+}
+
+fetch_cpucheck_logs() {
+    vm_alive || return 0
+    local d=$ROOT/build/cpucheck
+    rm -rf "$d"; mkdir -p "$d"
+    vm_sh 'sudo cat /var/log/vm_guest.log 2>/dev/null' > "$d/startup_vm_guest.log" 2>/dev/null || true
+    vm_sh 'sudo journalctl -u google-startup-scripts --no-pager 2>/dev/null | tail -200' > "$d/startup_journal.log" 2>/dev/null || true
+    vm_sh 'cd ~ && if [ -d sys ]; then tar -czf - sys; else tar -czf - -T /dev/null; fi' 2>/dev/null \
+        | tar -C "$d" -xzf - 2>/dev/null || true
+    log "cpucheck logs in $d"
+}
+
 case ${1:-all} in
     all) cmd_all ;;
     up) cmd_up ;;
@@ -415,7 +557,9 @@ case ${1:-all} in
     get) vm_get "$2" "$3" ;;
     alive) vm_alive ;;
     down) cmd_down ;;
+    reset) cmd_reset ;;
+    cpucheck) cmd_cpucheck ;;
     status) cmd_status ;;
     prices) shift; python3 "$ROOT/scripts/remote/gcp_prices.py" --machine-type "$MACHINE_TYPE" "$@" ;;
-    *) die "unknown command '$1' (all, up, setup, run, exec, fetch, ssh, down, status, prices)" ;;
+    *) die "unknown command '$1' (all, up, setup, run, exec, fetch, ssh, down, reset, cpucheck, status, prices)" ;;
 esac

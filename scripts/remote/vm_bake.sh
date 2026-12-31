@@ -26,6 +26,7 @@
 # driver never change under the image.
 set -euo pipefail
 shopt -s inherit_errexit
+# no reader in a pipeline may stop early (grep -q, head, awk exit): with pipefail the writer's SIGPIPE fails the step
 
 log() { echo "[vm_bake $(date -u +%H:%M:%S)] $*"; }
 die() { log "ERROR: $*"; exit 1; }
@@ -46,7 +47,7 @@ system() {
     # stop automatic upgrades now and wait for the apt lock (the startup-script does the same at boot)
     bash "$HERE/vm_guest.sh" prepare
     log "automatic upgrades off for good"
-    if installed | grep -qx unattended-upgrades; then "${APT[@]}" purge unattended-upgrades; fi
+    if installed | grep -x unattended-upgrades >/dev/null; then "${APT[@]}" purge unattended-upgrades; fi
     printf 'APT::Periodic::Enable "0";\nAPT::Periodic::Update-Package-Lists "0";\nAPT::Periodic::Unattended-Upgrade "0";\nAPT::Periodic::Download-Upgradeable-Packages "0";\nAPT::Periodic::AutocleanInterval "0";\n' \
         > /etc/apt/apt.conf.d/99-no-automatic-upgrades
     # prepare held the driver, CUDA and kernel packages; this step changes them, and holds them again at the end
@@ -66,14 +67,14 @@ system() {
         "${APT[@]}" autoremove --purge
         left=$(installed | grep -E "$DRIVER_RE" | grep -v container || true)
         [[ -z $left ]] || die "driver packages left after the purge: $left"
-        ver=$(apt-cache madison "nvidia-utils-$major-server" | awk -F'|' -v d="$driver" '{gsub(/ /, "", $2)} index($2, d "-") == 1 {print $2; exit}')
+        ver=$(apt-cache madison "nvidia-utils-$major-server" | awk -F'|' -v d="$driver" '{gsub(/ /, "", $2)} !v && index($2, d "-") == 1 {v = $2} END {print v}')
         [[ -n $ver ]] || die "driver $driver is not in the Ubuntu archive (nvidia-utils-$major-server: $(apt-cache madison "nvidia-utils-$major-server" | awk -F'|' '{print $2}' | tr -d ' ' | tr '\n' ' ')): change the pin in gcp_h100.sh"
         log "installing driver $ver (Ubuntu's $major-server, open modules prebuilt for the newest gcp kernel)"
         "${APT[@]}" install --no-install-recommends \
             linux-gcp linux-image-gcp linux-headers-gcp "linux-modules-nvidia-$major-server-open-gcp" \
             "nvidia-headless-no-dkms-$major-server-open=$ver" "nvidia-utils-$major-server=$ver" \
             "nvidia-fabricmanager-$major=$ver" "libnvidia-nscq-$major=$ver"
-        k=$(dpkg-query -W -f='${Depends}' linux-image-gcp | grep -oE 'linux-image-[0-9][^ ,]*-gcp' | sed 's/^linux-image-//' | head -1)
+        k=$(dpkg-query -W -f='${Depends}' linux-image-gcp | grep -oE 'linux-image-[0-9][^ ,]*-gcp' | sed 's/^linux-image-//' | awk 'NR == 1')
         [[ -n $k ]] || die "cannot tell the kernel of linux-image-gcp"
         local mv; mv=$(modinfo -k "$k" -F version nvidia 2>/dev/null || true)
         log "kernel $k (running $(uname -r)): nvidia module $mv"

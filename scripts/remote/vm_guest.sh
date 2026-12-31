@@ -187,8 +187,8 @@ imagecheck() {
         v=$(ls /usr/lib/x86_64-linux-gnu/libcuda.so.*.* /usr/lib/x86_64-linux-gnu/libnvidia-ml.so.*.* 2>/dev/null | grep -v "\.so\.$pin$" || true)
         [[ -z $v ]] || bad+=("leftover libraries: $(tr '\n' ' ' <<<"$v")")
         [[ $(systemctl is-enabled nvidia-persistenced 2>/dev/null) == enabled ]] || bad+=("nvidia-persistenced not enabled")
-        apt-mark showhold | grep -qx "linux-image-$k" || bad+=("kernel linux-image-$k not held")
-        apt-mark showhold | grep -qE "^nvidia-utils-${pin%%.*}" || bad+=("nvidia-utils not held")
+        apt-mark showhold | grep -x "linux-image-$k" >/dev/null || bad+=("kernel linux-image-$k not held")
+        apt-mark showhold | grep -E "^nvidia-utils-${pin%%.*}" >/dev/null || bad+=("nvidia-utils not held")
         for u in apt-daily.timer apt-daily-upgrade.timer unattended-upgrades.service; do
             v=$(systemctl is-enabled "$u" 2>/dev/null || true)
             [[ $v == masked || -z $v || $v == not-found ]] || bad+=("$u is $v")
@@ -201,7 +201,7 @@ imagecheck() {
             log "  no GPU: nvidia-smi not checked"
         fi
     fi
-    dpkg-query -W -f='${db:Status-Abbrev}\n' unattended-upgrades 2>/dev/null | grep -q '^.i' && bad+=("unattended-upgrades is installed")
+    dpkg-query -W -f='${db:Status-Abbrev}\n' unattended-upgrades 2>/dev/null | grep '^.i' >/dev/null && bad+=("unattended-upgrades is installed")
     # shellcheck disable=SC2086
     dpkg -s ${APT_PACKAGES:-} >/dev/null 2>&1 || bad+=("apt packages missing: ${APT_PACKAGES:-}")
     "$HOME/.local/bin/uv" --version >/dev/null 2>&1 || bad+=("no uv in ~/.local/bin")
@@ -210,11 +210,11 @@ imagecheck() {
             local t; t=$(mktemp -d)
             # shellcheck disable=SC1091
             v=$(source "$HOME/tools/cuda.sh"
-                nvcc --version | grep -q "V$(m nvcc)" || echo "nvcc is not $(m nvcc): $(nvcc --version 2>&1 | tail -1)"
+                nvcc --version | grep "V$(m nvcc)" >/dev/null || echo "nvcc is not $(m nvcc): $(nvcc --version 2>&1 | tail -1)"
                 printf '__global__ void k(float *x) { x[threadIdx.x] *= 2.0f; }\n' > "$t/k.cu"
-                { nvcc -arch=sm_90a -cubin -o "$t/k.cubin" "$t/k.cu" && cuobjdump -sass "$t/k.cubin" | grep -q 'sm_90a'; } >"$t/log" 2>&1 \
+                { nvcc -arch=sm_90a -cubin -o "$t/k.cubin" "$t/k.cu" && cuobjdump -sass "$t/k.cubin" | grep 'sm_90a' >/dev/null; } >"$t/log" 2>&1 \
                     || echo "nvcc cannot build an sm_90a cubin: $(tail -3 "$t/log" | tr '\n' ' ')"
-                "$NCU" --version 2>&1 | grep -qF "$(m ncu_version)" || echo "ncu ($NCU) is not $(m ncu_version): $("$NCU" --version 2>&1 | tail -1)")
+                "$NCU" --version 2>&1 | grep -F "$(m ncu_version)" >/dev/null || echo "ncu ($NCU) is not $(m ncu_version): $("$NCU" --version 2>&1 | tail -1)")
             rm -rf "$t"
             [[ -z $v ]] || bad+=("$v")
             log "  CUDA env: nvcc $(m nvcc) builds sm_90a, ncu $(m ncu_version) runs"

@@ -72,3 +72,17 @@ def test_trial_timeout_kills_the_process_group(tmp_path):
     t0 = time.time()
     rc = collect.run_logged(["bash", "-c", "sleep 30 & sleep 30; wait"], log, {"PATH": "/usr/bin:/bin"}, 1)
     assert rc == "timeout" and time.time() - t0 < 10
+
+
+def test_summary_ignores_outputs_of_trials_that_are_not_ok(tmp_path):
+    """An output left from an earlier run of a trial that failed this time is not a result."""
+    P = collect.P
+    mdir = tmp_path / "m" / "gpt2"
+    raw = mdir / "raw" / "eager"
+    raw.mkdir(parents=True)
+    acc = {"batch": 1, "seq": 8, "tol": 1e-3, "results": []}
+    (raw / "accuracy.json").write_text(json.dumps(acc))
+    (raw / "trials.json").write_text(json.dumps({"accuracy": {"status": "failed (exit 1)"}}))
+    assert P.summarize("eager", mdir)["accuracy"] is None
+    (raw / "trials.json").write_text(json.dumps({"accuracy": {"status": "ok"}}))
+    assert P.summarize("eager", mdir)["accuracy"] == acc

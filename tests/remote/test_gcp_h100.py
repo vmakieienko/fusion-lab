@@ -5,6 +5,7 @@ exit status contract (0 ok, 1 step failed or refused, 2 VM lost, 3 setup broken,
 no VM is left behind, and that nothing runs that the stamps do not cover.
 """
 import json
+from pathlib import Path
 import sys
 import time
 
@@ -266,3 +267,165 @@ def test_ncu_preflight_needs_a_profiled_kernel_from_the_pinned_ncu(env, fixture,
     rc, _, err, _ = gcp(repo, e, "run")
     assert rc == 3, err
     assert ("ncu preflight passed" in err) == passes, err[-2000:]
+
+
+# --- second review round ------------------------------------------------------------------------------------------
+
+def test_second_interrupt_during_cleanup_does_not_abort_the_deletion(env):
+    """A second Ctrl-C during the cleanup used to kill it after one delete call: STATE left, no message, the
+    Flex-start VM billed until MAX_RUN (review3 dbl_sig.py)."""
+    repo, st, e = env
+    e["DELETE_TRIES"] = "3"
+    st.set([{"match": r"instances create", "sleep": 60},
+            {"match": r"instances delete", "sleep": 3, "rc": 1, "times": 1},
+            {"match": r"instances describe", "after": r"instances delete", "out": "RUNNING\n", "times": 1},
+            {"match": r"instances describe", "after": r"instances delete", "rc": 1, "err": "was not found\n"}] + BASE)
+    p = H.start(["bash", str(repo / GCP), "up"], e)
+    assert H.wait_for(lambda: st.calls("gcloud", "instances create"))
+    import os, signal
+    os.killpg(p.pid, signal.SIGINT)
+    assert H.wait_for(lambda: st.calls("gcloud", "instances delete"))
+    time.sleep(0.5)
+    os.killpg(p.pid, signal.SIGINT)        # the second Ctrl-C, while the first delete call runs
+    time.sleep(0.5)
+    os.killpg(p.pid, signal.SIGTERM)       # and a TERM for good measure
+    out, err = p.communicate(timeout=90)
+    assert p.returncode != 0
+    assert len(deleted(st)) >= 2, f"delete not retried after the second signal: {err[-1500:]}"
+    assert not (repo / ".remote-gcp").exists() or "COULD NOT CONFIRM" in err, err[-1500:]
+
+
+def test_quota_error_is_not_no_capacity(env):
+    """Every create failure counted as "no capacity" (5): retry looped for 12 h on a quota/permission/image error."""
+    repo, st, e = env
+    st.set([{"match": r"instances create", "rc": 1,
+             "err": "ERROR: (gcloud.compute.instances.create) Could not fetch resource:\n"
+                    " - Quota 'GPUS_ALL_REGIONS' exceeded.  Limit: 1.0 globally.\n"},
+            {"match": r"instances describe", "rc": 1, "err": "was not found\n"}] + BASE)
+    rc, out, err, _ = gcp(repo, e, "up")
+    assert rc == 1, err
+    assert "not for capacity" in err
+    assert not (repo / ".remote-gcp").exists()
+
+
+def test_stockout_is_no_capacity(env):
+    repo, st, e = env
+    st.set([{"match": r"instances create", "rc": 1,
+             "err": "ERROR: The zone 'projects/p/zones/zone-a' does not have enough resources available to fulfill the request.\n"},
+            {"match": r"instances describe", "rc": 1, "err": "was not found\n"}] + BASE)
+    rc, out, err, _ = gcp(repo, e, "up")
+    assert rc == 5, err
+
+
+def _run_rules(extra):
+    """stubs for `run` up to the collects (MODELS/IMPLS given): GPU probe, machine, torch, ncu all pass"""
+    out = f"NCU={NCU_PATH}\nVersion 2026.4.1.0 (build 1)\n" + (FIX / "ncu_2026.4.1_ok.txt").read_text()
+    return extra + [{"match": r"compute ssh.*--metrics gpu__time_duration\.sum", "out": out},
+                    {"match": r"compute ssh.*machine_slug", "out": "h100-80gb-hbm3-bf16\n"},
+                    {"match": r"compute ssh.*s/\^ncu_path=", "out": NCU_PATH + "\n"},
+                    {"match": r"compute ssh.*s/\^ncu_version=", "out": "2026.4.1.0\n"}] + BASE
+
+
+def test_fetch_after_a_dropped_connection_waits_for_the_running_collect(env):
+    """collect -> 255 (connection dropped, the collect still runs on the VM); the fetch raced it: tar failed
+    ("file changed as we read it") 3 times and the session stopped as broken (3), so the kit never ran."""
+    repo, st, e = env
+    e.update(MODELS="gpt2", IMPLS="eager")
+    lock_wait = r"flock -w [0-9]+ ~/.vm_step.lock true"
+    st.set(_run_rules([
+        {"match": r"compute ssh.*collect\.py", "rc": 255, "times": 1},
+        {"match": r"compute ssh.*tar -czf", "after": lock_wait, "sh": "tar -czf - -T /dev/null"},
+        {"match": r"compute ssh.*tar -czf", "rc": 1, "err": "tar: results/x: file changed as we read it\n"}]))
+    rc, out, err, _ = gcp(repo, e, "run")
+    assert rc == 1, err[-2500:]          # the collect's trials count as failed, nothing broken
+    assert st.calls("gcloud", lock_wait), "did not wait for the step lock"
+
+
+def test_unreachable_vm_during_fetch_is_lost_not_broken(env):
+    repo, st, e = env
+    st.set([{"match": r"compute ssh.*machine_slug", "out": "h100-80gb-hbm3-bf16\n"},
+            {"match": r"compute ssh.*tar -czf", "rc": 255}] + BASE)
+    rc, out, err, _ = gcp(repo, e, "fetch")
+    assert rc == 2, err
+
+
+def test_fetch_replaces_the_local_results_as_a_whole(env, tmp_path):
+    """A merge kept the outputs of trials that failed this time next to a trials.json marking them failed."""
+    repo, st, e = env
+    slug = "h100-80gb-hbm3-bf16"
+    local = repo / "results" / slug / "gpt2" / "raw" / "eager"
+    local.mkdir(parents=True)
+    (local / "bench_default.json").write_text("{}")             # stale: the trial failed on the VM this time
+    vm = tmp_path / "vmside"
+    (vm / "results" / slug / "gpt2" / "raw" / "eager").mkdir(parents=True)
+    (vm / "results" / slug / "gpt2" / "raw" / "eager" / "trials.json").write_text('{"bench_default": {"status": "failed"}}')
+    st.set([{"match": r"compute ssh.*machine_slug", "out": slug + "\n"},
+            {"match": r"compute ssh.*tar -czf", "sh": f"cd {vm} && tar -czf - results"}] + BASE)
+    rc, out, err, _ = gcp(repo, e, "fetch")
+    assert rc == 0, err
+    assert (local / "trials.json").exists()
+    assert not (local / "bench_default.json").exists(), "stale output of a failed trial survived the fetch"
+
+
+def test_a_die_with_the_vm_there_is_broken_not_trials_failed(env):
+    """Exit 1 of `run`/`fetch` must mean "trials failed": a die or an errexit abort with a VM there is 3."""
+    repo, st, e = env
+    e["TMPDIR"] = str(repo / "no-such-dir")                  # mktemp in ship_code fails: an errexit abort
+    st.set(BASE)
+    rc, out, err, _ = gcp(repo, e, "run")
+    assert rc == 3, err
+
+
+def test_ncu_manifest_read_without_connection_is_lost(env):
+    repo, st, e = env
+    st.set([{"match": r"compute ssh.*s/\^ncu_path=", "rc": 255},
+            {"match": r"compute ssh.*machine_slug", "out": "h100-80gb-hbm3-bf16\n"}] + BASE)
+    rc, out, err, _ = gcp(repo, e, "run")
+    assert rc == 2, err
+
+
+def test_ncu_manifest_without_version_fails(env):
+    """An empty ncu_version made grep -qF "" accept any ncu."""
+    repo, st, e = env
+    st.set(_run_rules([{"match": r"compute ssh.*s/\^ncu_version=", "out": ""}]))
+    rc, out, err, _ = gcp(repo, e, "run")
+    assert rc == 3 and "no ncu_version" in err, err[-2000:]
+
+
+@pytest.mark.parametrize("good", [True, False])
+def test_rehearsal_key_must_name_this_commit(env, good):
+    """Any exported REHEARSAL_KEY authorized a paid `up`."""
+    repo, st, e = env
+    head = H.git(repo, "rev-parse", "--short=12", "HEAD")
+    key = f"vpk-0123456789ab-fl-{head}" if good else "fl-0123456789ab"
+    (Path(e["REHEARSAL_DIR"]) / f"{key}_img1.ok").write_text("x")
+    (Path(e["REHEARSAL_DIR"]) / f"{key}_img1.cpu.ok").write_text("x")
+    e["REHEARSAL_KEY"] = key
+    st.set([{"match": r"instances create", "rc": 1, "err": "ZONE_RESOURCE_POOL_EXHAUSTED\n"},
+            {"match": r"instances describe", "rc": 1, "err": "was not found\n"}] + BASE)
+    rc, out, err, _ = gcp(repo, e, "up")
+    if good:
+        assert rc == 5, err
+    else:
+        assert rc == 1 and "does not name this commit" in err, err
+        assert not st.calls("gcloud", "instances create")
+
+
+def test_signals_do_not_cut_down_short(env):
+    """`down` run by a driver's cleanup got the same Ctrl-C and died between its retries."""
+    repo, st, e = env
+    (repo / ".remote-gcp").write_text("zone-a\n")
+    e["DELETE_TRIES"] = "3"
+    st.set([{"match": r"instances delete", "sleep": 2, "rc": 1, "times": 1},
+            {"match": r"instances describe", "after": r"instances delete", "out": "RUNNING\n", "times": 1},
+            {"match": r"instances describe", "after": r"instances delete", "rc": 1, "err": "was not found\n"}] + BASE)
+    p = H.start(["bash", str(repo / GCP), "down"], e)
+    assert H.wait_for(lambda: st.calls("gcloud", "instances delete"))
+    import os, signal
+    os.killpg(p.pid, signal.SIGINT)
+    time.sleep(0.3)
+    os.killpg(p.pid, signal.SIGTERM)
+    out, err = p.communicate(timeout=90)
+    assert p.returncode == 0, err
+    assert len(deleted(st)) == 2
+    assert not (repo / ".remote-gcp").exists()

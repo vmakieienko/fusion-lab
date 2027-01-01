@@ -213,12 +213,15 @@ log() { printf '\033[1m[gcp_h100]\033[0m %s\n' "$*" >&2; }
 die() { log "error: $*"; exit 1; }
 fail() { local rc=$1; shift; log "error: $*"; exit "$rc"; }
 # Exit status of every command, the contract with the drivers (volta-proved-kernels' h100_session.sh):
-#   0 ok; 1 a step failed (e.g. some trials), or a usage/refusal error before any VM existed;
+#   0 ok; 1 `run`: some trials failed (and only that: any other error once a VM exists, a die or an errexit
+#   abort included, becomes 3, or 2 if the VM is gone), or a usage/refusal error before any VM existed, or `up`
+#   failed for a reason that is not capacity (quota, permission, image, flags: retrying cannot help);
 #   2 (EXIT_LOST) the VM is gone (preempted, deleted) or unreachable; 3 (EXIT_SETUP = EXIT_PREFLIGHT) the VM is
 #   there but broken: setup, imagecheck, shipping, PyTorch or ncu cannot work (a fix is needed, not another VM);
 #   4 (EXIT_GPU_DEAD) the GPU died and could not be recovered (reset the VM); 5 (EXIT_NO_CAPACITY) `up` got no
-#   VM in any zone (nothing exists, try again later). `retry` loops only on 2 and 5.
+#   VM in any zone because the zones had no capacity (nothing exists, try again later). `retry` loops only on 2, 5.
 EXIT_LOST=2 EXIT_SETUP=3 EXIT_NO_CAPACITY=5
+VM_HELD=0 TRIALS_FAILED=0   # a VM exists for this command; `run` returns 1 because trials failed (on_exit)
 # fail_vm RC MSG: exit RC if the VM is still there, else EXIT_LOST (a failed ssh/scp to a VM that is gone)
 fail_vm() { local rc=$1; shift; if vm_alive; then fail "$rc" "$*"; else fail $EXIT_LOST "VM gone: $*"; fi; }
 sdie() { fail_vm $EXIT_SETUP "$@"; }
@@ -245,18 +248,25 @@ SCP_FLAGS=(--scp-flag=-oConnectTimeout="$SSH_CONNECT_TIMEOUT" --scp-flag=-oServe
 # EXIT trap cleans up). Measured: Ctrl-C ends a 60 s gcloud call at once.
 bounded() {
     local t=${VM_SH_TIMEOUT:-900} start=$SECONDS rc=0 pid
+    # BOUNDED_ERR=FILE: the command's stderr goes there (only the command's: this shell's messages, also those of a
+    # signal trap, stay on stderr)
+    local err=${BOUNDED_ERR:-}
     if [[ -t 0 ]]; then    # a terminal: a background process group reading it would stop (SIGTTIN)
-        timeout -k 10 "$t" "$@" </dev/null &
+        if [[ -n $err ]]; then timeout -k 10 "$t" "$@" </dev/null 2>>"$err" & else timeout -k 10 "$t" "$@" </dev/null & fi
     else
-        timeout -k 10 "$t" "$@" <&0 &
+        if [[ -n $err ]]; then timeout -k 10 "$t" "$@" <&0 2>>"$err" & else timeout -k 10 "$t" "$@" <&0 & fi
     fi
     pid=$!
-    # shellcheck disable=SC2064
-    trap "kill -TERM -- -$pid 2>/dev/null; on_signal INT" INT
-    # shellcheck disable=SC2064
-    trap "kill -TERM -- -$pid 2>/dev/null; on_signal TERM" TERM
-    wait "$pid" || rc=$?
-    trap 'on_signal INT' INT; trap 'on_signal TERM' TERM
+    if ((CLEANING)); then
+        wait "$pid" || rc=$?       # the cleanup (EXIT trap): signals stay ignored
+    else
+        # shellcheck disable=SC2064
+        trap "kill -TERM -- -$pid 2>/dev/null; on_signal INT" INT
+        # shellcheck disable=SC2064
+        trap "kill -TERM -- -$pid 2>/dev/null; on_signal TERM" TERM
+        wait "$pid" || rc=$?
+        trap 'on_signal INT' INT; trap 'on_signal TERM' TERM
+    fi
     if ((rc == 124 || rc == 137)) && ((SECONDS - start >= t)); then
         log "no answer from the VM within ${t}s: $(printf '%q ' "$@" | cut -c1-160)"
         return 255
@@ -373,7 +383,17 @@ image_base() {  # image_base NAME: the Deep Learning VM family NAME was made fro
 # A paid VM starts only after a rehearsal in the docker copy of the same image passed for the code
 # shipped: REHEARSAL_KEY (set by the driver that ships; default this repository's HEAD) plus the image.
 rehearsal_key() {
-    echo "${REHEARSAL_KEY:-fl-$(git -C "$ROOT" rev-parse --short=12 HEAD)}_$1"
+    local own r c
+    own=fl-$(git -C "$ROOT" rev-parse --short=12 HEAD)
+    if [[ -n ${REHEARSAL_KEY:-} ]]; then
+        # a key set from outside (volta-proved-kernels: vpk-<commit>-fl-<commit>) must name exactly what runs
+        [[ $REHEARSAL_KEY == *"$own"* ]] || die "REHEARSAL_KEY $REHEARSAL_KEY does not name this commit ($own)"
+        for r in ${PAID_REPOS:+${PAID_REPOS//:/ }}; do
+            c=$(git -C "$r" rev-parse --short=12 HEAD) || die "cannot read the commit of $r"
+            [[ $REHEARSAL_KEY == *"$c"* ]] || die "REHEARSAL_KEY $REHEARSAL_KEY does not name $r's commit $c"
+        done
+    fi
+    echo "${REHEARSAL_KEY:-$own}_$1"
 }
 # Both are needed: KEY.ok (docker rehearsal: the whole session on the local GPU) and KEY.cpu.ok
 # (cpucheck: setup, downloads and builds on the real image in the cloud).
@@ -408,6 +428,7 @@ docker_up() {
     # DOCKER_RUN_ARGS: extra `docker run` arguments, e.g. cache mounts (rehearse.sh)
     # shellcheck disable=SC2086
     docker run -d --init --gpus all --name "$VM_NAME" ${DOCKER_RUN_ARGS:-} "$img" sleep infinity >/dev/null
+    VM_HELD=1
     wait_ssh
     if [[ $IMAGE_SOURCE == baked ]]; then
         # the stand-in for our image: the same bake (no driver: the host's), then setup takes the baked path
@@ -428,11 +449,19 @@ docker_up() {
 # also a Flex-start request still pending: its zone is recorded before the create); `all` and cpucheck delete it
 # in any case (DOWN_ON_EXIT=1, after EXIT_HOOK, e.g. fetching logs). A deletion that cannot be confirmed is
 # reported loudly and the exit status is not 0.
-UP_IN_PROGRESS=0 DOWN_ON_EXIT=0 EXIT_HOOK="" INTERRUPTED=0
+UP_IN_PROGRESS=0 DOWN_ON_EXIT=0 EXIT_HOOK="" INTERRUPTED=0 CLEANING=0
 on_exit() {
     local rc=$?
+    # a second Ctrl-C/TERM must not abort the deletion half way (it did: one delete call, STATE left, no message)
+    trap '' INT TERM HUP
+    CLEANING=1
     trap - EXIT
     ((INTERRUPTED && rc == 0)) && rc=130
+    # exit 1 means "trials failed" once a VM exists; a die or an errexit abort is a broken VM (or a lost one)
+    if ((rc == 1 && VM_HELD && !TRIALS_FAILED)); then
+        if vm_alive; then rc=$EXIT_SETUP; else rc=$EXIT_LOST; fi
+        log "failed with a VM there: exit $rc"
+    fi
     if ((DOWN_ON_EXIT)) || { ((UP_IN_PROGRESS)) && ((rc != 0)) && [[ ${KEEP_FAILED_VM:-0} != 1 ]]; }; then
         ((UP_IN_PROGRESS && !DOWN_ON_EXIT)) && log "up failed (exit $rc): deleting the VM it created"
         [[ -n $EXIT_HOOK ]] && { $EXIT_HOOK || true; }
@@ -445,7 +474,7 @@ on_exit() {
     exit $rc
 }
 trap on_exit EXIT
-on_signal() { INTERRUPTED=1; log "interrupted ($1)"; exit 130; }    # then the EXIT trap
+on_signal() { ((CLEANING)) && return 0; INTERRUPTED=1; log "interrupted ($1)"; exit 130; }    # then the EXIT trap
 trap 'on_signal INT' INT; trap 'on_signal TERM' TERM; trap 'on_signal HUP' HUP
 
 cmd_up() {
@@ -531,14 +560,20 @@ delete_vm() {
 # to STATE before each create, so an interrupted create (or a Flex-start request granted after gcloud gave up) is
 # still found by `down`; a failed zone's request is withdrawn and confirmed gone before the next zone is tried.
 # No zone: exit EXIT_NO_CAPACITY.
+# Only a zone without capacity (stockout, resource pool exhausted, a Flex-start request not granted in time) counts
+# as "no capacity": quota, permission, a missing image or a bad flag would fail the same way for 12 hours of retry.
+CAPACITY_RE='ZONE_RESOURCE_POOL_EXHAUSTED|STOCKOUT|does not have enough resources|resource pool exhausted|not enough resources available|request.*(could not be|was not) (fulfilled|satisfied)|FLEX_START.*(unavailable|not available)|resources (are|is) (currently )?(not available|unavailable)'
 create_vm() {
-    local img=$1 proj=$2 zones=$3 z created=""; shift 3
+    local img=$1 proj=$2 zones=$3 z created="" errf rc capacity=0 other=""; shift 3
     no_vm_left
+    errf=$(mktemp)
     for z in $zones; do
         log "trying $z"
         echo "$z" >"$STATE"
+        rc=0
         # no Secure Boot: modules are Ubuntu-signed today, but a self-built one must still load
-        if VM_SH_TIMEOUT=5400 bounded gcloud compute instances create "$VM_NAME" --zone "$z" \
+        : >"$errf"
+        VM_SH_TIMEOUT=5400 BOUNDED_ERR=$errf bounded gcloud compute instances create "$VM_NAME" --zone "$z" \
             --machine-type "$MACHINE_TYPE" \
             "$@" \
             --max-run-duration "$MAX_RUN" \
@@ -547,17 +582,30 @@ create_vm() {
             --no-shielded-secure-boot \
             --network-interface=network=default,nic-type=GVNIC \
             --metadata-from-file startup-script="$ROOT/scripts/remote/vm_guest.sh" \
-            --labels purpose=fusion-lab; then
+            --labels purpose=fusion-lab || rc=$?
+        cat "$errf" >&2
+        if ((rc == 0)); then
             created=$z
+            VM_HELD=1
             break
         fi
-        log "no capacity or no quota in $z"
+        if ((rc == 255)) || grep -qiE "$CAPACITY_RE" "$errf"; then
+            capacity=1; log "no capacity in $z"
+        else
+            other+="$z: $(grep -iE 'error|quota|denied|not found|invalid' "$errf" | head -2 | tr '\n' ' ')"$'\n'
+            log "create failed in $z, not for capacity (exit $rc)"
+        fi
         # A Flex-start request can outlive gcloud's wait and still be granted later: withdraw it,
         # or it would become a second, untracked VM.
         delete_vm "$z" || die "the request in $z could not be confirmed withdrawn: not trying another zone ($STATE kept; '$0 down')"
         rm -f "$STATE"
     done
-    [[ -n $created ]] || fail $EXIT_NO_CAPACITY "could not create the VM in any zone"
+    rm -f "$errf"
+    if [[ -z $created ]]; then
+        # some zone lacked capacity: worth another try later; every zone failed otherwise: needs a fix
+        ((capacity)) && fail $EXIT_NO_CAPACITY "could not create the VM in any zone (no capacity)"
+        fail 1 "could not create the VM, not for capacity (quota? permission? image? a leaked VM holding the quota?):"$'\n'"$other"
+    fi
     log "created $VM_NAME in $created"
 }
 
@@ -643,9 +691,10 @@ vm_try() {
 
 # gpu_ok LABEL: 0 the GPU works in a new process, or vm_guest.sh recover brought it back; 1 the GPU is dead.
 # A probe that cannot reach the VM is not a dead GPU (vm_try: EXIT_LOST).
+# The probe runs under the step lock (~/.vm_step.lock): never next to a step still running on the VM.
 gpu_ok() {
-    VM_SH_TIMEOUT=300 vm_try '~/bin/vm_guest.sh probe' >&2 && return 0
-    VM_SH_TIMEOUT=1200 vm_try "~/bin/vm_guest.sh recover $(printf '%q' "$1")" >&2
+    VM_SH_TIMEOUT=1200 vm_try 'flock -w 600 ~/.vm_step.lock ~/bin/vm_guest.sh probe' >&2 && return 0
+    VM_SH_TIMEOUT=1800 vm_try "flock -w 600 ~/.vm_step.lock ~/bin/vm_guest.sh recover $(printf '%q' "$1")" >&2
 }
 
 cmd_reset() {
@@ -718,15 +767,33 @@ cmd_fetch() {  # fetch [SLUG]: results/SLUG and docs/report/SLUG home (3 attempt
     [[ -n $slug ]] || slug=$(machine_slug)
     [[ $slug =~ ^[a-z0-9-]+$ ]] || die "bad machine name '$slug'"
     log "fetching results/$slug and docs/report/$slug"
+    # under the step lock (a collect still running after a dropped connection writes into them: tar exits 1 on
+    # "file changed as we read it"); into a temp dir, then each folder replaces the local one as a whole (a merge
+    # kept the outputs of trials that failed this time next to a trials.json saying they failed)
+    local tmp d rcs
+    mkdir -p "$ROOT/build"
     for i in 1 2 3; do
-        if VM_SH_TIMEOUT=900 vm_sh "cd $REMOTE_DIR && d=\$(ls -d results/$slug docs/report/$slug 2>/dev/null); tar -czf - \${d:--T /dev/null}" \
-                | tar -C "$ROOT" -xzf -; then
+        tmp=$(mktemp -d "$ROOT/build/fetch.XXXXXX")
+        rcs=(0 0)
+        VM_SH_TIMEOUT=1200 vm_sh "cd $REMOTE_DIR && flock -w 900 ~/.vm_step.lock sh -c 'd=\$(ls -d results/$slug docs/report/$slug 2>/dev/null); tar -czf - \${d:--T /dev/null}'" \
+            | tar -C "$tmp" -xzf - || rcs=("${PIPESTATUS[@]}")
+        if ((rcs[0] == 0 && rcs[1] == 0)); then
+            for d in "results/$slug" "docs/report/$slug"; do
+                [[ -d $tmp/$d ]] || continue
+                mkdir -p "$(dirname "$ROOT/$d")"
+                rm -rf "$ROOT/$d.old"; [[ -e $ROOT/$d ]] && mv "$ROOT/$d" "$ROOT/$d.old"
+                mv "$tmp/$d" "$ROOT/$d" && rm -rf "$ROOT/$d.old"
+            done
+            rm -rf "$tmp"
             fetch_sys
             return 0
         fi
-        log "fetch attempt $i failed"
+        rm -rf "$tmp"
+        log "fetch attempt $i failed (ssh/tar exit ${rcs[0]}, local tar ${rcs[1]})"
         sleep "${RETRY_SLEEP:-30}"
     done
+    # the last attempt could not connect: the VM is lost for us (as vm_try), else something is broken on it
+    ((rcs[0] == 255)) && fail $EXIT_LOST "the VM does not answer ($(vm_status "$(zone)")): fetching results/$slug failed"
     fail_vm $EXIT_SETUP "fetching results/$slug failed 3 times"
 }
 
@@ -747,8 +814,10 @@ remote_env() {
 # when it profiled nothing or a metric is n/a, so the CSV is read. On our image the ncu must be the manifest's.
 ncu_preflight() {
     local out want path rc=0
-    path=$(rssh "sed -n 's/^ncu_path=//p' $MANIFEST 2>/dev/null" | tail -1) || true
-    want=$(rssh "sed -n 's/^ncu_version=//p' $MANIFEST 2>/dev/null" | tail -1) || true
+    # vm_try: a connection failure is EXIT_LOST, not an empty manifest (exit 3)
+    path=$(vm_try "sed -n 's/^ncu_path=//p' $MANIFEST 2>/dev/null; true" | tail -1)
+    want=$(vm_try "sed -n 's/^ncu_version=//p' $MANIFEST 2>/dev/null; true" | tail -1)
+    [[ -z $path || -n $want ]] || fail $EXIT_PREFLIGHT "the image's manifest names ncu_path but no ncu_version: rebake"
     if [[ -z $path ]]; then
         [[ $TARGET == gcp && $IMAGE_SOURCE == baked ]] \
             && fail $EXIT_PREFLIGHT "the image's manifest names no ncu_path (baked without volta-proved-kernels' CUDA env?): rebake"
@@ -818,7 +887,11 @@ cmd_run() {
             case $rc in
                 0) ;;
                 255) [[ $(vm_status "$(zone)") == GONE ]] && fail $EXIT_LOST "VM gone during $model/$impl"
-                     failed=1; log "connection lost during $model/$impl (the step lock keeps the next one waiting)" ;;
+                     failed=1; log "connection lost during $model/$impl: waiting for the step on the VM to end"
+                     # the collect may still run there: fetch and probe only once it let go of the step lock;
+                     # no connection twice: the VM is lost (vm_try, exit 2)
+                     VM_SH_TIMEOUT=$((${COLLECT_TIMEOUT:-10800} + 600)) vm_try "flock -w ${COLLECT_TIMEOUT:-10800} ~/.vm_step.lock true" \
+                         || fail_vm $EXIT_SETUP "the step lock on the VM was not released after $model/$impl" ;;
                 *) failed=1; log "some $model/$impl trials failed (exit $rc, recorded in trials.json)" ;;
             esac
             cmd_fetch "$slug"
@@ -832,6 +905,7 @@ cmd_run() {
     check_fresh "$slug" "$(tr -s ' \n' ' ' <<<"$models")" "$(tr ' ' '\n' <<<"$all_impls" | sort -u | grep . | tr '\n' ' ')" \
         || { log "error: results of another commit were counted as this run's (see above)"; failed=1; }
     log "done: results/$slug, docs/report/$slug"
+    TRIALS_FAILED=$failed
     return $failed
 }
 
@@ -1048,10 +1122,10 @@ fetch_cpucheck_logs() {
 case ${1:-all} in
     all) cmd_all ;;
     up) cmd_up ;;
-    setup) setup ;;
-    run) cmd_run ;;
+    setup) VM_HELD=1; setup ;;
+    run) VM_HELD=1; cmd_run ;;
     exec) shift; [[ ${1:-} == -- ]] && shift; cmd_exec "$@" ;;
-    fetch) cmd_fetch ;;
+    fetch) VM_HELD=1; cmd_fetch ;;
     ssh) if [[ $TARGET == docker ]]; then docker exec -it -u "$USER" -w "/home/$USER" "$VM_NAME" bash -l
          else gcloud compute ssh "$VM_NAME" --zone "$(zone)"; fi ;;
     image) case ${2:-} in
@@ -1065,8 +1139,8 @@ case ${1:-all} in
     put) shift; vm_put "$@" ;;
     get) vm_get "$2" "$3" ;;
     alive) vm_alive ;;
-    down) cmd_down ;;
-    reset) cmd_reset ;;
+    down) trap '' INT TERM HUP; CLEANING=1; cmd_down ;;    # a deletion is never cut short by a signal
+    reset) VM_HELD=1; cmd_reset ;;
     cpucheck) cmd_cpucheck ;;
     status) cmd_status ;;
     prices) shift; python3 "$ROOT/scripts/remote/gcp_prices.py" --machine-type "$MACHINE_TYPE" "$@" ;;

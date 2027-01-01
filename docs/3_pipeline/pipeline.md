@@ -165,8 +165,14 @@ it, in case the local script dies before it can. `up` deletes a VM it could not 
 Ctrl-C), records the zone before each create, refuses to create while a VM of the same name
 exists, and `down` confirms the deletion. A paid `up` refuses uncommitted changes and rehearsal
 settings. Every remote command is bounded (ssh connect and keep-alive timeouts, a per-command
-limit, a per-collect limit on the VM). Exit status of `run` and `up`: 0 ok, 1 trials failed,
-2 VM lost, 3 setup or preflight broken (needs a fix), 4 GPU dead (reset and resume), 5 no capacity.
+limit, a per-collect limit on the VM). Exit status of `run` and `up`: 0 ok; 1 `run`: some trials
+failed (only that: any other error once a VM exists, an abort included, is 3, or 2 if the VM is
+gone), `up`: the create failed not for capacity (quota, permission, image, flags: retrying cannot
+help); 2 VM lost or unreachable; 3 setup or preflight broken (needs a fix); 4 GPU dead (reset and
+resume); 5 no capacity (only a stockout or an unfulfilled Flex-start request counts). A second
+Ctrl-C or TERM never cuts a deletion short. After a dropped connection the fetch and the GPU probe
+wait for the collect still running on the VM (its step lock); a fetch replaces `results/<machine>`
+as a whole, and a trial's output counts only if the trial is ok in `trials.json`.
 
 The failure handling is tested without a cloud or a GPU: `uv run pytest tests/remote`
 (stubbed `gcloud`: setup failures delete the VM, Ctrl-C during a create withdraws it, an

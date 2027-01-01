@@ -422,10 +422,13 @@ def summarize(impl: str, mdir: Path, model: str = "gpt2") -> dict:
     """mdir: results/<machine>/<model>."""
     raw = mdir / "raw" / impl
     status = json.loads((raw / "trials.json").read_text()) if (raw / "trials.json").exists() else {}
+    # the outputs of trials that are not ok now (a re-run failed) are not results, even if an older file survived
+    stale = {t.output for prof in PROFILES for t in trials(impl, model, prof)
+             if status.get(t.id, {}).get("status") not in (None, "ok")}
 
     def load(name):
         p = raw / name
-        return json.loads(p.read_text()) if p.exists() else None
+        return json.loads(p.read_text()) if p.exists() and name not in stale else None
 
     s = {"impl": impl, "model": model, "label": IMPL_LABELS[impl], "generated_at": now(),
          "machine": json.loads((mdir.parent / "machine.json").read_text()) if (mdir.parent / "machine.json").exists() else {},
@@ -442,7 +445,7 @@ def summarize(impl: str, mdir: Path, model: str = "gpt2") -> dict:
                 r = {k: v for k, v in r.items() if k != "kernel_names"}
                 s["bench"].append({"impl": impl, "config": c.name, **r})
         p = raw / f"ncu_{c.name}.csv"
-        if p.exists():
+        if p.exists() and p.name not in stale:
             with p.open() as f:
                 s["ncu"][c.name] = ncu_summary(list(csv.DictReader(f)), model, impl)
         for scope in ("block", "model"):

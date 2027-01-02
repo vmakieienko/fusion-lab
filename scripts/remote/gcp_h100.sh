@@ -303,9 +303,14 @@ vm_status() {  # vm_status ZONE: the VM's status there (RUNNING, TERMINATED, ...
         out=$(docker inspect -f '{{.State.Status}}' "$VM_NAME" 2>/dev/null) && { echo "${out^^}"; return; }
         echo GONE; return
     fi
-    if out=$(timeout 120 gcloud compute instances describe "$VM_NAME" --zone "$1" --format='value(status)' 2>&1); then
+    local err
+    # stdout and stderr apart: a gcloud warning on stderr is not the status (session 4 read one as "VM gone")
+    err=$(mktemp)
+    if out=$(timeout 120 gcloud compute instances describe "$VM_NAME" --zone "$1" --format='value(status)' 2>"$err"); then
+        out=$(grep -E '^[A-Z_]+$' <<<"$out" | tail -1)
+        rm -f "$err"
         echo "${out:-UNKNOWN}"
-    elif grep -qiE 'was not found|notFound|HTTPError 404' <<<"$out"; then
+    elif out="$out $(cat "$err")"; rm -f "$err"; grep -qiE 'was not found|notFound|HTTPError 404' <<<"$out"; then
         echo GONE
     else
         echo ERROR

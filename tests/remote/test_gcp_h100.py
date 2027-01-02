@@ -429,3 +429,15 @@ def test_signals_do_not_cut_down_short(env):
     assert p.returncode == 0, err
     assert len(deleted(st)) == 2
     assert not (repo / ".remote-gcp").exists()
+
+
+def test_gcloud_warning_on_stderr_does_not_make_a_running_vm_gone(env):
+    # session 4: a warning line from `instances describe` was read as the status, so a dropped fetch of a running
+    # VM was called "VM gone" (exit 2) and the caller went to buy another VM
+    repo, st, e = env
+    warn = [{"match": r"instances describe", "out": "RUNNING\n",
+             "err": "WARNING: Some requests generated warnings:\n - a deprecation notice\n"}]
+    st.set([{"match": r"compute ssh.*machine_slug", "out": "h100-80gb-hbm3-bf16\n"},
+            {"match": r"compute ssh.*tar -czf", "rc": 1}] + warn + BASE)
+    rc, out, err, _ = gcp(repo, e, "fetch")
+    assert rc == 3, err
